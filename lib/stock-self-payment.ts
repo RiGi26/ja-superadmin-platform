@@ -111,7 +111,7 @@ export async function readStockPurchaseOffers(company?: string, plan?: string) {
   if (!quote) return null
   if (process.env.STOCK_DUITKU_SANDBOX === 'true') {
     const enabled = managedSandboxEnabled()
-    return { ...quote, plans: quote.plans.filter(item => item.publicTier === 'basic'),
+    return { ...quote, plans: quote.plans,
       salesEnabled: enabled && STOCK_PAID_BILLING_RUNTIME_ENABLED, sandbox: enabled }
   }
   if (managedSandboxEnabled()) return { ...quote, salesEnabled: STOCK_PAID_BILLING_RUNTIME_ENABLED, sandbox: true }

@@ -39,7 +39,7 @@ export async function startManagedStockCheckout(input: {
   const admin = createAdminClient()
   const dk = process.env.STOCK_DUITKU_SANDBOX === 'true'
     ? await import('@/lib/stock-duitku') : null
-  if (dk && input.planId !== dk.basicId) return { ok: false, status: 403, error: 'Hanya Basic yang tersedia.' }
+  if (dk && !((input.planId === dk.basicId && offer.price === 149000) || (input.planId === dk.proId && offer.price === 359000))) return { ok: false, status: 403, error: 'Paket tidak tersedia.' }
   const api = dk?.duitkuSandbox()
   const committed = await admin.rpc(api ? 'stock_dk_start' : 'core_v2_billing_start_sandbox', {
     ...(api ? { p_merchant: api.merchant } : {}),
@@ -54,7 +54,7 @@ export async function startManagedStockCheckout(input: {
   const { invoiceId, orderId, amount, dispatch, redirectUrl } = parsed.data
   const uncertain = { ok: false, status: 503, error: 'Hasil pembayaran belum dapat dipastikan. Periksa Tagihan sebelum mencoba lagi.' } as const
   if (api) {
-    if (amount !== 149000 || redirectUrl !== null) return uncertain
+    if (redirectUrl !== null) return uncertain
     try {
       let reference = committed.data.reference
       if (dispatch) {
@@ -62,7 +62,7 @@ export async function startManagedStockCheckout(input: {
         const identity = await client.auth.getUser()
         const user = identity.data.user
         if (identity.error || !user?.email || user.id !== actor.subject) return uncertain
-        reference = await api.create('DK-' + orderId, user.email)
+        reference = await api.create('DK-' + orderId, user.email, amount)
         const saved = await admin.rpc('stock_dk_save', {
           p_id: invoiceId, p_merchant: api.merchant, p_reference: reference,
         })

@@ -3,7 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 export const basicId = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2001'
 const hub = 'https://hub.webzoka.com'
-const amount = 149000
+export const proId = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2002'
 
 export function duitkuSandbox() {
   const merchant = process.env.DUITKU_SANDBOX_MERCHANT_CODE?.trim()
@@ -23,10 +23,11 @@ export function duitkuSandbox() {
   }
   return {
     merchant, redirect,
-    async create(order: string, email: string) {
+    async create(order: string, email: string, amount: number) {
+      if (![149000,359000].includes(amount)) throw Error('DUITKU_AMOUNT')
       if (!/^DK-WZ08-SUB-\d{4}-[A-F0-9]{8}-MON$/.test(order) || !email) throw Error('DUITKU_ORDER')
       const body = JSON.stringify({ paymentAmount: amount, merchantOrderId: order,
-        productDetails: 'Webzoka Stock Basic bulanan', email, paymentMethod: '', expiryPeriod: 30,
+        productDetails: amount === 149000 ? 'Webzoka Stock Basic bulanan' : 'Webzoka Stock Pro bulanan', email, paymentMethod: '', expiryPeriod: 30,
         callbackUrl: hub + '/api/billing/duitku', returnUrl: hub + '/hub/account?view=billing' })
       const stamp = String(Date.now())
       const result = await post('https://api-sandbox.duitku.com/api/merchant/createInvoice', body, {
@@ -46,15 +47,18 @@ export function duitkuSandbox() {
       const order = get('merchantOrderId'), reference = get('reference'), signature = get('signature')
       const code = get('resultCode')
       const publisher = form.has('publisherOrderId') ? get('publisherOrderId') : ''
+      const amount = Number(get('amount'))
+      if (![149000,359000].includes(amount)) throw Error('DUITKU_AMOUNT')
       const expected = sign(merchant + amount + order + reference + get('paymentCode') + code + publisher)
       if (get('merchantCode') !== merchant || get('amount') !== String(amount) ||
           !/^DK-WZ08-SUB-\d{4}-[A-F0-9]{8}-MON$/.test(order) || !/^(00|01)$/.test(code) ||
           !/^[a-f0-9]{64}$/.test(signature) || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected)))
         throw Error('DUITKU_CALLBACK')
       redirect(reference)
-      return { order, reference, code }
+      return { order, reference, code, amount }
     },
-    async status(order: string, reference: string) {
+    async status(order: string, reference: string, amount: number) {
+      if (![149000,359000].includes(amount)) throw Error('DUITKU_AMOUNT')
       const result = await post('https://sandbox.duitku.com/webapi/api/merchant/transactionStatus',
         JSON.stringify({ merchantCode: merchant, merchantOrderId: order, signature: sign(merchant + order) }))
       if (result.merchantOrderId !== order || result.reference !== reference ||
