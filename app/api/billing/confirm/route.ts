@@ -5,6 +5,7 @@ import { markInvoiceStatus } from '@/lib/billing'
 import { markVerifiedInvoicePaid } from '@/lib/verified-subscription-payment'
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 import { syncTenantPortal } from '@/lib/lms-sync'
+import { isRetainedDevBillingRealm, isRetainedDevSandboxOrder } from '@/lib/billing-sandbox-uat'
 
 /**
  * POST /api/billing/confirm — poll status invoice dari Midtrans (cadangan
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
       .maybeSingle()
     if (error) throw new Error('PAYMENT_INVOICE_UNAVAILABLE')
     if (!inv?.midtrans_order_id) {
+      return NextResponse.json({ error: 'invoice tidak ditemukan' }, { status: 404 })
+    }
+    if (isRetainedDevBillingRealm() && !isRetainedDevSandboxOrder(inv.midtrans_order_id, inv.midtrans_mode)) {
       return NextResponse.json({ error: 'invoice tidak ditemukan' }, { status: 404 })
     }
     if (inv.status === 'paid') {

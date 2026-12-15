@@ -14,6 +14,8 @@ const errors: Record<string, string> = {
   denied: 'Akses Owner untuk usaha ini belum dapat diverifikasi. Tidak ada pembayaran yang dimulai.',
   preparation_required: 'Selesaikan penyambungan workspace Stock sebelum membayar.',
   pending: 'Tagihan mungkin sudah dibuat. Periksa Tagihan sebelum memulai pembayaran lain.',
+  renewal_not_due: 'Paket workspace ini dapat diubah setelah periode berbayar berakhir.',
+  renewal_seats: 'Selesaikan pengurangan akses anggota dan tutup undangan yang masih berlaku sebelum melanjutkan pembayaran paket ini.',
   unavailable: 'Pembayaran belum dapat dilanjutkan. Periksa status terbaru atau hubungi bantuan.',
   workspace_denied: 'Workspace belum dapat dibuat. Masuk dengan akun Webzoka yang sudah diverifikasi dan periksa nama usaha.',
   workspace_unconfirmed: 'Pembuatan workspace belum terkonfirmasi. Kirim ulang nama usaha yang sama dari halaman ini untuk memeriksa hasilnya.',
@@ -29,6 +31,7 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
   workspaceCreation?: { href: string; commandId: string | null } | null;
 }) {
   const paid = selected?.activation === 'pending' || selected?.activation === 'active'
+  const tierRenewal = Boolean(selected?.hasPaidContract && selected.subscription && plan && selected.subscription.planId !== plan.id)
   const paidInvoice = selected?.invoices.find(invoice => invoice.status === 'paid')
   const renewing = selected && plan && selected.subscription?.planId === plan.id && (selected.hasPaidContract || selected.invoices.some(invoice => invoice.planId === plan.id && ['unpaid', 'awaiting_payment'].includes(invoice.status)))
   const available = salesEnabled || renewing
@@ -73,7 +76,7 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
               </form>}
             </>
             : !selected.stockTenantId ? <><p>Sambungkan akun Stock untuk menyiapkan workspace sebelum pembayaran.</p><form action={prepareStockWorkspace}><input type="hidden" name="plan" value={plan.id} /><input type="hidden" name="company" value={selected.companyId} /><button className={styles.primary}>Selesaikan penyambungan Stock</button></form></>
-            : <><p>Workspace Stock siap menerima aktivasi setelah pembayaran terverifikasi.</p><form action={submitStockPayment}><input type="hidden" name="plan" value={plan.id} /><input type="hidden" name="company" value={selected.companyId} /><button className={styles.primary} disabled={!canPay}>Lanjutkan ke pembayaran</button></form></>}
+            : <><p>{tierRenewal ? 'Paket baru akan berlaku di workspace ini setelah pembayaran perpanjangan terverifikasi.' : 'Workspace Stock siap menerima aktivasi setelah pembayaran terverifikasi.'}</p><form action={submitStockPayment}><input type="hidden" name="plan" value={plan.id} /><input type="hidden" name="company" value={selected.companyId} /><button className={styles.primary} disabled={!canPay}>Lanjutkan ke pembayaran</button></form></>}
           </>}
         </>}
         {accessReady && workspaceCreation && !workspaceCreation.commandId && workspaces.length > 0 &&

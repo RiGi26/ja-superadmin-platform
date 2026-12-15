@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { ShieldCheck } from 'lucide-react'
 import { HubSignupForm } from './HubSignupForm'
+import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 import styles from '../login/login.module.css'
 import signup from './signup.module.css'
 import { safeStockCheckoutPath } from '@/lib/stock-purchase-policy'
 
-export const metadata = { title: 'Buat Akun | Webzoka Customer Hub', referrer: 'no-referrer' as const, robots: { index: false, follow: false } }
+export const metadata = { title: 'Buat Akun | Webzoka Customer Hub', referrer: 'same-origin' as const, robots: { index: false, follow: false } }
 
 export default async function HubSignupPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const query = await searchParams
@@ -30,7 +31,7 @@ export default async function HubSignupPage({ searchParams }: { searchParams: Pr
       <main className={styles.main}>
         <div className={styles.layout}>
           <section className={`${styles.formPanel} ${signup.formPanel}`} aria-labelledby="signup-title">
-            <HubSignupForm verificationFailed={query.error === 'verification_failed'} next={next} />
+            <HubSignupForm verificationFailed={query.error === 'verification_failed'} next={next} googleEnabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} />
           </section>
           <aside className={styles.storyPanel} aria-labelledby="signup-story-title">
             <p className={styles.storyContext}><span aria-hidden="true" />Ruang pelanggan Webzoka</p>

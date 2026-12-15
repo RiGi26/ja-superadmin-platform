@@ -3,4 +3,6 @@ import { handleStockMembershipCoreRequest, handleStockMembershipCoreHead } from 
 
 export const runtime = 'nodejs'
 export const POST = (request: NextRequest) => handleStockMembershipCoreRequest(request)
-export const HEAD = handleStockMembershipCoreHead
+export async function HEAD(request: NextRequest) {
+  return handleStockMembershipCoreHead(request)
+}

@@ -32,6 +32,11 @@ export async function GET(request: Request) {
 
   if (error) {
     console.error('[CustomerOnboardingCron] Queue read failed', { code: error.code })
+    // New pairs may not carry the v1 onboarding queue yet; a missing schema is
+    // not a transient failure and must not make the schedule retry-storm.
+    if (['PGRST205', 'PGRST200', '42P01', '42703'].includes(error.code ?? '')) {
+      return NextResponse.json({ ok: true, processed: 0, skipped: 'queue_unavailable' })
+    }
     return NextResponse.json({ ok: false, processed: 0 }, { status: 500 })
   }
 

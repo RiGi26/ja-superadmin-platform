@@ -153,17 +153,17 @@ export function verifyMidtransSignature(args: {
   grossAmount: string
   signatureKey: string
   mode: MidtransMode
+  signatureSecret?: string
 }): boolean {
   const { orderId, statusCode, grossAmount, signatureKey, mode } = args
-  const key = serverKeyForMode(mode)
-  const candidates = key ? [key] : []
+  const configuredSecret = mode === 'production'
+    ? process.env.MIDTRANS_SIGNATURE_SECRET_PRODUCTION
+    : process.env.MIDTRANS_SIGNATURE_SECRET_SANDBOX
+  const key = args.signatureSecret ?? configuredSecret?.trim() ?? serverKeyForMode(mode)
+  if (!key) return false
+
   const sigBuf = Buffer.from(signatureKey ?? '')
-  return candidates.some((k) => {
-    const expected = crypto
-      .createHash('sha512')
-      .update(`${orderId}${statusCode}${grossAmount}${k}`)
-      .digest('hex')
-    const expBuf = Buffer.from(expected)
-    return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)
-  })
+  const expected = crypto.createHash('sha512').update(`${orderId}${statusCode}${grossAmount}${key}`).digest('hex')
+  const expBuf = Buffer.from(expected)
+  return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)
 }

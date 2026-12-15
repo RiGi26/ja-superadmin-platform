@@ -14,7 +14,9 @@ type Turnstile = { render: (element: HTMLElement, options: { sitekey: string; si
 const initial: HubRegistrationState = { status: 'idle', message: null }
 type FieldName = 'name' | 'email' | 'password' | 'password_confirmation'
 
-export function HubSignupForm({ verificationFailed = false, next = null }: { verificationFailed?: boolean; next?: string | null }) {
+export function HubSignupForm({ verificationFailed = false, next = null, googleEnabled = false }: {
+  verificationFailed?: boolean; next?: string | null; googleEnabled?: boolean
+}) {
   const [state, action, pending] = useActionState(signupToHub, initial)
   const captcha = useRef<HTMLDivElement>(null)
   const widget = useRef<string | null>(null)
@@ -85,7 +87,7 @@ export function HubSignupForm({ verificationFailed = false, next = null }: { ver
       <p className={styles.context}><UserRound aria-hidden="true" /> Akun Webzoka</p>
       <h1 className={styles.title} id="signup-title">Buat akun<br />Webzoka</h1>
       <p className={`${styles.intro} ${signup.intro}`}>Gunakan email yang Anda kelola. Kami akan mengirimkan tautan verifikasi ke email tersebut.</p>
-      <GoogleSocialEntry signup />
+      <GoogleSocialEntry enabled={googleEnabled} next={next} signup />
     <form ref={formRef} action={action} onSubmit={handleSubmit} className={styles.form} aria-label="Buat akun Webzoka">
       {next && <input type="hidden" name="next" value={next} />}
       <div className={signup.honeypot} aria-hidden="true">

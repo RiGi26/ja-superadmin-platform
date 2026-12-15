@@ -14,7 +14,8 @@ import { after } from 'next/server'
 import { addMonths, addYears } from 'date-fns'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPlatformMidtrans, getMidtransMode, normalizeOrderMode, midtransConfigForMode } from '@/lib/midtrans'
-import { prepareSandboxCheckoutPlan, sandboxNotificationHeaders } from '@/lib/billing-sandbox-uat'
+import { isRetainedDevBillingRealm, isRetainedDevSandboxOrder, prepareSandboxCheckoutPlan, sandboxNotificationHeaders } from '@/lib/billing-sandbox-uat'
+import { safeStockPaymentRedirect } from '@/lib/stock-purchase-policy'
 import { syncTenantPortal } from '@/lib/lms-sync'
 import { sendSubscriptionPaidEmail } from '@/lib/billing-email'
 import { getPromoCampaign, isCampaignActive, type AdminDb } from '@/lib/platform-settings'
@@ -135,6 +136,11 @@ export async function createSubscriptionCheckout(args: {
     .maybeSingle()
   if (!storedPlan) return { ok: false, status: 404, error: 'Paket tidak ditemukan.' }
   const { plan, sandboxUat } = await prepareSandboxCheckoutPlan(storedPlan, tenantId)
+  const devSandbox = isRetainedDevBillingRealm()
+  if (devSandbox && (!sandboxUat || !args.durableCheckout || period !== 'monthly' ||
+      changeType !== 'renew' || amountOverride !== undefined || promoCode || promoDiscountPercent)) {
+    return { ok: false, status: 409, error: 'Pembayaran uji belum tersedia.' }
+  }
   if (!plan.is_active) return { ok: false, status: 400, error: 'Paket tidak aktif.' }
 
   const rawAmount =
@@ -197,7 +203,7 @@ export async function createSubscriptionCheckout(args: {
   // 4. Idempotensi: pakai invoice hidup yang sudah punya link.
   const { data: live } = await db
     .from('subscription_invoices')
-    .select('id, redirect_url, amount, midtrans_mode')
+    .select('id, redirect_url, amount, midtrans_mode, midtrans_order_id')
     .eq('subscription_id', subscriptionId)
     .eq('plan_id', planId)
     .eq('period', period)
@@ -205,6 +211,10 @@ export async function createSubscriptionCheckout(args: {
     .in('status', ['unpaid', 'awaiting_payment'])
     .maybeSingle()
   if (live?.redirect_url) {
+    if (devSandbox && (!isRetainedDevSandboxOrder(live.midtrans_order_id ?? '', live.midtrans_mode) ||
+        !safeStockPaymentRedirect(live.redirect_url, 'sandbox'))) {
+      return { ok: false, status: 409, error: 'Tautan pembayaran uji belum dapat dikonfirmasi.' }
+    }
     const intendedMode = isVersionedPlan(plan) && plan.platform === 'stock'
       ? live.midtrans_mode : sandboxUat ? 'sandbox' : await getMidtransMode(plan)
     if (normalizeOrderMode(live.midtrans_mode) !== intendedMode) {
@@ -240,7 +250,7 @@ export async function createSubscriptionCheckout(args: {
     if ((insErr as { code?: string } | null)?.code === '23505') {
       const { data: existing } = await db
         .from('subscription_invoices')
-        .select('id, redirect_url, amount, midtrans_mode')
+        .select('id, redirect_url, amount, midtrans_mode, midtrans_order_id')
         .eq('subscription_id', subscriptionId)
         .eq('plan_id', planId)
         .eq('period', period)
@@ -248,6 +258,10 @@ export async function createSubscriptionCheckout(args: {
         .in('status', ['unpaid', 'awaiting_payment'])
         .maybeSingle()
       if (existing?.redirect_url) {
+        if (devSandbox && (!isRetainedDevSandboxOrder(existing.midtrans_order_id ?? '', existing.midtrans_mode) ||
+            !safeStockPaymentRedirect(existing.redirect_url, 'sandbox'))) {
+          return { ok: false, status: 409, error: 'Tautan pembayaran uji belum dapat dikonfirmasi.' }
+        }
         if (isVersionedPlan(plan) && plan.platform === 'stock'
           ? !['sandbox', 'production'].includes(existing.midtrans_mode)
           : normalizeOrderMode(existing.midtrans_mode) !== mode) {
@@ -266,7 +280,8 @@ export async function createSubscriptionCheckout(args: {
   }
 
   const year = new Date().getFullYear()
-  const midtransOrderId = `JA-SUB-${year}-${inv.id.slice(0, 8).toUpperCase()}-${
+  const orderPrefix = devSandbox ? 'WZ05-SUB' : 'JA-SUB'
+  const midtransOrderId = `${orderPrefix}-${year}-${inv.id.slice(0, 8).toUpperCase()}-${
     period === 'yearly' ? 'YR' : 'MON'
   }`
   const periodLabel = period === 'yearly' ? 'Tahunan' : 'Bulanan'
@@ -293,10 +308,14 @@ export async function createSubscriptionCheckout(args: {
       ...(tenant.phone && { phone: tenant.phone }),
     },
     callbacks: { finish: finishUrl },
-    gopay: { enable_callback: true, callback_url: finishUrl },
-    shopeepay: { callback_url: finishUrl },
-    // Link berlaku 7 hari supaya tagihan langganan yang dikirim via WA tak cepat basi.
-    expiry: { unit: 'days', duration: 7 },
+    ...(devSandbox
+      ? { enabled_payments: ['bca_va'], expiry: { unit: 'minutes', duration: 20 } }
+      : {
+          gopay: { enable_callback: true, callback_url: finishUrl },
+          shopeepay: { callback_url: finishUrl },
+          // Keep the existing expiry for shared customer billing.
+          expiry: { unit: 'days', duration: 7 },
+        }),
   }
 
   const auth = Buffer.from(`${serverKey}:`).toString('base64')
@@ -333,6 +352,9 @@ export async function createSubscriptionCheckout(args: {
     }
   }
 
+  if (devSandbox && (typeof snapData.token !== 'string' || !safeStockPaymentRedirect(snapData.redirect_url, 'sandbox'))) {
+    return { ok: false, status: 503, error: 'Tautan pembayaran uji belum dapat dikonfirmasi.' }
+  }
   const saved = await db
     .from('subscription_invoices')
     .update({
@@ -396,7 +418,11 @@ export async function selfServiceChange(args: {
     .eq('id', planId)
     .maybeSingle()
   if (!storedSelectedPlan) return { ok: false, status: 404, error: 'Paket tidak ditemukan.' }
-  const { plan: selPlan } = await prepareSandboxCheckoutPlan(storedSelectedPlan, tenantId)
+  const { plan: selPlan, sandboxUat } = await prepareSandboxCheckoutPlan(storedSelectedPlan, tenantId)
+  const devSandbox = isRetainedDevBillingRealm()
+  if (devSandbox && (!sandboxUat || !args.durableCheckout || period !== 'monthly')) {
+    return { ok: false, status: 409, error: 'Pembayaran uji belum tersedia.' }
+  }
   if (!selPlan.is_active) return { ok: false, status: 400, error: 'Paket tidak aktif.' }
 
   // Promo kampanye (Fase 2) — dihitung sekali; hanya menempel di jalur RENEW
@@ -427,6 +453,9 @@ export async function selfServiceChange(args: {
   const now = new Date()
   const periodEnd = sub?.current_period_end ? new Date(sub.current_period_end) : null
   const isActiveRunning = !!sub && sub.status === 'active' && periodEnd != null && periodEnd > now
+  if (devSandbox && sub && sub.status !== 'unpaid') {
+    return { ok: false, status: 409, error: 'Langganan uji sudah diproses.' }
+  }
 
   function asCheckout(
     res: CreateCheckoutResult,
@@ -878,8 +907,8 @@ export async function applyLifecycleAction(args: {
 }
 
 /**
- * Update status NON-paid (awaiting_payment/failed/expired) — forward-only:
- * tidak menurunkan invoice yang sudah 'paid'.
+ * Update unpaid invoices only. A delayed pending or failure observation must
+ * never overwrite a paid, failed, or expired invoice.
  */
 export async function markInvoiceStatus(args: {
   midtransOrderId: string
@@ -897,6 +926,6 @@ export async function markInvoiceStatus(args: {
       updated_at: new Date().toISOString(),
     })
     .eq('midtrans_order_id', args.midtransOrderId)
-    .neq('status', 'paid')
-  if (error) console.error('[billing] markInvoiceStatus error:', error.message)
+    .in('status', ['unpaid', 'awaiting_payment'])
+  if (error) throw new Error('PAYMENT_STATUS_COMMIT_UNAVAILABLE')
 }

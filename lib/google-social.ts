@@ -5,12 +5,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient, createChunks, isChunkLike, stringFromBase64URL, stringToBase64URL,
   type CookieOptions } from '@supabase/ssr'
 import { safeHubReturnPath } from '@/lib/hub-return-path'
-import { GOOGLE_SOCIAL_RUNTIME_ENABLED, GOOGLE_SOCIAL_PILOT_ENABLED } from '@/lib/google-social-release'
+import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 
 export const GOOGLE_SOCIAL_ORIGIN = 'https://hub.webzoka.com'
-export const GOOGLE_SOCIAL_REALM = 'https://hxhusfkrlafxdnyasmsu.supabase.co'
+export const GOOGLE_SOCIAL_REALM = 'https://mcvekinhgcqygfddyifs.supabase.co'
 export const GOOGLE_SOCIAL_PATH = '/api/auth/social/google'
-const sessionKey = 'sb-hxhusfkrlafxdnyasmsu-auth-token'
+const sessionKey = 'sb-mcvekinhgcqygfddyifs-auth-token'
 const verifierKey = sessionKey + '-code-verifier'
 const flowPrefix = '__Host-webzoka-google-'
 const pkcePrefix = '__Host-webzoka-google-pkce-'
@@ -19,16 +19,23 @@ const transient = { secure: true, httpOnly: true, sameSite: 'lax' as const, path
 const privateHeaders = { 'Cache-Control': 'private, no-store, no-cache, max-age=0, must-revalidate',
   Pragma: 'no-cache', Expires: '0', 'Referrer-Policy': 'no-referrer' }
 type Write = { name: string; value: string; options: CookieOptions }
-type Flow = { version: 1; id: string; next: string; createdAt: number }
+type Flow = { version: 1; id: string; next: string; createdAt: number; linkUserId?: string }
 
 function unavailable() {
   return new NextResponse('Google sign-in is unavailable.', { status: 404, headers: privateHeaders })
 }
 
+function linkingPilotEmail() {
+  return process.env.HUB_GOOGLE_LINK_PILOT_EMAIL?.trim().toLowerCase() ?? ''
+}
+
+export function canLinkGoogle(email: string) {
+  const address = email.trim().toLowerCase()
+  return Boolean(address && linkingPilotEmail() === address)
+}
+
 function configured(request: NextRequest) {
-  // An environment value cannot open the release gate or select another realm.
-  return (GOOGLE_SOCIAL_RUNTIME_ENABLED || GOOGLE_SOCIAL_PILOT_ENABLED) &&
-    new URL(request.url).origin === GOOGLE_SOCIAL_ORIGIN &&
+  return new URL(request.url).origin === GOOGLE_SOCIAL_ORIGIN &&
     process.env.WEBZOKA_HUB_APP_URL === GOOGLE_SOCIAL_ORIGIN &&
     process.env.NEXT_PUBLIC_SUPABASE_URL === GOOGLE_SOCIAL_REALM &&
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
@@ -51,7 +58,8 @@ export function readGoogleSocialFlow(request: NextRequest, id: string): Flow | n
   if (!cookie || cookie.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(cookie)) return null
   try {
     const flow = JSON.parse(Buffer.from(cookie, 'base64url').toString('utf8'))
-    if (!flow || Object.keys(flow).sort().join(',') !== 'createdAt,id,next,version' ||
+    if (!flow || !['createdAt,id,next,version', 'createdAt,id,linkUserId,next,version'].includes(Object.keys(flow).sort().join(',')) ||
+      ('linkUserId' in flow && (typeof flow.linkUserId !== 'string' || !uuid.test(flow.linkUserId) || flow.next !== '/hub/account')) ||
       flow.version !== 1 || flow.id !== id || typeof flow.next !== 'string' ||
       googleSocialReturn(flow.next) !== flow.next || !Number.isSafeInteger(flow.createdAt) ||
       flow.createdAt > Date.now() || Date.now() - flow.createdAt > 600_000) return null
@@ -92,12 +100,15 @@ export function withoutGoogleCredentials(writes: Write[], existing: { name: stri
   return [...result.values()]
 }
 
-function clientForFlow(request: NextRequest, id: string) {
+function clientForFlow(request: NextRequest, id: string, useCurrentSession = false) {
   const scoped = pkcePrefix + id
   const original = request.cookies.getAll()
   // The exchange starts without an old session. Only this flow's verifier is visible.
   const values = new Map(original.filter(c => isChunkLike(c.name, scoped))
     .map(c => [verifierKey + c.name.slice(scoped.length), c.value]))
+  if (useCurrentSession) {
+    for (const cookie of original.filter(item => isChunkLike(item.name, sessionKey))) values.set(cookie.name, cookie.value)
+  }
   const writes = new Map<string, Write>()
   const client = createServerClient(GOOGLE_SOCIAL_REALM, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookieOptions: { secure: true, sameSite: 'lax', path: '/' },
@@ -155,11 +166,19 @@ async function readNext(request: NextRequest) {
 }
 
 export async function startGoogleSocial(request: NextRequest) {
-  if (!configured(request)) return unavailable()
+  return startGoogleFlow(request, false)
+}
+
+export async function startGoogleSocialLink(request: NextRequest) {
+  return startGoogleFlow(request, true)
+}
+
+async function startGoogleFlow(request: NextRequest, linking: boolean) {
+  if (!configured(request) || !(linking ? linkingPilotEmail() : GOOGLE_SOCIAL_RUNTIME_ENABLED)) return unavailable()
   if (request.method !== 'POST' || request.headers.get('origin') !== GOOGLE_SOCIAL_ORIGIN ||
       new URL(request.url).search) return new NextResponse('Sign-in request denied.', { status: 403, headers: privateHeaders })
   const next = await readNext(request)
-  if (!next) return new NextResponse('Sign-in request denied.', { status: 400, headers: privateHeaders })
+  if (!next || (linking && next !== '/hub/account')) return new NextResponse('Sign-in request denied.', { status: 400, headers: privateHeaders })
   // Bound cookie growth without deleting another tab's in-flight verifier.
   const pending = request.cookies.getAll().filter(c => c.name.startsWith(flowPrefix) &&
     readGoogleSocialFlow(request, c.name.slice(flowPrefix.length)))
@@ -168,14 +187,31 @@ export async function startGoogleSocial(request: NextRequest) {
   const callback = new URL(GOOGLE_SOCIAL_PATH + '/callback', GOOGLE_SOCIAL_ORIGIN)
   callback.searchParams.set('flow', id)
   try {
-    const bridge = clientForFlow(request, id)
-    const signed = await bridge.client.auth.signInWithOAuth({ provider: 'google', options: {
+    const bridge = clientForFlow(request, id, linking)
+    let linkUserId: string | undefined
+    if (linking) {
+      const { data, error } = await bridge.client.auth.getUser()
+      const user = data.user
+      if (error || !user?.email || !user.email_confirmed_at || user.is_anonymous !== false ||
+          !uuid.test(user.id) || !canLinkGoogle(user.email) || user.identities?.some(item => item.provider === 'google')) {
+        return new NextResponse('Google linking is unavailable for this account.', { status: 403, headers: privateHeaders })
+      }
+      const live = await bridge.client.rpc('hub_google_link_session_is_live')
+      if (live.error || live.data !== true) return new NextResponse('Sign-in request denied.', { status: 403, headers: privateHeaders })
+      linkUserId = user.id
+    }
+    const credentials = { provider: 'google' as const, options: {
       redirectTo: callback.href, scopes: 'openid email profile', skipBrowserRedirect: true,
       queryParams: { prompt: 'select_account' },
-    } })
+    } }
+    const signed = linking ? await bridge.client.auth.linkIdentity(credentials)
+      : await bridge.client.auth.signInWithOAuth(credentials)
     if (signed.error || !signed.data.url) throw new Error('START_DENIED')
     const target = new URL(signed.data.url)
-    if (target.origin !== GOOGLE_SOCIAL_REALM || target.pathname !== '/auth/v1/authorize' ||
+    if (linking) {
+      const providerOrigin = 'https://accounts.google.com'
+      if (target.origin !== providerOrigin || target.searchParams.get('redirect_uri') !== GOOGLE_SOCIAL_REALM + '/auth/v1/callback' || !target.searchParams.get('state')) throw new Error('START_DENIED')
+    } else if (target.origin !== GOOGLE_SOCIAL_REALM || target.pathname !== '/auth/v1/authorize' ||
       target.searchParams.getAll('provider').join(',') !== 'google' ||
       target.searchParams.getAll('redirect_to').join(',') !== callback.href ||
       target.searchParams.get('code_challenge_method') !== 's256' ||
@@ -183,24 +219,27 @@ export async function startGoogleSocial(request: NextRequest) {
     const response = NextResponse.redirect(target, 303)
     Object.entries(privateHeaders).forEach(([k, v]) => response.headers.set(k, v))
     for (const cookie of bridge.writes.values()) {
+      if (linking && isChunkLike(cookie.name, sessionKey)) continue
       if (!isChunkLike(cookie.name, pkcePrefix + id)) throw new Error('START_SESSION_DENIED')
       response.cookies.set(cookie.name, cookie.value, cookie.options)
     }
-    const flow: Flow = { version: 1, id, next, createdAt: Date.now() }
+    const flow: Flow = { version: 1, id, next, createdAt: Date.now(), ...(linkUserId ? { linkUserId } : {}) }
     response.cookies.set(flowPrefix + id, Buffer.from(JSON.stringify(flow)).toString('base64url'), transient)
     return response
   } catch { return new NextResponse('Google sign-in could not start.', { status: 503, headers: privateHeaders }) }
 }
 
 export async function completeGoogleSocial(request: NextRequest) {
-  if (!configured(request)) return unavailable()
+  if (!configured(request) || !(GOOGLE_SOCIAL_RUNTIME_ENABLED || linkingPilotEmail())) return unavailable()
   const url = new URL(request.url)
   const id = url.searchParams.get('flow') ?? ''
   const flow = readGoogleSocialFlow(request, id)
-  const failure = () => NextResponse.redirect(GOOGLE_SOCIAL_ORIGIN + '/login?message=google_failed', 303)
+  const failure = () => NextResponse.redirect(GOOGLE_SOCIAL_ORIGIN +
+    (flow?.linkUserId ? '/hub/account?googleLink=failed' : '/login?message=google_failed'), 303)
   if (request.method !== 'GET' || url.href.length > 6144 || !flow) {
     return new NextResponse('Sign-in request denied.', { status: 400, headers: privateHeaders })
   }
+  if (!flow.linkUserId && !GOOGLE_SOCIAL_RUNTIME_ENABLED) return unavailable()
   let issuedClient: ReturnType<typeof clientForFlow>['client'] | undefined
   try {
     if ([...url.searchParams.keys()].sort().join(',') !== 'code,flow' ||
@@ -214,8 +253,8 @@ export async function completeGoogleSocial(request: NextRequest) {
     const user = identity.data.user
     if (identity.error || !user || user.id !== exchanged.data.session.user.id || user.is_anonymous !== false ||
       !user.email || !user.email_confirmed_at || !user.identities?.some(i => i.provider === 'google')) throw new Error('IDENTITY_DENIED')
-    if (GOOGLE_SOCIAL_PILOT_ENABLED && (!process.env.STOCK_SSO_PILOT_EMAIL ||
-        user.email.toLowerCase() !== process.env.STOCK_SSO_PILOT_EMAIL.toLowerCase())) throw new Error('PILOT_DENIED')
+    if (flow.linkUserId && (user.id !== flow.linkUserId || !canLinkGoogle(user.email) ||
+        !request.cookies.getAll().some(c => isChunkLike(c.name, sessionKey) && c.value))) throw new Error('ACCOUNT_CHANGED')
     // A parallel sign-in cannot silently replace another verified Core account.
     if (request.cookies.getAll().some(c => isChunkLike(c.name, sessionKey) && c.value)) {
       const parts = new Map(request.cookies.getAll().filter(c => isChunkLike(c.name, sessionKey))
@@ -242,12 +281,15 @@ export async function completeGoogleSocial(request: NextRequest) {
       // writes would otherwise be discarded during this staged callback.
       const previous = await existing.auth.getUser(token)
       if (previous.error || previous.data.user?.id !== user.id) throw new Error('ACCOUNT_CHANGED')
+      if (flow.linkUserId) {
+        const current = await existing.rpc('hub_google_link_session_is_live').setHeader('Authorization', `Bearer ${token}`)
+        if (current.error || current.data !== true) throw new Error('SESSION_NOT_CURRENT')
+      }
     }
-    // Reuse the installed managed-session kernel after all identity reads.
-    // A still-unexpired JWT cannot revive a removed, banned or revoked session.
-    const live = await bridge.client.rpc('core_registry_session_is_live')
+    const sessionCheck = flow.linkUserId ? 'hub_google_link_session_is_live' : 'hub_google_session_is_live'
+    const live = await bridge.client.rpc(sessionCheck)
     if (live.error || live.data !== true) throw new Error('SESSION_NOT_CURRENT')
-    const response = NextResponse.redirect(new URL(flow.next, GOOGLE_SOCIAL_ORIGIN), 303)
+    const response = NextResponse.redirect(new URL(flow.linkUserId ? '/hub/account?googleLink=linked' : flow.next, GOOGLE_SOCIAL_ORIGIN), 303)
     Object.entries(privateHeaders).forEach(([k, v]) => response.headers.set(k, v))
     for (const cookie of bridge.writes.values()) response.cookies.set(cookie.name, cookie.value, cookie.options)
     return retire(request, response, id)

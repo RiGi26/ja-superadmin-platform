@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { APPROVED_OFFERS, BASIC_PRO_VERSION } from '@/lib/plan-catalog'
 import { STOCK_E1_APP_ORIGIN } from '@/lib/e1-realm'
+import { hostedBasicEnabled } from '@/lib/wz05-hosted'
 import { STOCK_PAID_BILLING_RUNTIME_ENABLED } from '@/lib/stock-purchase-policy'
 
 const uuid = z.uuid()
@@ -22,6 +23,10 @@ const receiptSchema = z.object({ status: z.literal('active'), invoiceId: uuid, d
   companyId: uuid, stockTenantId: uuid, profileId: uuid }).strict()
 
 export type StockActivationDelivery = 'closed' | 'not_applicable' | 'pending' | 'active'
+
+function managedCore() {
+  return process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://mcvekinhgcqygfddyifs.supabase.co'
+}
 
 async function withinActivationBudget<T>(work: () => PromiseLike<T>, deadline: number): Promise<T> {
   const remaining = deadline - Date.now()
@@ -56,7 +61,9 @@ async function attemptStockPaidActivation(tenantId: string, deadline: number, ex
   if (!secret || secret.length < 32) return 'pending'
   try {
     const admin = createAdminClient()
-    const claimed = await withinActivationBudget(() => admin.rpc('stock_billing_claim_activation', { p_tenant: tenantId }), deadline)
+    const managed = managedCore()
+    const claim = managed ? 'wz08_managed_stock_billing_claim_activation' : 'stock_billing_claim_activation'
+    const claimed = await withinActivationBudget(() => admin.rpc(claim, { p_tenant: tenantId }), deadline)
     if (claimed.error) return 'pending'
     if (claimed.data === null) return 'not_applicable'
     const parsed = payloadSchema.safeParse(claimed.data)
@@ -76,35 +83,75 @@ async function attemptStockPaidActivation(tenantId: string, deadline: number, ex
         !offer.contract.features.every(feature => payload.features.includes(feature)) ||
         Date.parse(payload.expiresAt) <= Date.now() || Date.parse(payload.validUntil) <= Date.now() ||
         Date.parse(payload.validUntil) > Date.now() + 30_000) return 'pending'
-    const body = JSON.stringify(payload)
-    const timestamp = String(Date.now())
-    const nonce = randomBytes(16).toString('hex')
-    const signature = createHmac('sha256', secret).update(`${timestamp}\n${nonce}\n${body}`).digest('hex')
-    const remaining = deadline - Date.now()
-    if (remaining <= 0) return 'pending'
-    const response = await fetch(`${STOCK_E1_APP_ORIGIN}/api/billing/activate`, {
-      method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(Math.min(8_000, remaining)),
-      headers: { 'Content-Type': 'application/json', 'x-ja-timestamp': timestamp, 'x-ja-nonce': nonce, 'x-ja-signature': signature },
-      body,
-    })
-    if (response.status !== 200 || response.redirected || !response.headers.get('content-type')?.includes('application/json')) {
-      await response.body?.cancel().catch(() => {})
-      return 'pending'
-    }
-    const receipt = receiptSchema.safeParse(await withinActivationBudget(() => response.json(), deadline))
-    if (!receipt.success || receipt.data.invoiceId !== payload.invoiceId || receipt.data.deliveryId !== payload.deliveryId ||
-        receipt.data.companyId !== payload.companyId || receipt.data.stockTenantId !== payload.stockTenantId ||
-        receipt.data.profileId !== payload.profileId) return 'pending'
-    const acknowledged = await withinActivationBudget(() => admin.rpc('stock_billing_ack_activation', { p_invoice: payload.invoiceId, p_receipt: receipt.data }), deadline)
+    const receipt = await postActivation(payload, STOCK_E1_APP_ORIGIN, secret, deadline)
+    if (!receipt) return 'pending'
+    const ack = managed ? 'wz08_managed_stock_billing_ack_activation' : 'stock_billing_ack_activation'
+    const acknowledged = await withinActivationBudget(() => admin.rpc(ack, { p_invoice: payload.invoiceId, p_receipt: receipt }), deadline)
     return !acknowledged.error && acknowledged.data === true ? 'active' : 'pending'
   } catch { return 'pending' }
+}
+
+async function postActivation(payload: z.infer<typeof payloadSchema>, origin: string, secret: string, deadline: number) {
+  const body = JSON.stringify(payload)
+  const timestamp = String(Date.now())
+  const nonce = randomBytes(16).toString('hex')
+  const signature = createHmac('sha256', secret).update(`${timestamp}\n${nonce}\n${body}`).digest('hex')
+  const remaining = deadline - Date.now()
+  if (remaining <= 0) return null
+  const response = await fetch(`${origin}/api/billing/activate`, {
+    method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(Math.min(8000, remaining)),
+    headers: { 'Content-Type': 'application/json', 'x-ja-timestamp': timestamp, 'x-ja-nonce': nonce, 'x-ja-signature': signature },
+    body,
+  })
+  if (response.status !== 200 || response.redirected || !response.headers.get('content-type')?.includes('application/json')) {
+    await response.body?.cancel().catch(() => {})
+    return null
+  }
+  const receipt = receiptSchema.safeParse(await withinActivationBudget(() => response.json(), deadline))
+  return receipt.success && receipt.data.invoiceId === payload.invoiceId && receipt.data.deliveryId === payload.deliveryId &&
+    receipt.data.companyId === payload.companyId && receipt.data.stockTenantId === payload.stockTenantId &&
+    receipt.data.profileId === payload.profileId ? receipt.data : null
+}
+
+export async function deliverWz05PaidActivation(invoiceId: string): Promise<void> {
+  if (!STOCK_PAID_BILLING_RUNTIME_ENABLED || !uuid.safeParse(invoiceId).success) return
+  const { executeWz05CoreOperation, wz05CorePreparationEnabled } = await import('@/lib/wz05-core-transport')
+  const { wz05TrialOffer, wz06RenewalRuntime } = await import('@/lib/wz05-trial-offer')
+  const renewal = wz06RenewalRuntime()
+  const hosted = hostedBasicEnabled()
+  const secret = hosted ? process.env.BILLING_SYNC_SECRET : process.env.WZ05_BILLING_SYNC_SECRET
+  if (!wz05CorePreparationEnabled() || !secret || (hosted ? secret.length < 32 : !/^[a-f0-9]{64}$/.test(secret))) return
+  const deadline = Date.now() + 18_000
+  for (let attempt = 0; attempt < 2 && Date.now() < deadline; attempt++) {
+    try {
+      const claim = await executeWz05CoreOperation(renewal ? 'claimRenewalActivation' : 'claimActivation', [invoiceId])
+      if (claim.error) continue
+      if (claim.data === null) return
+      const payload = payloadSchema.parse(claim.data)
+      const offer = wz05TrialOffer(renewal ? payload.publicTier : undefined)
+      if (!offer || payload.invoiceId !== invoiceId || payload.mode !== 'sandbox' || payload.planId !== offer.id ||
+          payload.publicTier !== offer.publicTier || payload.planDisplayName !== offer.name ||
+          payload.planTier !== offer.contract.portal_tier || payload.amount !== offer.price ||
+          payload.maxActiveUsers !== offer.contract.max_active_users ||
+          payload.features.length !== offer.contract.features.length ||
+          !offer.contract.features.every(feature => payload.features.includes(feature)) ||
+          Date.parse(payload.expiresAt) <= Date.now() || Date.parse(payload.validUntil) <= Date.now() ||
+          Date.parse(payload.validUntil) > Date.now() + 30_000) return
+      if (hosted && (!hostedBasicEnabled() || payload.publicTier !== 'basic')) return
+      const receipt = await postActivation(payload, hosted ? STOCK_E1_APP_ORIGIN : 'http://localhost:3100', secret, deadline)
+      if (!receipt) continue
+      const acknowledged = await executeWz05CoreOperation(renewal ? 'ackRenewalActivation' : 'acknowledgeActivation', [invoiceId, JSON.stringify(receipt)])
+      if (!acknowledged.error && acknowledged.data === true) return
+    } catch { /* Retry only delivery for the same persisted invoice. */ }
+  }
 }
 
 /** Reuse the existing authenticated lifecycle cron; no additional scheduler. */
 export async function reconcileStockPaidActivations(): Promise<void> {
   if (!STOCK_PAID_BILLING_RUNTIME_ENABLED) return
   try {
-    const pending = await createAdminClient().rpc('stock_billing_pending_tenants')
+    const pending = await createAdminClient().rpc(managedCore()
+      ? 'wz08_managed_stock_billing_pending_tenants' : 'stock_billing_pending_tenants')
     const rows = z.array(uuid).max(50).safeParse(pending.data)
     if (pending.error || !rows.success) return
     // Keep a bounded number of HTTP/DB operations in flight.

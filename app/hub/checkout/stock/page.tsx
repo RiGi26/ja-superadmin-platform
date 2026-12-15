@@ -40,6 +40,7 @@ export default async function StockCheckoutPage({ searchParams }: {
   ])
   const planId = selectedPlan ?? intent?.planId ?? null
   const workspaces = account.status === 'ready' ? account.workspaces : []
+  if (creation && workspaces.length > 0) redirect(stockCheckoutPath(selectedPlan))
   const selected = creation ? null : company ? workspaces.find(item => item.companyId === company) ?? null : workspaces.length === 1 ? workspaces[0] : null
   const scopedOffers = offers?.salesEnabled || !selected ? offers : await readStockPurchaseOffers(selected.companyId, planId ?? undefined)
   const plan = scopedOffers?.plans.find(item => item?.id === planId) ?? null
@@ -49,7 +50,9 @@ export default async function StockCheckoutPage({ searchParams }: {
   const membershipPreparation = STOCK_MEMBERSHIP_PREPARATION_ENABLED && preparationRequired && selected && intent?.planId === planId &&
     intent.companyId === selected.companyId && intent.reservationId === selected.reservationId
     ? { companyId: selected.companyId, instanceId: selected.reservationId, commandId: intent.commandId } : null
-  const workspaceCreation = STOCK_CHECKOUT_WORKSPACE_CREATION_ENABLED && plan && account.status === 'ready'
+  const preparationPlanId = offers && 'preparationPlanId' in offers ? offers.preparationPlanId : undefined
+  const workspaceCreation = STOCK_CHECKOUT_WORKSPACE_CREATION_ENABLED && plan && account.status === 'ready' && workspaces.length === 0 &&
+      (preparationPlanId === undefined || plan.id === preparationPlanId)
     ? { href: stockWorkspaceCreationPath(plan.id, creation ?? randomUUID()), commandId: creation }
     : null
   return <StockCheckoutView plan={plan} salesEnabled={scopedOffers?.salesEnabled === true}

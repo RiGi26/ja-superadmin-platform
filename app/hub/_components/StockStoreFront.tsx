@@ -5,7 +5,7 @@ import { HubNavigation, type HubNavigationItem } from './HubNavigation'
 import styles from './store-front.module.css'
 import purchaseStyles from './stock-purchase-controls.module.css'
 
-export type StockStoreQuote = { salesEnabled: boolean; plans: readonly {
+export type StockStoreQuote = { salesEnabled: boolean; preparationPlanId?: string | null; plans: readonly {
   id: string; tierDisplayName: string; publicTier: string; priceMonthly: number; features: readonly string[]
 }[] }
 const help = 'https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20ingin%20bertanya%20tentang%20paket%20Stock.'
@@ -48,6 +48,8 @@ export function StockStoreFront({ quote }: { quote: StockStoreQuote | null }) {
           <p className={styles.purpose}>{plan.publicTier === 'pro' ? 'Pembelian & keuangan' : 'Pesanan & persediaan'}</p><h3>{plan.tierDisplayName}</h3><p className={styles.planIntro}>{plan.publicTier === 'pro' ? 'Untuk tiga akun operator aktif dengan kebutuhan pembelian dan laporan keuangan.' : 'Untuk satu akun operator aktif yang mengelola pesanan, katalog, dan stok.'}</p><p className={styles.price}>{money(plan.priceMonthly)}<small>/ bulan</small></p>
           {salesEnabled
             ? <Link className={plan.publicTier === 'pro' ? styles.primary : styles.secondary} href={stockCheckoutPath(plan.id)}>Pilih {plan.tierDisplayName}</Link>
+            : quote?.preparationPlanId === plan.id
+              ? <Link className={styles.secondary} href={stockCheckoutPath(plan.id)}>Siapkan workspace {plan.tierDisplayName}</Link>
             : <><button className={`${styles.secondary} ${purchaseStyles.purchaseUnavailable}`} type="button" disabled aria-describedby={`stock-purchase-${plan.id}`}>Pilih {plan.tierDisplayName}</button><p className={purchaseStyles.purchaseAvailability} id={`stock-purchase-${plan.id}`}>Langganan mandiri belum dibuka.</p></>}
           <a className={styles.consultationLink} href={help} target="_blank" rel="noopener noreferrer">Konsultasi paket {plan.tierDisplayName}<span className={styles.srOnly}> — membuka WhatsApp di tab baru</span></a>
           <div className={styles.planFeatures}><p>Yang termasuk:</p><ul>{plan.features.map(feature => <li key={feature}><Check aria-hidden="true" /><span>{feature}</span></li>)}</ul></div>

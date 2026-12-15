@@ -4,6 +4,8 @@ import { verifyMidtransSignature, normalizeOrderMode } from '@/lib/midtrans'
 import { readVerifiedMidtransPayment } from '@/lib/midtrans-payment'
 import { markInvoiceStatus } from '@/lib/billing'
 import { markVerifiedInvoicePaid } from '@/lib/verified-subscription-payment'
+import { isRetainedDevBillingRealm, isRetainedDevSandboxOrder } from '@/lib/billing-sandbox-uat'
+import { applyManagedBillingNotification } from '@/lib/stock-billing-v2-webhook'
 
 /**
  * POST /api/billing/webhook — notifikasi Midtrans untuk invoice langganan.
@@ -26,6 +28,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, note: 'missing_order_id' })
     }
 
+    // WZ05 has its own order namespace and must never settle a managed invoice.
+    if (isRetainedDevBillingRealm()) {
+      if (!isRetainedDevSandboxOrder(order_id, 'sandbox')) {
+        const managed = await applyManagedBillingNotification({
+          orderId: order_id, statusCode: status_code, grossAmount: gross_amount, signatureKey: signature_key,
+        })
+        if (managed.activation) {
+          const { tenantId, invoiceId } = managed.activation
+          const { after } = await import('next/server')
+          const { deliverStockPaidActivation } = await import('@/lib/stock-paid-activation')
+          after(async () => {
+            const result = await deliverStockPaidActivation(tenantId, invoiceId)
+            if (result === 'pending' || result === 'closed') console.warn('stock_webhook:activation_pending')
+          })
+        }
+        if (managed.handled) return NextResponse.json({ received: true, note: managed.note })
+      }
+
+      const { recordWz05SandboxNotification } = await import('@/lib/wz05-sandbox-billing')
+      const outcome = await recordWz05SandboxNotification({
+        orderId: order_id, statusCode: status_code, grossAmount: gross_amount, signatureKey: signature_key,
+      })
+      if (outcome.state === 'ignored') return NextResponse.json({ received: false }, { status: 404 })
+      if (outcome.state === 'paid' && outcome.invoiceId) {
+        const { after } = await import('next/server')
+        const { deliverWz05PaidActivation } = await import('@/lib/stock-paid-activation')
+        const invoiceId = outcome.invoiceId
+        after(() => deliverWz05PaidActivation(invoiceId))
+      }
+      return NextResponse.json({ received: true })
+    }
     const db = createAdminClient()
     const { data: row, error } = await db
       .from('subscription_invoices')
@@ -51,8 +84,6 @@ export async function POST(request: Request) {
     const verified = await readVerifiedMidtransPayment(row)
 
     if (verified.paid) {
-      // markInvoicePaid triggers the Stock entitlement sync on first transition
-      // (centralized there so the confirm-poll path also covers it).
       await markVerifiedInvoicePaid({ midtransOrderId: order_id, mode: verified.mode, amount: verified.amount, raw: verified.data })
     } else if (verified.pending) {
       await markInvoiceStatus({

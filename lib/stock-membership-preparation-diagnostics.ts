@@ -7,7 +7,10 @@ type Stage = 'input' | 'native_identity' | 'saved_intent' | 'native_recheck' | '
   | 'repeat_prepare' | 'peer_prepare' | 'stock_commit' | 'peer_confirm'
   | 'confirmation_result' | 'final_native_recheck' | 'membership_authority' | 'decision_parse'
 type Status = 'blocked' | 'denied' | 'unconfirmed' | 'prepared' | 'confirmed' | 'authorized'
-const codes = new Set(['23503', '23505', '42501', '55P03', '57014', 'P0001', 'PGRST202', 'PGRST301', 'PGRST302'])
+type AuthorizationReason = 'input_invalid' | 'gate_closed' | 'native_identity_error' | 'identity_mismatch'
+  | 'identity_expired' | 'deadline' | 'authority_error' | 'authority_shape'
+  | 'decision_invalid' | 'core_subject_mismatch' | 'authorized'
+const codes = new Set(['23503', '23505', '42501', '55P03', '57014', 'P0001', 'P0002', 'PGRST202', 'PGRST301', 'PGRST302'])
 
 /** Request-local diagnostics only. Never accepts identity, URL, credential or
  * receipt fields. A broken log sink cannot change an authorization result.
@@ -17,9 +20,11 @@ export function stockPreparationDiagnostics(operation: Operation) {
   let stage: Stage = 'input'
   let errorCode = 'NONE'
   let peerStatus: number | null = null
+  let authorizationReason: AuthorizationReason = 'input_invalid'
   const checkpoints: { stage: Stage; elapsedMs: number }[] = []
   const elapsed = () => Math.max(0, Date.now() - started)
   return {
+    reason(value: AuthorizationReason) { authorizationReason = value },
     at(value: Stage) {
       stage = value
       if (value === 'peer_prepare' || value === 'peer_confirm') peerStatus = null
@@ -41,6 +46,7 @@ export function stockPreparationDiagnostics(operation: Operation) {
       try {
         console.info('STOCK_PREPARATION_DIAGNOSTIC', {
           operation, stage, status: value.status, errorCode, peerStatus,
+          ...(operation === 'core_authorize' ? { reason: authorizationReason } : {}),
           elapsedMs: elapsed(), checkpoints,
         })
       } catch { /* Logging must not affect custody, denial or acknowledgement. */ }

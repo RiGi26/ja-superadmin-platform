@@ -32,6 +32,10 @@ export function StockBillingPanel({ billing, systemsOnly = false }: { billing: S
             <input type="hidden" name="companyId" value={workspace.companyId} /><input type="hidden" name="reservationId" value={workspace.reservationId} /><input type="hidden" name="commandId" value={randomUUID()} />
             <button className={styles.primary}>Buka Webzoka Stock</button>
           </form> : ['not_started', 'suspended'].includes(workspace.activation) && <Link className={styles.primary} href={offer ? stockCheckoutPath(offer.id, workspace.companyId) : '/hub/store#stock-packages'}>{offer ? 'Periksa langganan' : 'Pilih paket Stock'}</Link>}
+          {!systemsOnly && membership && workspace.hasPaidContract && offer && workspace.activation === 'suspended' &&
+            workspace.subscription?.expiresAt &&
+            APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== offer.id).map(item =>
+              <Link key={item.id} className={styles.secondary} href={stockCheckoutPath(item.id, workspace.companyId)}>Perpanjang dengan {item.name}</Link>)}
           {membership && STOCK_MEMBERSHIP_RUNTIME_ENABLED && (STOCK_MEMBER_LIFECYCLE_ENABLED || (canEnter && STOCK_OPERATOR_INVITATION_ENABLED)) &&
             <Link className={styles.secondary} href={stockOperatorPath(workspace.companyId)}>Kelola tim Stock</Link>}
           <a className={styles.secondary} href="/hub/account?view=billing">Periksa status terbaru</a>

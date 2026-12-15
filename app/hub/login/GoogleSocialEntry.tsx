@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 import styles from './login.module.css'
 
-export function GoogleSocialEntry({ next, signup = false, pilotEnabled = false }: { next?: string | null; signup?: boolean; pilotEnabled?: boolean }) {
+export function GoogleSocialEntry({ enabled, next, signup = false }: { enabled: boolean; next?: string | null; signup?: boolean }) {
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
@@ -13,9 +12,10 @@ export function GoogleSocialEntry({ next, signup = false, pilotEnabled = false }
     return () => window.removeEventListener('pageshow', restore)
   }, [])
 
-  if (!(GOOGLE_SOCIAL_RUNTIME_ENABLED || pilotEnabled)) return null
+  if (!enabled) return null
 
   const noticeId = signup ? 'google-signup-notice' : 'google-login-notice'
+  const label = signup ? 'Daftar dengan Google' : 'Masuk dengan Google'
   function submit(event: FormEvent<HTMLFormElement>) {
     if (pending) event.preventDefault()
     else setPending(true)
@@ -24,10 +24,10 @@ export function GoogleSocialEntry({ next, signup = false, pilotEnabled = false }
   return (
     <>
       <form method="post" action="/api/auth/social/google/start" className={styles.devForm}
-        onSubmit={submit} aria-label="Lanjutkan dengan Google" aria-describedby={noticeId} aria-busy={pending}>
+        onSubmit={submit} aria-label={label} aria-describedby={noticeId} aria-busy={pending}>
         <input type="hidden" name="next" value={next ?? '/hub/account'} />
         <button type="submit" className={styles.secondaryButton} disabled={pending}>
-          {pending ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google'}
+          {pending ? 'Menghubungkan ke Google…' : label}
         </button>
         <p id={noticeId} className={styles.returnHint}>
           Akun Webzoka dibuat jika Anda belum memilikinya. Akses layanan mengikuti izin akun Anda.

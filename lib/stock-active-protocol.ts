@@ -2,10 +2,10 @@
  * Production callers must obtain it through the pinned online Core boundary.
  */
 export const ACTIVE_CORE_ORIGIN = 'https://hub.webzoka.com'
-export const ACTIVE_CORE_REALM = 'https://hxhusfkrlafxdnyasmsu.supabase.co'
-export const ACTIVE_STOCK_ORIGIN = 'https://webzoka-stock-platform.vercel.app'
-export const ACTIVE_STOCK_REALM = 'https://oyyfcmlquqfrdoffkgsd.supabase.co'
-export const ACTIVE_STOCK_CLIENT_ID = 'fe3e0af9-2d84-4ec2-a750-b26bb4a81caf'
+export const ACTIVE_CORE_REALM = 'https://mcvekinhgcqygfddyifs.supabase.co'
+export const ACTIVE_STOCK_ORIGIN = 'https://stock.webzoka.com'
+export const ACTIVE_STOCK_REALM = 'https://cnfeitzrylgeewoyzgta.supabase.co'
+export const ACTIVE_STOCK_CLIENT_ID = '75cda9f3-bc01-4415-979f-3d0d899229a4'
 export const ACTIVE_REQUEST_MAX_MS = 5_000
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/

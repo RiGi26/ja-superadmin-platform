@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { safeHubReturnPath } from '@/lib/hub-return-path'
 import { HubLoginForm } from './HubLoginForm'
 import { GoogleSocialEntry } from './GoogleSocialEntry'
+import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 import styles from './login.module.css'
 
 export default async function HubLoginPage({
@@ -72,7 +73,7 @@ export default async function HubLoginPage({
                 Masuk dengan Google belum berhasil. Coba kembali atau gunakan email dan kata sandi.
               </p>
             ) : null}
-            <GoogleSocialEntry next={next} pilotEnabled={process.env.STOCK_SSO_PILOT_ENABLED === 'true'} />
+            <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />
             <HubLoginForm next={next} />
             {!next && googleDevConfig(process.env) && googleDevLocalHeaders(await headers()) ? (
               <form method="post" action={`${GOOGLE_DEV_PATH}/start`} className={styles.devForm}>

@@ -1,5 +1,4 @@
 import { NextResponse, after } from 'next/server'
-import { addDays } from 'date-fns'
 import { Resend } from 'resend'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { signBillingToken } from '@/lib/billing-link'
@@ -7,6 +6,7 @@ import { syncTenantPortal } from '@/lib/lms-sync'
 import { hubAppUrl } from '@/lib/hub-app-url'
 import { reconcileStockPaidActivations } from '@/lib/stock-paid-activation'
 import { reconcileStockMemberEvents } from '@/lib/stock-member-delivery'
+import { managedStockBilling } from '@/lib/stock-billing-authority'
 
 /**
  * GET /api/cron/subscription-lifecycle — Phase 3 (Workstream D). Dijalankan
@@ -17,7 +17,7 @@ import { reconcileStockMemberEvents } from '@/lib/stock-member-delivery'
  *  2. trial lewat trial_ends_at → past_due + grace (kebijakan 2026-07-10: fitur
  *     terkunci langsung karena past_due bukan status aktif di portal; suspended
  *     keras menyusul setelah grace). trial_ends_at NULL = data rusak/demo → skip+log.
- *  3. active lewat current_period_end → past_due + grace (GRACE_DAYS).
+ *  3. active lewat current_period_end → past_due + 7 hari grace.
  *  4. past_due lewat grace → suspended (+ tenants.status='suspended').
  *
  * Tiap transisi status di-PUSH ke portal tenant via syncTenantPortal (after()) —
@@ -26,16 +26,14 @@ import { reconcileStockMemberEvents } from '@/lib/stock-member-delivery'
  * Auth: Vercel Cron menyertakan `Authorization: Bearer <CRON_SECRET>`.
  */
 
-const GRACE_DAYS = 7
 const REMINDER_BUCKETS = [7, 3, 1]
 const DAY_MS = 86_400_000
 
-type TenantRel = { name: string | null; email: string | null }
+type TenantRel = { name: string | null; email: string | null; platform: string }
 type SubRow = {
   id: string
   tenant_id: string
   status: string
-  plan_id: string | null
   trial_ends_at: string | null
   current_period_end: string | null
   grace_period_ends_at: string | null
@@ -53,42 +51,51 @@ export async function GET(request: Request) {
 
   const db = createAdminClient()
   const now = new Date()
-  const nowIso = now.toISOString()
 
   const { data, error } = await db
     .from('tenant_subscriptions')
     .select(
-      'id, tenant_id, status, plan_id, trial_ends_at, current_period_end, grace_period_ends_at, tenants(name, email)',
+      'id, tenant_id, status, trial_ends_at, current_period_end, grace_period_ends_at, tenants(name, email, platform)',
     )
-    .in('status', ['active', 'trial', 'past_due'])
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    .in('status', ['active', 'trial', 'trialing', 'past_due'])
+  if (error) {
+    // A schema/relationship mismatch in a fresh pair is not transient; report a
+    // skip so the schedule does not retry-storm, and keep real failures at 500.
+    if (['PGRST205', 'PGRST200', '42P01', '42703'].includes(error.code ?? '')) {
+      return NextResponse.json({ ok: true, checked: 0, skipped: 'subscriptions_unavailable' })
+    }
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
 
   const subs = (data ?? []) as unknown as SubRow[]
   const events: { tenant_id: string; event_type: string; payload: Record<string, unknown> }[] = []
   let reminders = 0
   let pastDue = 0
   let suspended = 0
+  let transitionErrors = 0
 
   for (const s of subs) {
     const tenant = s.tenants
     // Akhir periode yang relevan: trial → trial_ends_at, selain itu → current_period_end.
-    const endIso = s.status === 'trial' ? s.trial_ends_at : s.current_period_end
+    const trial = s.status === 'trial' || s.status === 'trialing'
+    const endIso = trial ? s.trial_ends_at : s.current_period_end
     const end = endIso ? new Date(endIso) : null
 
     // 1. Reminder sebelum kedaluwarsa (active/trial yang belum lewat).
-    if ((s.status === 'active' || s.status === 'trial') && end && end > now && tenant?.email) {
+    if ((s.status === 'active' || trial) && endIso && end && end > now && tenant?.email) {
       const daysLeft = Math.ceil((end.getTime() - now.getTime()) / DAY_MS)
       if (REMINDER_BUCKETS.includes(daysLeft)) {
-        const { data: sent } = await db
+        const { data: sent, error: reminderError } = await db
           .from('subscription_events')
           .select('id')
           .eq('tenant_id', s.tenant_id)
           .eq('event_type', 'payment_reminder')
-          .eq('payload->>period_end', endIso as string)
+          .eq('payload->>period_end', endIso)
           .eq('payload->>days_before', String(daysLeft))
+          .limit(1)
           .maybeSingle()
-        if (!sent) {
-          const ok = await sendReminderEmail(tenant.email, tenant.name, s.tenant_id, daysLeft, end)
+        if (!reminderError && !sent) {
+          const ok = await sendReminderEmail(tenant.email, tenant.name, tenant.platform, s.tenant_id, daysLeft, end)
           if (ok) {
             reminders++
             events.push({
@@ -101,63 +108,22 @@ export async function GET(request: Request) {
       }
     }
 
-    // 2. trial lewat trial_ends_at → past_due + grace. NULL = data rusak / tenant
-    //    demo → jangan diproses diam-diam, log supaya kelihatan.
-    if (s.status === 'trial') {
-      if (!s.trial_ends_at) {
-        console.warn('[cron/lifecycle] trial tanpa trial_ends_at, dilewati:', s.tenant_id)
-      } else if (new Date(s.trial_ends_at) < now) {
-        const graceEnds = addDays(now, GRACE_DAYS).toISOString()
-        await db
-          .from('tenant_subscriptions')
-          .update({ status: 'past_due', grace_period_ends_at: graceEnds, updated_at: nowIso })
-          .eq('id', s.id)
-        pastDue++
-        events.push({
-          tenant_id: s.tenant_id,
-          event_type: 'subscription_past_due',
-          payload: { reason: 'trial_expired', trial_ends_at: s.trial_ends_at, grace_period_ends_at: graceEnds },
-        })
-        after(() => syncTenantPortal(s.tenant_id, 'subscription_past_due'))
-      }
+    if (trial && !end) console.warn('[cron/lifecycle] trial without an expiry:', s.tenant_id)
+    const dueAt = s.status === 'past_due' ? s.grace_period_ends_at : endIso
+    if (!dueAt || !(Date.parse(dueAt) <= now.getTime())) continue
+
+    // Core rechecks the current row under a lock shared with the payment writer.
+    const transition = await db.rpc('advance_subscription_lifecycle', { p_subscription_id: s.id })
+    if (transition.error || ![null, 'subscription_past_due', 'suspended'].includes(transition.data)) {
+      transitionErrors++
+      console.error('[cron/lifecycle] transition unavailable:', transition.error?.code)
+      continue
     }
-    // 3. active lewat periode → past_due + grace.
-    else if (s.status === 'active' && s.current_period_end && new Date(s.current_period_end) < now) {
-      const graceEnds = addDays(now, GRACE_DAYS).toISOString()
-      await db
-        .from('tenant_subscriptions')
-        .update({ status: 'past_due', grace_period_ends_at: graceEnds, updated_at: nowIso })
-        .eq('id', s.id)
-      pastDue++
-      events.push({
-        tenant_id: s.tenant_id,
-        event_type: 'subscription_past_due',
-        payload: { current_period_end: s.current_period_end, grace_period_ends_at: graceEnds },
-      })
-      after(() => syncTenantPortal(s.tenant_id, 'subscription_past_due'))
-    }
-    // 4. past_due lewat grace → suspended (status terminal; tak diproses lagi).
-    else if (
-      s.status === 'past_due' &&
-      s.grace_period_ends_at &&
-      new Date(s.grace_period_ends_at) < now
-    ) {
-      await db
-        .from('tenant_subscriptions')
-        .update({ status: 'suspended', updated_at: nowIso })
-        .eq('id', s.id)
-      await db
-        .from('tenants')
-        .update({ status: 'suspended', suspended_at: nowIso, updated_at: nowIso })
-        .eq('id', s.tenant_id)
-      suspended++
-      events.push({
-        tenant_id: s.tenant_id,
-        event_type: 'suspended',
-        payload: { reason: 'grace_elapsed', grace_period_ends_at: s.grace_period_ends_at },
-      })
-      after(() => syncTenantPortal(s.tenant_id, 'suspended'))
-    }
+    const event = transition.data
+    if (event === null) continue
+    if (event === 'subscription_past_due') pastDue++
+    else suspended++
+    after(() => syncTenantPortal(s.tenant_id, event))
   }
 
   if (events.length) {
@@ -165,24 +131,26 @@ export async function GET(request: Request) {
     if (evErr) console.error('[cron/lifecycle] insert events:', evErr.message)
   }
 
-  return NextResponse.json({ checked: subs.length, reminders, past_due: pastDue, suspended })
+  return NextResponse.json({ checked: subs.length, reminders, past_due: pastDue, suspended, transition_errors: transitionErrors },
+    { status: transitionErrors ? 503 : 200 })
 }
 
 async function sendReminderEmail(
   email: string,
   name: string | null,
+  platform: string,
   tenantId: string,
   daysLeft: number,
   end: Date,
 ): Promise<boolean> {
   try {
     const base = hubAppUrl()
-    let payUrl = `${base}/billing/langganan`
-    try {
-      payUrl += `?token=${encodeURIComponent(signBillingToken(tenantId))}`
-    } catch {
-      // BILLING_LINK_SECRET belum di-set → kirim tanpa tautan langsung.
-      payUrl = ''
+    const useHubBilling = platform === 'stock' && await managedStockBilling(tenantId) !== 'legacy'
+    let payUrl = `${base}/hub/account?view=billing`
+    if (!useHubBilling) {
+      try {
+        payUrl = `${base}/billing/langganan?token=${encodeURIComponent(signBillingToken(tenantId))}`
+      } catch { payUrl = '' }
     }
     const endLabel = end.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
     const cta = payUrl
@@ -190,7 +158,7 @@ async function sendReminderEmail(
       : `<p style="font-size:14px;color:#555;">Buka menu <strong>Billing &amp; Paket</strong> di aplikasi Anda untuk memperpanjang.</p>`
 
     const resend = new Resend(process.env.RESEND_API_KEY)
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: process.env.RESEND_FROM_EMAIL ?? 'noreply@webzoka.com',
       to: email,
       subject: `Langganan Anda berakhir dalam ${daysLeft} hari`,
@@ -203,7 +171,8 @@ async function sendReminderEmail(
           <p style="font-size:12px;color:#aaa;margin-top:24px;">Tim Webzoka</p>
         </div>
       `,
-    })
+    }, useHubBilling ? { idempotencyKey: `subscription-reminder/${tenantId}/${end.toISOString()}/${daysLeft}` } : undefined)
+    if (error) return false
     return true
   } catch (e) {
     console.error('[cron/lifecycle] reminder email gagal:', e instanceof Error ? e.message : e)

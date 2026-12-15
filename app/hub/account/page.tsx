@@ -7,7 +7,7 @@ export const metadata = { title: 'Akun Saya | Webzoka Customer Hub', referrer: '
 export const dynamic = 'force-dynamic'
 
 export default async function HubAccountPage({ searchParams }: {
-  searchParams: Promise<{ view?: string | string[] }>
+  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[] }>
 }) {
   const query = await searchParams
   const requested = typeof query.view === 'string' ? query.view : ''
@@ -16,5 +16,11 @@ export default async function HubAccountPage({ searchParams }: {
     getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),
     view === 'systems' ? readStockOperatorWorkspaces() : Promise.resolve(null),
   ])
-  return <AccountHub account={account} view={view} billing={billing} operatorWorkspaces={operatorWorkspaces} />
+  // The billing panel already lists the owner's managed workspaces; hide the
+  // duplicate operator card for the same company.
+  const visibleOperatorWorkspaces = operatorWorkspaces?.status === 'ready' && billing?.status === 'ready'
+    ? { status: 'ready' as const, workspaces: operatorWorkspaces.workspaces.filter(workspace =>
+        !billing.workspaces.some(owned => owned.companyId === workspace.companyId)) }
+    : operatorWorkspaces
+  return <AccountHub account={account} view={view} billing={billing} operatorWorkspaces={visibleOperatorWorkspaces} googleLinkFailed={query.googleLink === 'failed'} />
 }

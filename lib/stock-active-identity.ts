@@ -20,11 +20,14 @@ export async function verifyStockIdentityForCoreBridge(token: string, options: {
   const [identity, signed] = await Promise.all([client.auth.getUser(token), client.auth.getClaims(token)])
   const user = identity.data.user, claims = signed.data?.claims
   const now = Date.now()
+  const audience = claims?.aud
+  const authenticatedOnly = audience === 'authenticated' ||
+    (Array.isArray(audience) && audience.length === 1 && audience[0] === 'authenticated')
   if (identity.error || signed.error || !user || !claims || user.is_anonymous !== false ||
       !user.email || !user.email_confirmed_at || !Number.isFinite(Date.parse(user.email_confirmed_at)) ||
       Date.parse(user.email_confirmed_at) > now || !isActiveStockUuid(user.id) ||
       claims.sub !== user.id || claims.iss !== ACTIVE_STOCK_REALM + '/auth/v1' ||
-      claims.aud !== 'authenticated' || claims.role !== 'authenticated' ||
+      !authenticatedOnly || claims.role !== 'authenticated' ||
       claims.is_anonymous !== false || claims.client_id !== undefined ||
       !isActiveStockUuid(claims.session_id) || activeStockSessionMode(claims.amr) !== 'federated' ||
       !Number.isSafeInteger(claims.exp) || !Number.isSafeInteger(claims.iat) ||

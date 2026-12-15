@@ -30,6 +30,26 @@ const schema = z.object({
 }).refine(value => value.password === value.confirmation)
 const required = ['name', 'email', 'password', 'password_confirmation', 'terms']
 const optional = ['website', 'cf-turnstile-response', 'next']
+const retainedCore = 'https://mcvekinhgcqygfddyifs.supabase.co'
+const retainedHub = 'http://localhost:3000'
+const retainedCodespace = 'webzoka-wz02-dev-uat-qwrrq4r6xwq2xvvp'
+const retainedCutoff = Date.parse('2026-12-25T09:27:00Z')
+
+function isLocalCoreSignup() {
+  return process.env.NEXT_PUBLIC_SUPABASE_URL === retainedCore && process.env.WEBZOKA_HUB_APP_URL === retainedHub
+}
+
+function retainedSignupDigest(requestOrigin?: string | null): string | null {
+  const activated = Date.parse(process.env.WZ05_TRIAL_STARTED_AT ?? '')
+  const expires = Date.parse(process.env.WZ05_TRIAL_EXPIRES_AT ?? '')
+  const now = Date.now()
+  const digest = process.env.WZ05_SIGNUP_EMAIL_SHA256
+  if (process.env.CODESPACE_NAME !== retainedCodespace || process.env.WEBZOKA_HUB_APP_URL !== retainedHub ||
+      requestOrigin !== retainedHub || !(activated <= now && now < expires &&
+      expires <= Math.min(activated + 6 * 60 * 60_000, retainedCutoff)) ||
+      !digest || !/^[a-f0-9]{64}$/.test(digest)) return null
+  return digest
+}
 
 function signupCallbackOrigin(requestOrigin?: string | null) {
   const configured = hubAppUrl()
@@ -63,12 +83,14 @@ export async function registerHubAccount(form: FormData, ip: string, requestOrig
     return { status: 'error', message: 'Selesaikan pemeriksaan keamanan terlebih dahulu.' }
   }
   const emailKey = createHash('sha256').update(parsed.data.email).digest('hex')
+  const retained = isLocalCoreSignup()
+  if (retained && retainedSignupDigest(requestOrigin) !== emailKey) return { ...unavailable }
   const ipLimit = rateLimit(`hub-signup:ip:${ip}`, 6, 60 * 60_000)
   const emailLimit = rateLimit(`hub-signup:email:${emailKey}`, 4, 60 * 60_000)
   if (!ipLimit.allowed || !emailLimit.allowed) return { status: 'error', message: 'Terlalu banyak percobaan. Coba kembali nanti.' }
 
   try {
-    const callback = new URL('/auth/callback', signupCallbackOrigin(requestOrigin))
+    const callback = new URL('/auth/callback', retained ? retainedHub : signupCallbackOrigin(requestOrigin))
     callback.searchParams.set('flow', 'signup')
     if (next) callback.searchParams.set('next', next)
     const db = await createClient()
@@ -102,6 +124,8 @@ export async function registerHubAccount(form: FormData, ip: string, requestOrig
 /** PKCE exchange and a fresh provider identity check precede the fixed return. */
 export async function finishHubRegistration(request: Request) {
   const url = new URL(request.url)
+  const retained = isLocalCoreSignup()
+  const signupDigest = retained ? retainedSignupDigest(url.origin) : null
   const next = safeStockCheckoutPath(url.searchParams.get('next'))
   const response = (path: string) => {
     const result = NextResponse.redirect(new URL(path, url.origin))
@@ -111,6 +135,7 @@ export async function finishHubRegistration(request: Request) {
   }
   const failed = () => response('/hub/signup?error=verification_failed' + (next ? `&next=${encodeURIComponent(next)}` : ''))
   const code = url.searchParams.get('code')
+  if (retained && !signupDigest) return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } })
   if (!code || code.length > 4096 || (url.searchParams.has('next') && !next)) return failed()
 
   let db: Awaited<ReturnType<typeof createClient>> | null = null
@@ -121,8 +146,10 @@ export async function finishHubRegistration(request: Request) {
     if (error || !data.session?.user?.id) return failed()
     exchanged = true
     const { data: current, error: identityError } = await db.auth.getUser()
+    const retainedEmailMismatch = retained && (retainedSignupDigest(url.origin) !== signupDigest ||
+      !current.user?.email || createHash('sha256').update(current.user.email.trim().toLowerCase()).digest('hex') !== signupDigest)
     if (identityError || !current.user?.email_confirmed_at || current.user.is_anonymous === true ||
-        current.user.id !== data.session.user.id) {
+        current.user.id !== data.session.user.id || retainedEmailMismatch) {
       exchanged = false
       try { await db.auth.signOut({ scope: 'local' }) } catch { /* Local cleanup still runs. */ }
       await clearHubSessionCookies()

@@ -1,3 +1,4 @@
+import { canLinkGoogle, GOOGLE_SOCIAL_PATH } from '@/lib/google-social'
 import Link from 'next/link'
 import { BadgeCheck, Box, Building2, Check, LayoutGrid, LogOut, MessageCircle, ReceiptText } from 'lucide-react'
 import type { HubAccount } from '@/lib/hub-account'
@@ -18,7 +19,7 @@ const items: HubNavigationItem[] = [
   { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },
 ]
 
-export function AccountHub({ account, view, billing = null, operatorWorkspaces = null }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; operatorWorkspaces?: StockOperatorWorkspaceList | null }) {
+export function AccountHub({ account, view, billing = null, operatorWorkspaces = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; operatorWorkspaces?: StockOperatorWorkspaceList | null; googleLinkFailed?: boolean }) {
   const hasOperatorWorkspaces = operatorWorkspaces?.status === 'ready' && operatorWorkspaces.workspaces.length > 0
   const systemsAccessReady = account.accessReady && operatorWorkspaces?.status !== 'unavailable'
   // The canonical billing reader independently verifies the current Owner and
@@ -48,6 +49,18 @@ export function AccountHub({ account, view, billing = null, operatorWorkspaces =
     <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === view)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>
     <main className={styles.hubMain} id="hub-main" tabIndex={-1}><div className={styles.contentWrap}>
       <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Workspace' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Sistem Saya' : view === 'billing' ? 'Tagihan & paket' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola workspace dan layanan Webzoka Anda.' : view === 'systems' ? 'Akses produk mengikuti proses aktivasi masing-masing layanan.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden="true" />Email terverifikasi</p>}</header>
+      {view === 'home' && canLinkGoogle(account.email) && (
+        <section className={styles.workspaceCard} aria-labelledby="google-link-title">
+          <h2 id="google-link-title">Login dengan Google</h2>
+          {account.googleLinked ? <p>Akun Google sudah tertaut.</p> : (
+            <form method="post" action={GOOGLE_SOCIAL_PATH + '/link'}>
+              <input type="hidden" name="next" value="/hub/account" />
+              <button className={styles.secondaryButton} type="submit">Tautkan Google</button>
+            </form>
+          )}
+          {googleLinkFailed && !account.googleLinked && <p role="alert">Google belum tertaut. Coba lagi.</p>}
+        </section>
+      )}
       {view === 'home' && <>
         <div className={styles.overviewGrid}><article className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><Building2 aria-hidden="true" /></span><div><p className={styles.sectionKicker}>Workspace usaha</p><h2>{title}</h2></div></div><p>Ruang untuk layanan usaha Anda.</p><p className={styles.muted}>{workspaceDescription}</p>
           <ul className={styles.checklist}><li><Check aria-hidden="true" /><span><strong>Email akun terverifikasi</strong><br />Akun siap digunakan untuk Customer Hub.</span></li>{ready && <li><Check aria-hidden="true" /><span><strong>Peran Anda: Owner</strong><br />Workspace usaha tersedia. Akses produk diaktifkan terpisah.</span></li>}</ul>

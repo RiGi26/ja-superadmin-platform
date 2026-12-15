@@ -2876,5 +2876,15 @@
         "after": "      if (name === '@/lib/stock-invoice-display') return load(resolve(root, 'lib/stock-invoice-display.ts'))\n"
       }
     ]
+  },
+  {
+    "file": "lib/core-registry-native.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "159115131a3bda9b9d69fe27f1a4e4db839273706975005308a1c53974d5dca1",
+    "afterHash": "7379587f6cfea72b377dca97cff5a8e05656d48ee1c821bce205bc9c87bf6fcf",
+    "edits": [
+      { "beforeOffset": 1280, "afterOffset": 1280, "before": "hxhusfkrlafxdnyasmsu", "after": "mcvekinhgcqygfddyifs" },
+      { "beforeOffset": 8490, "afterOffset": 8490, "before": "oyyfcmlquqfrdoffkgsd", "after": "cnfeitzrylgeewoyzgta" }
+    ]
   }
 ]
