@@ -86,7 +86,7 @@ export function HubSignupForm({ verificationFailed = false, next = null, googleE
     <>
       <p className={styles.context}><UserRound aria-hidden="true" /> Akun Webzoka</p>
       <h1 className={styles.title} id="signup-title">Buat akun<br />Webzoka</h1>
-      <p className={`${styles.intro} ${signup.intro}`}>Gunakan email yang Anda kelola. Kami akan mengirimkan tautan verifikasi ke email tersebut.</p>
+      <p className={`${styles.intro} ${signup.intro}`}>{googleEnabled ? 'Daftar dengan Google atau gunakan email Anda.' : 'Daftar dengan email Anda.'}</p>
       <GoogleSocialEntry enabled={googleEnabled} next={next} signup />
     <form ref={formRef} action={action} onSubmit={handleSubmit} className={styles.form} aria-label="Buat akun Webzoka">
       {next && <input type="hidden" name="next" value={next} />}

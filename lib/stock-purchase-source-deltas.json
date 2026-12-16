@@ -2886,5 +2886,697 @@
       { "beforeOffset": 1280, "afterOffset": 1280, "before": "hxhusfkrlafxdnyasmsu", "after": "mcvekinhgcqygfddyifs" },
       { "beforeOffset": 8490, "afterOffset": 8490, "before": "oyyfcmlquqfrdoffkgsd", "after": "cnfeitzrylgeewoyzgta" }
     ]
+  },
+  {
+    "file": "app/hub/_public/PublicExploreNav.tsx",
+    "profile": "runtime",
+    "beforeHash": "bcf93ae8d3e70088491c20fb1088f1ab2b0219743e3a2b7a23ab20ddbdcdb4df",
+    "afterHash": "13f8e5a038e09679e86e324e06c2ee7bcdfd842b8182845a7b33fb7ccade44eb",
+    "edits": [
+      {
+        "beforeOffset": 1498,
+        "afterOffset": 1498,
+        "before": "      <aside className={styles.publicSidebar} aria-label=\"Navigasi Explore Webzoka\">\n",
+        "after": "      <aside className={styles.publicSidebar} aria-label=\"Navigasi Jelajahi Webzoka\">\n"
+      },
+      {
+        "beforeOffset": 1880,
+        "afterOffset": 1881,
+        "before": "        <p className={styles.publicSidebarEyebrow}>Explore Webzoka</p>\n",
+        "after": "        <p className={styles.publicSidebarEyebrow}>Jelajahi Webzoka</p>\n"
+      },
+      {
+        "beforeOffset": 3167,
+        "afterOffset": 3169,
+        "before": "              <p className={styles.publicMobileMenuLabel}>Explore Webzoka</p>\n",
+        "after": "              <p className={styles.publicMobileMenuLabel}>Jelajahi Webzoka</p>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/account/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "b459b442d3a059630279470ad3c974cb547b1ec35af0242fcbc9e24fe96fa9fa",
+    "afterHash": "7c108a55b65764fcfc7896551d5fad701aaa5eebebcbcda4716840fa2d286165",
+    "edits": [
+      {
+        "beforeOffset": 524,
+        "afterOffset": 524,
+        "before": "  searchParams: Promise<{ view?: string | string[] }>\n",
+        "after": "  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[] }>\n"
+      },
+      {
+        "beforeOffset": 973,
+        "afterOffset": 1005,
+        "before": "    view === 'systems' ? readStockOperatorWorkspaces() : Promise.resolve(null),\n",
+        "after": "    view === 'systems' || view === 'home' ? readStockOperatorWorkspaces() : Promise.resolve(null),\n"
+      },
+      {
+        "beforeOffset": 1058,
+        "afterOffset": 1109,
+        "before": "  return <AccountHub account={account} view={view} billing={billing} operatorWorkspaces={operatorWorkspaces} />\n",
+        "after": "  // The billing panel already lists the owner's managed workspaces; hide the\n  // duplicate operator card for the same company.\n  const visibleOperatorWorkspaces = operatorWorkspaces?.status === 'ready' && billing?.status === 'ready'\n    ? { status: 'ready' as const, workspaces: operatorWorkspaces.workspaces.filter(workspace =>\n        !billing.workspaces.some(owned => owned.companyId === workspace.companyId)) }\n    : operatorWorkspaces\n  return <AccountHub account={account} view={view} billing={billing} operatorWorkspaces={visibleOperatorWorkspaces} googleLinkFailed={query.googleLink === 'failed'} />\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/login/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "b24cc6e2f4857d2afb920de9ca7d4594a993ca1409f74f0bd98039d67d3d2ed2",
+    "afterHash": "da6e7055fe9553f488a0c70ec6486c416fea754d39ffab07fbbd622eee3ebab0",
+    "edits": [
+      {
+        "beforeOffset": 527,
+        "afterOffset": 527,
+        "before": "",
+        "after": "import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'\n"
+      },
+      {
+        "beforeOffset": 1956,
+        "afterOffset": 2032,
+        "before": "            Jelajahi Store\n",
+        "after": "            Jelajahi produk\n"
+      },
+      {
+        "beforeOffset": 2420,
+        "afterOffset": 2497,
+        "before": "              Gunakan akun Webzoka Anda untuk mengakses layanan bisnis yang terhubung.\n",
+        "after": "              Buka aplikasi, kelola langganan, dan lihat tagihan Anda.\n"
+      },
+      {
+        "beforeOffset": 3120,
+        "afterOffset": 3181,
+        "before": "                Masuk dengan Google belum berhasil. Coba kembali atau gunakan email dan kata sandi.\n",
+        "after": "                Kami belum dapat menghubungkan akun Google Anda. Coba lagi.\n"
+      },
+      {
+        "beforeOffset": 3261,
+        "afterOffset": 3298,
+        "before": "            <GoogleSocialEntry next={next} pilotEnabled={process.env.STOCK_SSO_PILOT_ENABLED === 'true'} />\n",
+        "after": "            <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />\n"
+      },
+      {
+        "beforeOffset": 4700,
+        "afterOffset": 4715,
+        "before": "              Buka sistem Anda, periksa langganan, dan dapatkan bantuan lewat Customer Hub.\n",
+        "after": "              Gunakan satu akun untuk mengakses aplikasi dan bantuan Webzoka.\n"
+      },
+      {
+        "beforeOffset": 5397,
+        "afterOffset": 5398,
+        "before": "                  <span>Sistem bisnis</span><span>Tagihan</span><span>Bantuan</span>\n",
+        "after": "                  <span>Aplikasi</span><span>Tagihan</span><span>Bantuan</span>\n"
+      },
+      {
+        "beforeOffset": 5590,
+        "afterOffset": 5586,
+        "before": "              <li><LayoutGrid aria-hidden=\"true\" /><div><strong>Sistem bisnis Anda</strong><p>Buka layanan yang terhubung ke akun Anda.</p></div></li>\n",
+        "after": "              <li><LayoutGrid aria-hidden=\"true\" /><div><strong>Aplikasi Anda</strong><p>Buka layanan yang terhubung ke akun Anda.</p></div></li>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/onboarding/status/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "0949df914c199a9a5a28809b91a0427538fa37cccade084d95cd012a62c63550",
+    "afterHash": "c23cd6a434a36d8d097748f63a1a98efa768e00bb1cf64dd4db99d9d175a90f5",
+    "edits": [
+      {
+        "beforeOffset": 655,
+        "afterOffset": 655,
+        "before": "  provisioning: { label: 'Sedang disiapkan', title: 'Stock sedang kami siapkan', description: 'Akun Core sudah aktif. Workspace Stock diproses aman di belakang layar.', icon: Clock3 },\n  portal_failed: { label: 'Perlu dicoba kembali', title: 'Setup Stock tertunda', description: 'Akun Hub tetap aman. Anda dapat menjalankan ulang setup tanpa membuat akun ganda.', icon: ShieldAlert },\n  needs_attention: { label: 'Tim Webzoka memeriksa', title: 'Setup membutuhkan bantuan', description: 'Data Core tetap tersimpan dan tidak akan dibuat ulang.', icon: ShieldAlert },\n",
+        "after": "  provisioning: { label: 'Sedang disiapkan', title: 'Stock sedang kami siapkan', description: 'Akun Anda aktif. Kami sedang menyiapkan Stock.', icon: Clock3 },\n  portal_failed: { label: 'Perlu dicoba kembali', title: 'Penyiapan Stock tertunda', description: 'Akun Hub tetap aman. Anda dapat mencoba lagi tanpa membuat akun ganda.', icon: ShieldAlert },\n  needs_attention: { label: 'Tim Webzoka memeriksa', title: 'Penyiapan memerlukan bantuan', description: 'Data akun Anda sudah tersimpan.', icon: ShieldAlert },\n"
+      },
+      {
+        "beforeOffset": 2762,
+        "afterOffset": 2710,
+        "before": "          <h1>Status setup bisnis Anda</h1>\n",
+        "after": "          <h1>Status pendaftaran usaha</h1>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/signup/HubSignupForm.tsx",
+    "profile": "runtime",
+    "beforeHash": "4466a27af2c53775ba19c5def65a75619bb4a2a9933a1f9e3962b6e09ff357d2",
+    "afterHash": "f09ce09450e94b239a67abea8e9f16eec939c991bc42c693dca4f89303f6f961",
+    "edits": [
+      {
+        "beforeOffset": 831,
+        "afterOffset": 831,
+        "before": "export function HubSignupForm({ verificationFailed = false, next = null }: { verificationFailed?: boolean; next?: string | null }) {\n",
+        "after": "export function HubSignupForm({ verificationFailed = false, next = null, googleEnabled = false }: {\n  verificationFailed?: boolean; next?: string | null; googleEnabled?: boolean\n}) {\n"
+      },
+      {
+        "beforeOffset": 4757,
+        "afterOffset": 4807,
+        "before": "      <p className={`${styles.intro} ${signup.intro}`}>Gunakan email yang Anda kelola. Kami akan mengirimkan tautan verifikasi ke email tersebut.</p>\n      <GoogleSocialEntry signup />\n",
+        "after": "      <p className={`${styles.intro} ${signup.intro}`}>{googleEnabled ? 'Daftar dengan Google atau gunakan email Anda.' : 'Daftar dengan email Anda.'}</p>\n      <GoogleSocialEntry enabled={googleEnabled} next={next} signup />\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/signup/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "18dd5ea4f9c9916d47e3181416f7416db64224613c7db6614cc20f71a82ef7db",
+    "afterHash": "5a942153a4589c9b76b5db44d16a902c175b8acf710baf83394dd8d16b497aed",
+    "edits": [
+      {
+        "beforeOffset": 247,
+        "afterOffset": 247,
+        "before": "",
+        "after": "import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'\n"
+      },
+      {
+        "beforeOffset": 335,
+        "afterOffset": 411,
+        "before": "import { safeStockCheckoutPath } from '@/lib/stock-purchase-policy'\n",
+        "after": "import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'\n"
+      },
+      {
+        "beforeOffset": 404,
+        "afterOffset": 481,
+        "before": "export const metadata = { title: 'Buat Akun | Webzoka Customer Hub', referrer: 'no-referrer' as const, robots: { index: false, follow: false } }\n",
+        "after": "export const metadata = { title: 'Buat Akun | Webzoka Customer Hub', referrer: 'same-origin' as const, robots: { index: false, follow: false } }\n"
+      },
+      {
+        "beforeOffset": 711,
+        "afterOffset": 788,
+        "before": "  const next = safeStockCheckoutPath(query.next)\n",
+        "after": "  const next = safeRegistrationReturn(query.next)\n"
+      },
+      {
+        "beforeOffset": 1453,
+        "afterOffset": 1531,
+        "before": "        <nav aria-label=\"Navigasi publik\"><Link className={`${styles.storeLink} ${signup.storeLink}`} href=\"/hub/store\">Jelajahi Store</Link></nav>\n",
+        "after": "        <nav aria-label=\"Navigasi publik\"><Link className={`${styles.storeLink} ${signup.storeLink}`} href=\"/hub/store\">Jelajahi produk</Link></nav>\n"
+      },
+      {
+        "beforeOffset": 1799,
+        "afterOffset": 1878,
+        "before": "            <HubSignupForm verificationFailed={query.error === 'verification_failed'} next={next} />\n",
+        "after": "            <HubSignupForm verificationFailed={query.error === 'verification_failed'} next={next} googleEnabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} />\n"
+      },
+      {
+        "beforeOffset": 2108,
+        "afterOffset": 2233,
+        "before": "            <h2 className={styles.storyTitle} id=\"signup-story-title\">Mulai dari satu akun,<br />untuk usaha Anda.</h2>\n            <p className={styles.storyIntro}>Verifikasi email, lalu buat workspace usaha Anda. Pilih layanan saat Anda membutuhkannya.</p>\n",
+        "after": "            <h2 className={styles.storyTitle} id=\"signup-story-title\">Satu akun untuk<br />usaha Anda.</h2>\n            <p className={styles.storyIntro}>Gunakan akun Webzoka untuk mengelola aplikasi dan tagihan.</p>\n"
+      },
+      {
+        "beforeOffset": 2411,
+        "afterOffset": 2493,
+        "before": "              <li><span className={signup.stepNumber} aria-hidden=\"true\">01</span><div className={signup.stepCopy}><strong>Buat akun Webzoka</strong><p>Isi nama, email, dan kata sandi untuk akun Anda.</p></div></li>\n              <li><span className={signup.stepNumber} aria-hidden=\"true\">02</span><div className={signup.stepCopy}><strong>Verifikasi email Anda</strong><p>Buka tautan yang kami kirim ke email Anda di browser yang sama.</p></div></li>\n              <li><span className={signup.stepNumber} aria-hidden=\"true\">03</span><div className={signup.stepCopy}><strong>Siapkan workspace usaha</strong><p>Masuk ke Customer Hub untuk membuat ruang bagi usaha Anda.</p></div></li>\n",
+        "after": "              <li><span className={signup.stepNumber} aria-hidden=\"true\">01</span><div className={signup.stepCopy}><strong>Buat akun Webzoka</strong><p>{GOOGLE_SOCIAL_RUNTIME_ENABLED ? 'Pilih Google atau isi formulir pendaftaran.' : 'Isi formulir pendaftaran.'}</p></div></li>\n              <li><span className={signup.stepNumber} aria-hidden=\"true\">02</span><div className={signup.stepCopy}><strong>Jika mendaftar dengan email</strong><p>Buka tautan verifikasi dari email Anda di browser yang sama.</p></div></li>\n              <li><span className={signup.stepNumber} aria-hidden=\"true\">03</span><div className={signup.stepCopy}><strong>Masuk ke Customer Hub</strong><p>Tambahkan usaha Anda atau buka aplikasi yang tersedia untuk tim Anda.</p></div></li>\n"
+      },
+      {
+        "beforeOffset": 3112,
+        "afterOffset": 3267,
+        "before": "            <div className={signup.planNote}><ShieldCheck aria-hidden=\"true\" /><div><strong>Mulai tanpa langganan produk</strong><p>Akun dan workspace tidak memerlukan langganan produk. Aktivasi layanan dilakukan terpisah sesuai kebutuhan usaha Anda.</p></div></div>\n",
+        "after": "            <div className={signup.planNote}><ShieldCheck aria-hidden=\"true\" /><div><strong>Mulai tanpa langganan produk</strong><p>Pendaftaran akun tidak menimbulkan tagihan.</p></div></div>\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-account.ts",
+    "profile": "runtime",
+    "beforeHash": "a0a0c6f3a0faff54afa62035a2151602b4ef2ab0b9508722fffe08b3561f9b77",
+    "afterHash": "ad478ae3cd1e91dff748ae1699899dd4f8e8c0efc98abc180d1e2942de161d1c",
+    "edits": [
+      {
+        "beforeOffset": 238,
+        "afterOffset": 238,
+        "before": "",
+        "after": "import { hostedBasicEnabled } from '@/lib/wz05-hosted'\nimport { managedSandboxEnabled } from '@/lib/stock-managed-sandbox'\nimport { readCatalogPlans } from '@/lib/plan-catalog-server'\nimport { approvedOffer } from '@/lib/plan-catalog'\n"
+      },
+      {
+        "beforeOffset": 239,
+        "afterOffset": 474,
+        "before": "export type HubAccount = Readonly<{ email: string; name: string; accessReady: boolean; workspace: HubOwnedWorkspace }>\n",
+        "after": "export type HubAccount = Readonly<{ email: string; name: string; accessReady: boolean; googleLinked?: boolean; workspace: HubOwnedWorkspace }>\n"
+      },
+      {
+        "beforeOffset": 1029,
+        "afterOffset": 1288,
+        "before": "",
+        "after": "  let legacyReadDenied = false\n"
+      },
+      {
+        "beforeOffset": 1271,
+        "afterOffset": 1561,
+        "before": "",
+        "after": "    legacyReadDenied = membership.error?.code === '42501' && membership.data === null\n"
+      },
+      {
+        "beforeOffset": 1600,
+        "afterOffset": 1976,
+        "before": "",
+        "after": "  const googleLinked = user.identities?.some(identity => identity.provider === 'google')\n  if (legacyReadDenied && workspace.status === 'empty' && googleLinked && (hostedBasicEnabled() || managedSandboxEnabled())) {\n    const plans = await readCatalogPlans('stock')\n    accessReady = plans?.some(plan => plan?.platform === 'stock' && approvedOffer(plan)?.publicTier === 'basic') === true\n  }\n"
+      },
+      {
+        "beforeOffset": 1716,
+        "afterOffset": 2484,
+        "before": "  return Object.freeze({ email: user.email, name: typeof fullName === 'string' ? fullName.trim().slice(0, 120) : '', accessReady: accessReady && workspace.status !== 'unavailable', workspace })\n",
+        "after": "  return Object.freeze({ email: user.email, googleLinked, name: typeof fullName === 'string' ? fullName.trim().slice(0, 120) : '', accessReady: accessReady && workspace.status !== 'unavailable', workspace })\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-registration.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "17be565eb16153ecdd85ec986110b57d714016eda8b78d574bf683cc1fa2c122",
+    "afterHash": "8408d3772db026d84e37463317c7881698bf4264fb5d2fb4909d1e99d145d87d",
+    "edits": [
+      {
+        "beforeOffset": 567,
+        "afterOffset": 567,
+        "before": "",
+        "after": "const retainedOrigin = 'http://localhost:3000'\nconst retainedNow = Date.parse('2026-11-26T12:00:00Z')\nconst retainedEnv = {\n  NEXT_PUBLIC_SUPABASE_URL: 'https://mcvekinhgcqygfddyifs.supabase.co',\n  WEBZOKA_HUB_APP_URL: retainedOrigin,\n  CODESPACE_NAME: 'webzoka-wz02-dev-uat-qwrrq4r6xwq2xvvp',\n  WZ05_TRIAL_STARTED_AT: new Date(retainedNow - 60_000).toISOString(),\n  WZ05_TRIAL_EXPIRES_AT: new Date(retainedNow + 60_000).toISOString(),\n  WZ05_SIGNUP_EMAIL_SHA256: createHash('sha256').update('customer@example.test').digest('hex'),\n}\n"
+      },
+      {
+        "beforeOffset": 1922,
+        "afterOffset": 2456,
+        "before": "    module: mod, exports: mod.exports, URL, FormData,\n",
+        "after": "    module: mod, exports: mod.exports, URL, FormData, Date: { parse: Date.parse, now: options.now ?? Date.now },\n"
+      },
+      {
+        "beforeOffset": 2907,
+        "afterOffset": 3500,
+        "before": "      if (name === 'next/server') return { NextResponse: { redirect: url => ({ status: 307, location: String(url), headers: new Headers() }) } }\n",
+        "after": "      if (name === 'next/server') return { NextResponse: class extends Response {\n        static redirect(url) { return { status: 307, location: String(url), headers: new Headers() } }\n      } }\n"
+      },
+      {
+        "beforeOffset": 3874,
+        "afterOffset": 4517,
+        "before": "",
+        "after": "})\n\ntest('retained DEV requires the exact active lease, inbox and private signup origin', async () => {\n  const approved = harness({ env: retainedEnv, now: () => retainedNow })\n  assert.equal((await approved.api.registerHubAccount(form(), '192.0.2.1', retainedOrigin)).status, 'success')\n  assert.equal(approved.calls.find(call => call[0] === 'signUp')[1].options.emailRedirectTo,\n    retainedOrigin + '/auth/callback?flow=signup')\n\n  for (const { env = retainedEnv, origin = retainedOrigin, fields, now = retainedNow } of [\n    { origin: 'https://hub.example.test' },\n    { fields: { email: 'other@example.test' } },\n    { env: { ...retainedEnv, CODESPACE_NAME: 'foreign-host' } },\n    { env: { ...retainedEnv, WZ05_SIGNUP_EMAIL_SHA256: '' } },\n    { env: { ...retainedEnv, WZ05_TRIAL_EXPIRES_AT: new Date(retainedNow + 7 * 3_600_000).toISOString() } },\n    { now: retainedNow - 120_000 },\n    { now: retainedNow + 60_000 },\n  ]) {\n    const denied = harness({ env, now: () => now })\n    assert.equal((await denied.api.registerHubAccount(form(fields), '192.0.2.1', origin)).status, 'error')\n    assert.equal(denied.calls.length, 0)\n  }\n})\n\ntest('retained DEV confirmation exchanges PKCE only for the live private trial and keeps only the admitted identity', async () => {\n  const callback = origin => new Request(origin + '/auth/callback?flow=signup&code=one-use-code')\n  const closed = harness({ env: retainedEnv, now: () => retainedNow + 60_000 })\n  assert.equal((await closed.api.finishHubRegistration(callback(retainedOrigin))).status, 404)\n  assert.deepEqual(closed.calls, [])\n  const wrongHost = harness({ env: { ...retainedEnv, CODESPACE_NAME: 'foreign-host' }, now: () => retainedNow })\n  assert.equal((await wrongHost.api.finishHubRegistration(callback(retainedOrigin))).status, 404)\n  assert.deepEqual(wrongHost.calls, [])\n  const foreign = harness({ env: retainedEnv, now: () => retainedNow })\n  assert.equal((await foreign.api.finishHubRegistration(callback('https://foreign.test'))).status, 404)\n  assert.deepEqual(foreign.calls, [])\n\n  const user = email => ({ data: { user: { id: subject, email, email_confirmed_at: '2026-11-26T11:59:00Z' } }, error: null })\n  const wrongEmail = harness({ env: retainedEnv, now: () => retainedNow, user: user('other@example.test') })\n  assert.match((await wrongEmail.api.finishHubRegistration(callback(retainedOrigin))).location, /verification_failed/)\n  assert.deepEqual(wrongEmail.calls.map(call => call[0]), ['client', 'exchange', 'getUser', 'signOut', 'clearCookies'])\n\n  const correct = harness({ env: retainedEnv, now: () => retainedNow, user: user('customer@example.test') })\n  assert.equal((await correct.api.finishHubRegistration(callback(retainedOrigin))).location, retainedOrigin + '/hub/account')\n  assert.deepEqual(correct.calls.map(call => call[0]), ['client', 'exchange', 'getUser'])\n\n  let reads = 0\n  const expiredDuringExchange = harness({ env: retainedEnv, now: () => retainedNow + (reads++ ? 60_000 : 0), user: user('customer@example.test') })\n  assert.match((await expiredDuringExchange.api.finishHubRegistration(callback(retainedOrigin))).location, /verification_failed/)\n  assert.deepEqual(expiredDuringExchange.calls.map(call => call[0]), ['client', 'exchange', 'getUser', 'signOut', 'clearCookies'])\n"
+      },
+      {
+        "beforeOffset": 12520,
+        "afterOffset": 16438,
+        "before": "",
+        "after": "      if (name === '@/lib/wz05-hosted') return { hostedBasicEnabled: () => false }\n      if (name === '@/lib/stock-managed-sandbox') return { managedSandboxEnabled: () => false }\n      if (name === '@/lib/plan-catalog-server' || name === '@/lib/plan-catalog') return {}\n"
+      },
+      {
+        "beforeOffset": 15955,
+        "afterOffset": 20143,
+        "before": "",
+        "after": "  }\n})\n\ntest('a verified Google Basic customer can start with an empty E1 workspace despite the private legacy table', async () => {\n  const basic = { platform: 'stock', publicTier: 'basic' }\n  for (const [change, expected] of [\n    [{}, true], [{ hosted: false }, false], [{ provider: 'email' }, false],\n    [{ code: 'timeout' }, false], [{ workspace: 'unavailable' }, false],\n    [{ catalog: null }, false], [{ catalog: [] }, false], [{ catalog: [null] }, false],\n    [{ catalog: [{ platform: 'stock', publicTier: 'pro' }] }, false],\n    [{ catalog: [{ platform: 'lms', publicTier: 'basic' }] }, false],\n  ]) {\n    const user = { id: subject, email: 'customer@example.test', email_confirmed_at: 'confirmed',\n      identities: [{ provider: change.provider ?? 'google' }] }\n    const chain = { select() { return this }, eq() { return this }, in() { return this }, limit() { return this },\n      async maybeSingle() { return { data: null, error: { code: change.code ?? '42501' } } } }\n    const api = loadFile('lib/hub-account.ts', {\n      'server-only': {}, react: { cache: fn => fn },\n      'next/navigation': { redirect() { assert.fail('No legacy redirect') } },\n      '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) },\n        from(table) { assert.equal(table, 'tenant_members'); return chain } }) },\n      '@/lib/hub-owned-workspace': { readOwnedHubWorkspace: async () => ({ status: change.workspace ?? 'empty' }) },\n      '@/lib/wz05-hosted': { hostedBasicEnabled: () => change.hosted ?? true },\n      '@/lib/plan-catalog-server': { readCatalogPlans: async platform => {\n        assert.equal(platform, 'stock')\n        return 'catalog' in change ? change.catalog : [basic]\n      } },\n      '@/lib/plan-catalog': { approvedOffer: row => row },\n    })\n    const account = await api.getHubAccount()\n    assert.equal(account.accessReady, expected, JSON.stringify(change))\n    assert.equal(account.workspace.status, change.workspace ?? 'empty')\n"
+      },
+      {
+        "beforeOffset": 19989,
+        "afterOffset": 26180,
+        "before": "",
+        "after": "      '@/lib/google-social-release': { GOOGLE_SOCIAL_RUNTIME_ENABLED: false },\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-return-path.ts",
+    "profile": "runtime",
+    "beforeHash": "08461be7b43d0787be1ed6f09a01de9f7530bfd15f7d3276115377e8ef1a8a3d",
+    "afterHash": "4e641380b1c9fd5be7835c6b91c39da0b49907a3f86d2cde2779e2f36b09bc9c",
+    "edits": [
+      {
+        "beforeOffset": 0,
+        "afterOffset": 0,
+        "before": "import { safeStockCheckoutPath, safeStockOperatorReturnPath } from '@/lib/stock-purchase-policy'\n",
+        "after": "import { safeRegistrationReturn, safeStockOperatorReturnPath } from '@/lib/stock-purchase-policy'\n"
+      },
+      {
+        "beforeOffset": 386,
+        "afterOffset": 387,
+        "before": "  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\\\')) {\n",
+        "after": "  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\\\')) {\n"
+      },
+      {
+        "beforeOffset": 585,
+        "afterOffset": 605,
+        "before": "  const checkout = safeStockCheckoutPath(value)\n  if (checkout) return checkout\n",
+        "after": "  const destination = safeRegistrationReturn(value)\n  if (destination) return destination\n"
+      }
+    ]
+  },
+  {
+    "file": "proxy.ts",
+    "profile": "runtime",
+    "beforeHash": "6cf957f20fc20bd83ed2ebca0db78165d79e1e58d6605a4696077397ec2593af",
+    "afterHash": "b0a42ae0b1bc4a7803a1c55eae0c6aa12a1af98f312de3b538503f3f08321477",
+    "edits": [
+      {
+        "beforeOffset": 301,
+        "afterOffset": 301,
+        "before": "",
+        "after": "import { HUB_PUBLIC_ROUTES } from '@/lib/hub-navigation'\n\n/** Native membership receivers are bearer-only and verify their own authority.\n * The canonical Hub host keeps its original permission; the pinned Hub application\n * origins (deployed Hub URL or local dev URL) are admitted for the same exact routes. */\nfunction isNativeMembershipHost(hostname: string): boolean {\n  if (hostname === 'hub.webzoka.com') return true\n  const hosts = new Set<string>()\n  for (const value of [process.env.WEBZOKA_HUB_APP_URL, process.env.NEXT_PUBLIC_APP_URL]) {\n    if (!value) continue\n    try { hosts.add(new URL(value).hostname.toLowerCase()) } catch { /* ignore malformed value */ }\n  }\n  return hosts.has(hostname.toLowerCase())\n}\n"
+      },
+      {
+        "beforeOffset": 2366,
+        "afterOffset": 3089,
+        "before": "",
+        "after": "  // The pinned Hub application origins serve the same public routes as the\n  // canonical public host: resolve the public path to its internal Hub route\n  // before any authentication gate runs.\n  if (isNativeMembershipHost(hostname)) {\n    const publicRoute = HUB_PUBLIC_ROUTES.find(candidate => candidate.publicPath === pathname)\n    if (publicRoute) return NextResponse.rewrite(new URL(publicRoute.internalPath, request.url))\n  }\n\n"
+      },
+      {
+        "beforeOffset": 3794,
+        "afterOffset": 4952,
+        "before": "",
+        "after": "    (hostname === 'hub.webzoka.com' && request.method === 'POST' && pathname === '/api/billing/duitku') ||\n"
+      },
+      {
+        "beforeOffset": 4392,
+        "afterOffset": 5657,
+        "before": "    (hostname === 'hub.webzoka.com' && [\n",
+        "after": "    pathname === '/api/stock/checkout-v2' || // cookie session verified by the route\n    (isNativeMembershipHost(hostname) && [\n"
+      },
+      {
+        "beforeOffset": 4474,
+        "afterOffset": 5826,
+        "before": "",
+        "after": "      '/api/stock/membership/online',\n"
+      },
+      {
+        "beforeOffset": 6617,
+        "afterOffset": 8007,
+        "before": "      if (isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || pathname === '/hub/stock/team' || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {\n",
+        "after": "      const accountSection = pathname === '/hub/account' &&\n        ['?view=systems', '?view=billing', '?view=support'].includes(request.nextUrl.search)\n      if (accountSection || isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || pathname === '/hub/stock/team' || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/_components/AccountHub.tsx",
+    "profile": "runtime",
+    "beforeHash": "dde5d5e0b1a77406f89dfd7a1c5da4ca21948fa58bf298e80085221ba45d35b6",
+    "afterHash": "c38e99988739fa8e66aec709b9dd17ef60e687c9e2b3450337df6ed1dba4ca37",
+    "edits": [
+      {
+        "beforeOffset": 0,
+        "afterOffset": 0,
+        "before": "",
+        "after": "import { canLinkGoogle, GOOGLE_SOCIAL_PATH } from '@/lib/google-social'\n"
+      },
+      {
+        "beforeOffset": 833,
+        "afterOffset": 905,
+        "before": "  { id: 'systems', label: 'Sistem Saya', href: '/hub/account?view=systems', icon: 'systems' },\n  { id: 'store', label: 'Store', href: '/hub/store', icon: 'store' },\n",
+        "after": "  { id: 'systems', label: 'Aplikasi Saya', href: '/hub/account?view=systems', icon: 'systems' },\n  { id: 'store', label: 'Produk', href: '/hub/store', icon: 'store' },\n"
+      },
+      {
+        "beforeOffset": 1183,
+        "afterOffset": 1258,
+        "before": "export function AccountHub({ account, view, billing = null, operatorWorkspaces = null }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; operatorWorkspaces?: StockOperatorWorkspaceList | null }) {\n",
+        "after": "export function AccountHub({ account, view, billing = null, operatorWorkspaces = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; operatorWorkspaces?: StockOperatorWorkspaceList | null; googleLinkFailed?: boolean }) {\n"
+      },
+      {
+        "beforeOffset": 1530,
+        "afterOffset": 1659,
+        "before": "  const systemsAccessReady = account.accessReady && operatorWorkspaces?.status !== 'unavailable'\n",
+        "after": "  const systemsAccessReady = account.accessReady && billing?.status === 'ready' && operatorWorkspaces?.status !== 'unavailable'\n"
+      },
+      {
+        "beforeOffset": 2091,
+        "afterOffset": 2251,
+        "before": "  const title = ownedStock.length > 1 ? 'Workspace usaha Anda'\n    : ownedStock[0]?.companyName ?? legacyWorkspace?.companyName ?? 'Siapkan workspace usaha'\n",
+        "after": "  const title = ownedStock.length > 1 ? 'Usaha Anda'\n    : ownedStock[0]?.companyName ?? legacyWorkspace?.companyName ?? 'Tambahkan usaha Anda'\n"
+      },
+      {
+        "beforeOffset": 2589,
+        "afterOffset": 2736,
+        "before": "    ? `${ownedStock.length} workspace usaha tersedia. Periksa status dan akses setiap workspace di Sistem Saya.`\n",
+        "after": "    ? `${ownedStock.length} usaha tersedia. Pilih usaha di Aplikasi Saya.`\n"
+      },
+      {
+        "beforeOffset": 2747,
+        "afterOffset": 2856,
+        "before": "    ? 'Webzoka Stock aktif untuk workspace ini. Buka Sistem Saya untuk mulai bekerja.'\n",
+        "after": "    ? 'Webzoka Stock aktif untuk usaha ini.'\n"
+      },
+      {
+        "beforeOffset": 2965,
+        "afterOffset": 3032,
+        "before": "    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Koneksi Stock tercatat dalam karantina. Stock belum aktif.' : 'Workspace tersedia. Stock belum aktif.'\n    : 'Gunakan nama usaha Anda untuk membuat workspace baru. Pembuatan workspace tidak memulai trial, tagihan, atau pembayaran produk.'\n",
+        "after": "    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Stock belum aktif. Periksa statusnya di Aplikasi Saya.' : 'Usaha sudah terdaftar. Stock belum aktif.'\n    : 'Menambahkan usaha tidak memulai langganan atau menimbulkan tagihan.'\n  const multiple = ownedStock.length > 1 || (ready && hasOperatorWorkspaces) ||\n    (operatorWorkspaces?.workspaces.length ?? 0) > 1\n  const unpaid = paidWorkspace?.invoices.some(i => i.status === 'unpaid' || i.status === 'awaiting_payment')\n  const canCreate = !ready && !hasOperatorWorkspaces && account.accessReady && operatorWorkspaces?.status !== 'unavailable' && account.workspace.status === 'empty'\n  const homeTitle = multiple ? 'Pilih usaha' : ready ? title : hasOperatorWorkspaces\n    ? operatorWorkspaces.workspaces[0].companyName : canCreate ? 'Tambahkan usaha Anda' : 'Periksa akses Anda'\n  const homeDescription = multiple ? 'Pilih usaha untuk melihat aplikasi yang tersedia.' : ready ? workspaceDescription\n    : hasOperatorWorkspaces ? 'Anda memiliki akses sebagai anggota tim.'\n      : canCreate ? workspaceDescription : 'Daftar usaha belum dapat dimuat.'\n  const systems = '/hub/account?view=systems'\n  function nextAction() {\n    if (multiple) return {\n      href: systems, label: 'Pilih usaha', title: 'Akses aplikasi', detail: 'Pilih nama usaha yang ingin Anda kelola.',\n    }\n    if (paidWorkspace?.activation === 'pending') return {\n      href: systems, label: 'Lihat aktivasi', title: 'Menunggu aktivasi', detail: 'Anda tidak perlu membayar lagi. Periksa aktivasi melalui Aplikasi Saya.',\n    }\n    if (unpaid) return {\n      href: '/hub/account?view=billing', label: 'Lihat tagihan', title: 'Tagihan belum dibayar', detail: 'Periksa rincian tagihan sebelum melanjutkan pembayaran.',\n    }\n    if (hasOperatorWorkspaces || paidWorkspace?.activation === 'active') return {\n      href: systems, label: 'Aplikasi Saya', title: 'Mulai bekerja', detail: 'Pilih Buka Stock di halaman Aplikasi Saya.',\n    }\n    if (ready) return {\n      href: systems, label: 'Lihat aplikasi', title: 'Akses Stock', detail: 'Periksa status aplikasi dan pilihan paket untuk usaha Anda.',\n    }\n    if (canCreate) return {\n      href: '/hub/workspace', label: 'Tambahkan usaha', title: 'Diundang ke sebuah tim?', detail: 'Masuk dengan email yang menerima undangan. Anda tidak perlu membuat usaha baru.',\n    }\n    return { href: systems, label: 'Periksa akses', title: 'Belum bisa membuka aplikasi?', detail: 'Periksa akun yang Anda gunakan atau hubungi bantuan.' }\n  }\n  const action = nextAction()\n"
+      },
+      {
+        "beforeOffset": 4099,
+        "afterOffset": 6404,
+        "before": "      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Workspace' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Sistem Saya' : view === 'billing' ? 'Tagihan & paket' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola workspace dan layanan Webzoka Anda.' : view === 'systems' ? 'Akses produk mengikuti proses aktivasi masing-masing layanan.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden=\"true\" />Email terverifikasi</p>}</header>\n",
+        "after": "      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola aplikasi, tim, dan langganan Anda.' : view === 'systems' ? 'Pilih usaha untuk membuka aplikasi atau memeriksa aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden=\"true\" />Email terverifikasi</p>}</header>\n      {view === 'home' && canLinkGoogle(account.email) && (\n        <section className={styles.workspaceCard} aria-labelledby=\"google-link-title\">\n          <h2 id=\"google-link-title\">Masuk dengan Google</h2>\n          {account.googleLinked ? <p>Akun Google sudah tertaut.</p> : (\n            <form method=\"post\" action={GOOGLE_SOCIAL_PATH + '/link'}>\n              <input type=\"hidden\" name=\"next\" value=\"/hub/account\" />\n              <button className={styles.secondaryButton} type=\"submit\">Hubungkan akun Google</button>\n            </form>\n          )}\n          {googleLinkFailed && !account.googleLinked && <p role=\"alert\">Google belum tertaut. Coba lagi.</p>}\n        </section>\n      )}\n"
+      },
+      {
+        "beforeOffset": 4950,
+        "afterOffset": 7952,
+        "before": "        <div className={styles.overviewGrid}><article className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><Building2 aria-hidden=\"true\" /></span><div><p className={styles.sectionKicker}>Workspace usaha</p><h2>{title}</h2></div></div><p>Ruang untuk layanan usaha Anda.</p><p className={styles.muted}>{workspaceDescription}</p>\n          <ul className={styles.checklist}><li><Check aria-hidden=\"true\" /><span><strong>Email akun terverifikasi</strong><br />Akun siap digunakan untuk Customer Hub.</span></li>{ready && <li><Check aria-hidden=\"true\" /><span><strong>Peran Anda: Owner</strong><br />Workspace usaha tersedia. Akses produk diaktifkan terpisah.</span></li>}</ul>\n          <div className={styles.buttonRow}>{ready ? <a className={styles.primaryButton} href=\"/hub/account?view=systems\">Lihat sistem saya</a> : account.accessReady && account.workspace.status === 'empty' ? <Link className={styles.primaryButton} href=\"/hub/workspace\">Buat workspace gratis</Link> : null}<a className={styles.secondaryButton} href={help}>Bantuan akun</a></div>\n          {!ready && !(account.accessReady && account.workspace.status === 'empty') && <div className={styles.notice} role=\"status\"><p>Akses workspace belum dapat diperiksa. Muat ulang halaman untuk mencoba kembali.</p><a className={styles.textLink} href=\"/hub/account\">Periksa kembali</a></div>}\n          {ready && <a className={styles.textLink} href=\"/hub/account\">Periksa status terbaru</a>}\n          <p className={styles.guideNote}>Kepemilikan usaha yang sudah ada memerlukan pemeriksaan terpisah.</p>\n        </article><aside className={styles.nextCard}><span className={styles.systemMark}><Box aria-hidden=\"true\" /></span><p className={styles.sectionKicker}>Langkah berikutnya</p><h2>Kenali Webzoka Stock.</h2><p>Lihat fitur untuk pesanan, persediaan, dan produksi. Pilih paket sesuai kebutuhan operasional tim Anda.</p><Link className={styles.secondaryButton} href=\"/hub/store\">Jelajahi Store</Link><small>Akses produk mengikuti proses aktivasi masing-masing layanan.</small></aside></div>\n        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href=\"/hub/account?view=systems\"><LayoutGrid aria-hidden=\"true\" /><span><strong>Sistem Saya</strong><small>Periksa status akses produk</small></span></a><a className={styles.actionRow} href=\"/hub/account?view=billing\"><ReceiptText aria-hidden=\"true\" /><span><strong>Tagihan & paket</strong><small>Informasi yang tersedia untuk akun Anda</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden=\"true\" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>\n",
+        "after": "        <div className={styles.overviewGrid}>\n          <article className={styles.workspaceCard}>\n            <div className={styles.workspaceHeading}>\n              <span className={styles.systemMark}><Building2 aria-hidden=\"true\" /></span>\n              <div><p className={styles.sectionKicker}>Usaha Anda</p><h2>{homeTitle}</h2></div>\n            </div>\n            <p className={styles.muted}>{homeDescription}</p>\n            {ready && !multiple && <p className={styles.verified}><Check aria-hidden=\"true\" />Pemilik usaha</p>}\n            <div className={styles.buttonRow}>\n              <a className={styles.primaryButton} href={action.href}>{action.label}</a>\n              <a className={styles.secondaryButton} href={help}>Bantuan akun</a>\n            </div>\n          </article>\n          <aside className={styles.nextCard}>\n            <span className={styles.systemMark}><Box aria-hidden=\"true\" /></span>\n            <p className={styles.sectionKicker}>Langkah berikutnya</p>\n            <h2>{action.title}</h2><p>{action.detail}</p>\n          </aside>\n        </div>\n        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href=\"/hub/account?view=systems\"><LayoutGrid aria-hidden=\"true\" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></a><a className={styles.actionRow} href=\"/hub/account?view=billing\"><ReceiptText aria-hidden=\"true\" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden=\"true\" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>\n"
+      },
+      {
+        "beforeOffset": 7787,
+        "afterOffset": 9770,
+        "before": "",
+        "after": "      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : hasOperatorWorkspaces || operatorWorkspaces?.status === 'unavailable' ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden=\"true\" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href=\"/hub/store\">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}\n"
+      },
+      {
+        "beforeOffset": 7876,
+        "afterOffset": 10590,
+        "before": "      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : hasOperatorWorkspaces || operatorWorkspaces?.status === 'unavailable' ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden=\"true\" /><div><h2>{systemsAccessReady ? 'Belum ada keanggotaan sistem aktif' : 'Daftar sistem belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Akses keanggotaan belum dapat diperiksa. Muat ulang halaman atau hubungi bantuan.'}</p></div><Link className={styles.primaryButton} href=\"/hub/store\">Jelajahi Store</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}\n      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden=\"true\" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Akun dan workspace tidak otomatis memberikan akses mengelola langganan atau melihat tagihan produk.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href=\"/hub/store#stock-packages\">Lihat paket di Store</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden=\"true\" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}\n      {view === 'support' && <><section className={styles.supportGrid}><article className={styles.supportPrimary}><span className={styles.supportIcon}><MessageCircle aria-hidden=\"true\" /></span><h2>WhatsApp Webzoka</h2><p>Sertakan nama usaha, sistem terkait, dan ringkasan kendala agar tim dapat memahami kebutuhan Anda.</p><a className={styles.secondaryButton} href=\"https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20membutuhkan%20bantuan%20Customer%20Hub.\" target=\"_blank\" rel=\"noopener noreferrer\">Buka WhatsApp<span className={styles.srOnly}> — membuka tab baru</span></a></article><article className={styles.supportSecondary}><h2>Informasi untuk disertakan</h2><dl className={styles.supportFacts}><div><dt>Workspace</dt><dd>{ready ? title : 'Belum tersedia'}</dd></div><div><dt>Status sistem</dt><dd>{account.accessReady ? 'Belum ada keanggotaan sistem aktif' : 'Belum dapat diperiksa'}</dd></div><div><dt>Email akun</dt><dd>{account.email}</dd></div></dl><p>Jangan membagikan kata sandi atau kode verifikasi melalui percakapan.</p></article></section><section className={styles.sectionBlock}><h2>Pertanyaan umum</h2><div className={styles.faq}><details><summary>Apakah workspace berarti sudah berlangganan?</summary><p>Tidak. Pembuatan workspace tidak otomatis memulai trial, tagihan, atau pembayaran produk.</p></details><details><summary>Bagaimana bila sistem saya belum muncul?</summary><p>Hubungi bantuan untuk pemeriksaan akun dan keanggotaan sistem Anda.</p></details></div><p className={styles.guideNote}>Panduan terpusat dan pelacakan tiket belum tersedia.</p></section></>}\n",
+        "after": "      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden=\"true\" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href=\"/hub/store#stock-packages\">Lihat paket Stock</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden=\"true\" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}\n      {view === 'support' && <>\n        <section className={styles.supportGrid}>\n          <article className={styles.supportPrimary}>\n            <h2>Bantuan melalui WhatsApp</h2>\n            <p>Sertakan nama usaha, aplikasi yang Anda gunakan, dan kendala yang Anda alami.</p>\n            <a className={styles.secondaryButton} href=\"https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20membutuhkan%20bantuan%20Customer%20Hub.\" target=\"_blank\" rel=\"noopener noreferrer\">Buka WhatsApp<span className={styles.srOnly}>, membuka tab baru</span></a>\n          </article>\n          <article className={styles.workspaceCard}>\n            <h2>Informasi akun</h2>\n            <dl><dt>Email akun</dt><dd>{account.email}</dd></dl>\n            <a className={styles.textLink} href=\"/hub/account?view=systems\">Lihat akses aplikasi</a>\n            <p>Jangan membagikan kata sandi atau kode verifikasi melalui percakapan.</p>\n          </article>\n        </section>\n        <section className={styles.sectionBlock}>\n          <h2>Pertanyaan umum</h2>\n          <h3>Apakah menambahkan usaha memulai langganan?</h3>\n          <p>Tidak. Anda dapat memilih paket secara terpisah.</p>\n          <h3>Bagaimana jika aplikasi saya belum muncul?</h3>\n          <p>Pastikan Anda masuk dengan email yang menerima undangan atau digunakan saat membeli paket.</p>\n        </section>\n      </>}\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/workspace/WorkspaceView.tsx",
+    "profile": "runtime",
+    "beforeHash": "3ca06aa04fa50a3258b742806ca3c2fc2afd9adfbf0c700d3851150e232f9289",
+    "afterHash": "43ec943e0bc4d073d4787891df7e8f461e4e1a9a27dec04f7603c87cb396997c",
+    "edits": [
+      {
+        "beforeOffset": 280,
+        "afterOffset": 280,
+        "before": "  new: ['Buat workspace baru', 'Gunakan nama usaha Anda untuk menyiapkan workspace Stock baru.'],\n  invalid: ['Periksa data workspace', 'Nama usaha harus berisi 2–100 karakter. Buka kembali tautan asli jika referensi permintaan tidak lengkap.'],\n  reserved: ['Workspace tersedia, Stock belum aktif', 'Lanjutkan dengan akun Webzoka yang sama untuk menyiapkan koneksi Stock.'],\n",
+        "after": "  new: ['Nama usaha', 'Gunakan nama yang mudah dikenali oleh tim Anda.'],\n  invalid: ['Periksa data usaha', 'Nama usaha harus berisi 2–100 karakter. Buka kembali tautan asli jika referensi permintaan tidak lengkap.'],\n  reserved: ['Workspace tersimpan, Stock belum aktif', 'Company sudah dibuat. Pilih paket Stock untuk melanjutkan ke proses aktivasi.'],\n"
+      },
+      {
+        "beforeOffset": 830,
+        "afterOffset": 809,
+        "before": "",
+        "after": "  pending: ['Aktivasi Stock sedang diproses', 'Periksa status aktivasi melalui Customer Hub.'],\n  active: ['Workspace Stock aktif', 'Workspace ini sudah memiliki akses Stock.'],\n  suspended: ['Akses Stock ditangguhkan', 'Periksa tagihan atau hubungi bantuan Webzoka untuk memulihkan akses.'],\n"
+      },
+      {
+        "beforeOffset": 2317,
+        "afterOffset": 2589,
+        "before": "  const canConnect = enabled && selected && ['reserved', 'unconfirmed'].includes(state.status)\n",
+        "after": "  const canConnect = enabled && selected && state.status === 'quarantined'\n"
+      },
+      {
+        "beforeOffset": 2730,
+        "afterOffset": 2982,
+        "before": "        <header className={styles.heading}><p>WORKSPACE USAHA</p><h1>Tempat awal usaha Anda.</h1><p>Akun, workspace, dan Customer Hub tidak memerlukan langganan produk.</p></header>\n",
+        "after": "        <header className={styles.heading}><p>USAHA ANDA</p><h1>Tambahkan usaha Anda</h1><p>Anda dapat menambahkan usaha tanpa berlangganan.</p></header>\n"
+      },
+      {
+        "beforeOffset": 3731,
+        "afterOffset": 3955,
+        "before": "              <p id=\"workspace-help\" className={styles.help}>{retry ? 'Nama usaha dan referensi permintaan dipertahankan saat mengulangi proses.' : 'Khusus workspace baru. Kepemilikan usaha yang sudah ada perlu pemeriksaan terpisah.'}</p>\n              <button type=\"submit\" disabled={!canCreate || pending}>{pending ? 'Memeriksa permintaan…' : retry ? 'Periksa permintaan yang sama' : 'Buat workspace gratis'}</button>\n",
+        "after": "              <p id=\"workspace-help\" className={styles.help}>{retry ? 'Nama usaha dan referensi permintaan dipertahankan saat mengulangi proses.' : 'Khusus usaha baru. Kepemilikan usaha yang sudah ada perlu pemeriksaan terpisah.'}</p>\n              <button type=\"submit\" disabled={!canCreate || pending}>{pending ? 'Memeriksa permintaan…' : retry ? 'Periksa permintaan yang sama' : 'Tambahkan usaha'}</button>\n"
+      },
+      {
+        "beforeOffset": 4783,
+        "afterOffset": 4997,
+        "before": "",
+        "after": "            {state.status === 'reserved' && <a className={styles.secondary} href={checkoutPath ?? '/hub/store#stock-packages'}>Pilih paket Stock</a>}\n"
+      },
+      {
+        "beforeOffset": 4933,
+        "afterOffset": 5297,
+        "before": "            <p className={styles.footnote}>Tidak memulai trial, tagihan, atau pembayaran produk.</p>\n",
+        "after": "            <p className={styles.footnote}>Langkah ini tidak memulai uji coba atau menimbulkan tagihan.</p>\n"
+      },
+      {
+        "beforeOffset": 5176,
+        "afterOffset": 5547,
+        "before": "            <ol><li><strong>Workspace gratis</strong><p>Simpan identitas usaha melalui akun Webzoka.</p></li><li><strong>Hubungkan akun Stock</strong><p>Koneksi yang tercatat tetap belum aktif.</p></li><li><strong>Aktivasi terpisah</strong><p>Akses produk memerlukan proses aktivasi berikutnya.</p></li></ol>\n",
+        "after": "            <ol><li><strong>Daftarkan usaha</strong><p>Simpan identitas usaha melalui akun Webzoka.</p></li><li><strong>Hubungkan akun Stock</strong><p>Hubungkan usaha Anda dengan Stock sebelum memilih paket.</p></li><li><strong>Aktivasi terpisah</strong><p>Akses produk memerlukan proses aktivasi berikutnya.</p></li></ol>\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-registration.ts",
+    "profile": "runtime",
+    "beforeHash": "79360517b1eeab21e3fc4d109443c4d816cc8ff3d40f8f66f0943c0b08543396",
+    "afterHash": "3ec6a8237aaf6a7d443b0b9ed74835897ad01c610f226d7f3fdd84dc44abeeb9",
+    "edits": [
+      {
+        "beforeOffset": 333,
+        "afterOffset": 333,
+        "before": "import { safeStockCheckoutPath } from '@/lib/stock-purchase-policy'\n",
+        "after": "import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'\n"
+      },
+      {
+        "beforeOffset": 1324,
+        "afterOffset": 1325,
+        "before": "",
+        "after": "const retainedCore = 'https://mcvekinhgcqygfddyifs.supabase.co'\nconst retainedHub = 'http://localhost:3000'\nconst retainedCodespace = 'webzoka-wz02-dev-uat-qwrrq4r6xwq2xvvp'\nconst retainedCutoff = Date.parse('2026-12-25T09:27:00Z')\n\nfunction isLocalCoreSignup() {\n  return process.env.NEXT_PUBLIC_SUPABASE_URL === retainedCore && process.env.WEBZOKA_HUB_APP_URL === retainedHub\n}\n\nfunction retainedSignupDigest(requestOrigin?: string | null): string | null {\n  const activated = Date.parse(process.env.WZ05_TRIAL_STARTED_AT ?? '')\n  const expires = Date.parse(process.env.WZ05_TRIAL_EXPIRES_AT ?? '')\n  const now = Date.now()\n  const digest = process.env.WZ05_SIGNUP_EMAIL_SHA256\n  if (process.env.CODESPACE_NAME !== retainedCodespace || process.env.WEBZOKA_HUB_APP_URL !== retainedHub ||\n      requestOrigin !== retainedHub || !(activated <= now && now < expires &&\n      expires <= Math.min(activated + 6 * 60 * 60_000, retainedCutoff)) ||\n      !digest || !/^[a-f0-9]{64}$/.test(digest)) return null\n  return digest\n}\n"
+      },
+      {
+        "beforeOffset": 2860,
+        "afterOffset": 3882,
+        "before": "  const next = safeStockCheckoutPath(form.get('next'))\n  if (form.has('next') && !next) return { status: 'error', message: 'Pilihan paket tidak valid. Pilih kembali melalui Store.' }\n",
+        "after": "  const next = safeRegistrationReturn(form.get('next'))\n  if (form.has('next') && !next) return { status: 'error', message: 'Tujuan setelah pendaftaran tidak valid. Buka kembali halaman yang Anda pilih.' }\n"
+      },
+      {
+        "beforeOffset": 3570,
+        "afterOffset": 4615,
+        "before": "",
+        "after": "  const retained = isLocalCoreSignup()\n  if (retained && retainedSignupDigest(requestOrigin) !== emailKey) return { ...unavailable }\n"
+      },
+      {
+        "beforeOffset": 3857,
+        "afterOffset": 5035,
+        "before": "    const callback = new URL('/auth/callback', signupCallbackOrigin(requestOrigin))\n",
+        "after": "    const callback = new URL('/auth/callback', retained ? retainedHub : signupCallbackOrigin(requestOrigin))\n"
+      },
+      {
+        "beforeOffset": 5286,
+        "afterOffset": 6489,
+        "before": "  const next = safeStockCheckoutPath(url.searchParams.get('next'))\n",
+        "after": "  const retained = isLocalCoreSignup()\n  const signupDigest = retained ? retainedSignupDigest(url.origin) : null\n  const next = safeRegistrationReturn(url.searchParams.get('next'))\n"
+      },
+      {
+        "beforeOffset": 5760,
+        "afterOffset": 7077,
+        "before": "  if (!code || code.length > 4096 || (url.searchParams.has('next') && !next)) return failed()\n",
+        "after": "  if (retained && !signupDigest) return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } })\n  if (url.searchParams.getAll('next').length > 1 || !code || code.length > 4096 || (url.searchParams.has('next') && !next)) return failed()\n"
+      },
+      {
+        "beforeOffset": 6208,
+        "afterOffset": 7693,
+        "before": "",
+        "after": "    const retainedEmailMismatch = retained && (retainedSignupDigest(url.origin) !== signupDigest ||\n      !current.user?.email || createHash('sha256').update(current.user.email.trim().toLowerCase()).digest('hex') !== signupDigest)\n"
+      },
+      {
+        "beforeOffset": 6308,
+        "afterOffset": 8024,
+        "before": "        current.user.id !== data.session.user.id) {\n",
+        "after": "        current.user.id !== data.session.user.id || retainedEmailMismatch) {\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-owned-workspace.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "fff9ce15aea8efe11f57c1493d89bdf0caae021cba419f182710e0e645b8d47b",
+    "afterHash": "a2d11ed0fe77a400e559d8e1eff1bc224e6f647804cffad211b60ceece775457",
+    "edits": [
+      {
+        "beforeOffset": 6278,
+        "afterOffset": 6278,
+        "before": "    assert.equal(html.includes('Buat workspace gratis'), canCreate)\n    assert.equal(html.includes('Peran Anda: Owner'), workspace.status === 'ready')\n",
+        "after": "    assert.equal(html.includes('href=\"/hub/workspace\"'), canCreate)\n    assert.equal(html.includes('Pemilik usaha'), workspace.status === 'ready')\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-store-ui.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "671d9b8911d75dc56d9b50f0d7195397cca41a3b4dac90bc0bb94b256f52274e",
+    "afterHash": "202aba09d3163db1af636caebe5ae8036728d47136521a7ebd77889dbdcc0017",
+    "edits": [
+      {
+        "beforeOffset": 3789,
+        "afterOffset": 3789,
+        "before": "    assert.doesNotMatch(html, /name=\"tenant_id\"|name=\"plan_id\"|Lanjutkan ke pembayaran|Peran Anda: Owner|Buat workspace gratis/)\n",
+        "after": "    assert.doesNotMatch(html, /name=\"tenant_id\"|name=\"plan_id\"|Lanjutkan ke pembayaran|Pemilik usaha|Tambahkan usaha/)\n"
+      },
+      {
+        "beforeOffset": 4049,
+        "afterOffset": 4039,
+        "before": "    if (view === 'systems') assert.match(html, /Daftar sistem belum tersedia/)\n",
+        "after": "    if (view === 'systems') assert.match(html, /Daftar aplikasi belum tersedia/)\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/google-social.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "0dd0a05cba3bce11703492f5ff1ff1a7fe2a80a375cd495a2932e2000f5a8d57",
+    "afterHash": "05b121e42102a9748025ea079160e380be440cd760328da5c36ea4d693366f8d",
+    "edits": [
+      {
+        "beforeOffset": 563,
+        "afterOffset": 563,
+        "before": "const realm = 'https://hxhusfkrlafxdnyasmsu.supabase.co'\n",
+        "after": "const realm = 'https://mcvekinhgcqygfddyifs.supabase.co'\n"
+      },
+      {
+        "beforeOffset": 659,
+        "afterOffset": 659,
+        "before": "const key = 'sb-hxhusfkrlafxdnyasmsu-auth-token'\n",
+        "after": "const key = 'sb-mcvekinhgcqygfddyifs-auth-token'\n"
+      },
+      {
+        "beforeOffset": 2135,
+        "afterOffset": 2135,
+        "before": "function harness({ enabled = true, pilot = false, verified = user(), exchanged = user(), previous = user(), live = true, environment = {}, tokenError = false } = {}) {\n",
+        "after": "function harness({ enabled = true, verified = user(), exchanged = user(), previous = user(), live = true, pilotLive = true, environment = {}, tokenError = false } = {}) {\n"
+      },
+      {
+        "beforeOffset": 2431,
+        "afterOffset": 2434,
+        "before": "    assert.ok(url.startsWith(realm + '/auth/v1/') || url === realm + '/rest/v1/rpc/core_registry_session_is_live', 'Realm escape')\n    if (url === realm + '/rest/v1/rpc/core_registry_session_is_live') {\n",
+        "after": "    const pilotSession = realm + '/rest/v1/rpc/hub_google_link_session_is_live'\n    const publicSession = realm + '/rest/v1/rpc/hub_google_session_is_live'\n    assert.ok(url.startsWith(realm + '/auth/v1/') || url === publicSession || url === pilotSession, 'Realm escape')\n    if (url === pilotSession) {\n      const authorization = new Headers(options.headers).get('authorization')\n      return Response.json(typeof pilotLive === 'function' ? pilotLive(authorization) : pilotLive)\n    }\n    if (url === publicSession) {\n"
+      },
+      {
+        "beforeOffset": 2753,
+        "afterOffset": 3073,
+        "before": "",
+        "after": "    }\n    if (url.startsWith(realm + '/auth/v1/user/identities/authorize?')) {\n      const request = new URL(url)\n      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer synthetic-previous-access')\n      assert.equal(request.searchParams.get('provider'), 'google')\n      assert.equal(request.searchParams.get('code_challenge_method'), 's256')\n      const callback = new URL(request.searchParams.get('redirect_to'))\n      const code = randomUUID()\n      codes.set(code, { challenge: request.searchParams.get('code_challenge'), used: false })\n      callback.searchParams.set('code', code)\n      const target = new URL('https://accounts.google.com/o/oauth2/v2/auth')\n      target.searchParams.set('redirect_uri', realm + '/auth/v1/callback')\n      target.searchParams.set('state', 'synthetic-state')\n      target.searchParams.set('fixture_callback', callback.href)\n      return Response.json({ url: target.href })\n"
+      },
+      {
+        "beforeOffset": 4304,
+        "afterOffset": 5557,
+        "before": "    '@/lib/google-social-release': { GOOGLE_SOCIAL_RUNTIME_ENABLED: enabled, GOOGLE_SOCIAL_PILOT_ENABLED: pilot },\n",
+        "after": "    '@/lib/google-social-release': { GOOGLE_SOCIAL_RUNTIME_ENABLED: enabled },\n"
+      },
+      {
+        "beforeOffset": 6005,
+        "afterOffset": 7222,
+        "before": "test('fixed release gate remains closed in the actual source', async () => {\n  const release = load('./google-social-release.ts', {})\n",
+        "after": "test('Stock pilot alone cannot enable Core Google OAuth', async () => {\n  const release = load('./google-social-release.ts', { 'server-only': {} }, { STOCK_SSO_PILOT_ENABLED: 'true' })\n"
+      },
+      {
+        "beforeOffset": 6200,
+        "afterOffset": 7468,
+        "before": "  const h = harness({ enabled: release.GOOGLE_SOCIAL_RUNTIME_ENABLED })\n",
+        "after": "  const h = harness({\n    enabled: release.GOOGLE_SOCIAL_RUNTIME_ENABLED,\n    environment: { STOCK_SSO_PILOT_ENABLED: 'true', STOCK_SSO_PILOT_EMAIL: 'synthetic@example.invalid' },\n  })\n"
+      },
+      {
+        "beforeOffset": 6451,
+        "afterOffset": 7832,
+        "before": "",
+        "after": "  assert.equal(h.policy.canLinkGoogle('synthetic@example.invalid'), false)\n"
+      },
+      {
+        "beforeOffset": 6455,
+        "afterOffset": 7911,
+        "before": "test('recorded pilot Google identity can complete with general release closed', async () => {\n  const h=harness({enabled:false,pilot:true,environment:{STOCK_SSO_PILOT_EMAIL:'synthetic@example.invalid'}})\n  const flow=await h.start(),response=await h.complete(flow)\n  assert.equal(response.headers.get('location'),origin+'/hub/account')\n  assert.ok(flow.jar.has(key))\n",
+        "after": "test('linking pilot admits only its configured account and leaves standalone Google disabled', async () => {\n  const h = harness({ enabled: false, environment: { HUB_GOOGLE_LINK_PILOT_EMAIL: ' Synthetic@example.invalid ' } })\n  assert.equal(h.policy.canLinkGoogle('synthetic@example.invalid'), true)\n  assert.equal(h.policy.canLinkGoogle('another@example.invalid'), false)\n  assert.equal((await h.start()).response.status, 404)\n  const form = h.request('/link', new Map(), {\n    method: 'POST', body: 'next=%2Fhub%2Faccount',\n    headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },\n  })\n  assert.equal((await h.policy.startGoogleSocialLink(form)).status, 403)\n  assert.equal(h.calls.length, 0)\n"
+      },
+      {
+        "beforeOffset": 6825,
+        "afterOffset": 8630,
+        "before": "for(const email of ['', 'another@example.invalid'])\ntest('unrecorded Google identity cannot publish pilot session '+email, async () => {\n  const h=harness({enabled:false,pilot:true,environment:{STOCK_SSO_PILOT_EMAIL:email}})\n  const flow=await h.start(),response=await h.complete(flow)\n  assert.equal(response.headers.get('location'),origin+'/login?message=google_failed')\n  assert.equal(flow.jar.has(key),false)\n",
+        "after": "\ntest('a standalone callback cannot exchange a code while only the linking pilot is enabled', async () => {\n  const flow = await harness().start()\n  const h = harness({ enabled: false, environment: { HUB_GOOGLE_LINK_PILOT_EMAIL: 'synthetic@example.invalid' } })\n  assert.equal((await h.complete(flow)).status, 404)\n  assert.equal(h.calls.length, 0)\n  assert.equal(flow.jar.has(key), false)\n"
+      },
+      {
+        "beforeOffset": 7241,
+        "afterOffset": 9023,
+        "before": "",
+        "after": "\ntest('public Google login does not admit any additional accounts to explicit linking', async () => {\n  const h = harness({ enabled: true, environment: { HUB_GOOGLE_LINK_PILOT_EMAIL: 'pilot@example.invalid' } })\n  assert.equal(h.policy.canLinkGoogle('synthetic@example.invalid'), false)\n  assert.equal(h.policy.canLinkGoogle('pilot@example.invalid'), true)\n  assert.equal((await h.start()).response.status, 303)\n})\n\nfor (const revoked of ['none', 'at-start', 'old-at-callback', 'new-at-callback']) {\n  test(`pilot without registry access checks both Auth sessions and preserves the signed-in ID (${revoked})`, async () => {\n    const oldUser = user({ identities: [{ provider: 'email', id: 'synthetic-email' }] })\n    let providerStarted = false\n    const h = harness({ enabled: false, previous: oldUser, live: false,\n      pilotLive: authorization => {\n        const original = authorization === 'Bearer synthetic-previous-access'\n        if (!providerStarted) return original && revoked !== 'at-start'\n        return original ? revoked !== 'old-at-callback' : revoked !== 'new-at-callback'\n      },\n      environment: { HUB_GOOGLE_LINK_PILOT_EMAIL: oldUser.email } })\n    const jar = new Map([[key, 'base64-' + ssr.stringToBase64URL(JSON.stringify({\n      access_token: 'synthetic-previous-access', refresh_token: 'synthetic-previous-refresh', user: oldUser,\n      expires_at: Math.floor(Date.now() / 1000) + 3600,\n    }))]])\n    const begin = await h.policy.startGoogleSocialLink(h.request('/link', jar, {\n      method: 'POST', body: 'next=%2Fhub%2Faccount',\n      headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },\n    }))\n    if (revoked === 'at-start') {\n      assert.equal(begin.status, 403)\n      assert.ok(!h.calls.some(call => call.url.includes('/identities/authorize')))\n      return\n    }\n    assert.equal(begin.status, 303)\n    providerStarted = true\n    h.apply(jar, begin)\n    const provider = new URL(begin.headers.get('location'))\n    assert.equal(provider.origin, 'https://accounts.google.com')\n    const callback = new URL(provider.searchParams.get('fixture_callback'))\n    const result = await h.complete({ jar }, callback.search.slice(1))\n    assert.ok(!h.calls.some(call => call.url.endsWith('/core_registry_session_is_live')))\n    if (revoked !== 'none') {\n      assert.equal(result.headers.get('location'), origin + '/hub/account?googleLink=failed')\n      assert.equal(JSON.parse(ssr.stringFromBase64URL(jar.get(key).slice(7))).access_token, 'synthetic-previous-access')\n      return\n    }\n    assert.equal(result.headers.get('location'), origin + '/hub/account?googleLink=linked')\n    const session = JSON.parse(ssr.stringFromBase64URL(jar.get(key).slice(7)))\n    assert.equal(session.user.id, oldUser.id)\n    assert.equal(session.provider_token, undefined)\n  })\n}\n"
+      },
+      {
+        "beforeOffset": 9911,
+        "afterOffset": 14505,
+        "before": "for (const environment of [ { NEXT_PUBLIC_SUPABASE_URL: 'https://mcvekinhgcqygfddyifs.supabase.co' },\n",
+        "after": "for (const environment of [ { NEXT_PUBLIC_SUPABASE_URL: 'https://other-project.supabase.co' },\n"
+      }
+    ]
   }
 ]

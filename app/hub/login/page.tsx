@@ -45,7 +45,7 @@ export default async function HubLoginPage({
         </a>
         <nav aria-label="Navigasi publik">
           <Link className={styles.storeLink} href="/hub/store">
-            Jelajahi Store
+            Jelajahi produk
           </Link>
         </nav>
       </header>
@@ -56,7 +56,7 @@ export default async function HubLoginPage({
             <p className={styles.context}><UserRound aria-hidden="true" /> Akun Webzoka</p>
             <h1 id="hub-login-title" className={styles.title}>Masuk ke<br />Customer Hub</h1>
             <p className={styles.intro}>
-              Gunakan akun Webzoka Anda untuk mengakses layanan bisnis yang terhubung.
+              Buka aplikasi, kelola langganan, dan lihat tagihan Anda.
             </p>
             {query.message === 'password_updated' ? (
               <p className={styles.formSuccess} role="status" aria-live="polite">
@@ -70,7 +70,7 @@ export default async function HubLoginPage({
             ) : null}
             {query.message === 'google_failed' ? (
               <p className={styles.formError} role="alert">
-                Masuk dengan Google belum berhasil. Coba kembali atau gunakan email dan kata sandi.
+                Kami belum dapat menghubungkan akun Google Anda. Coba lagi.
               </p>
             ) : null}
             <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />
@@ -97,7 +97,7 @@ export default async function HubLoginPage({
             <p className={styles.storyContext}><span aria-hidden="true" />Ruang pelanggan Webzoka</p>
             <h2 id="hub-story-title" className={styles.storyTitle}>Urus layanan bisnis,<br />dari satu tempat.</h2>
             <p className={styles.storyIntro}>
-              Buka sistem Anda, periksa langganan, dan dapatkan bantuan lewat Customer Hub.
+              Gunakan satu akun untuk mengakses aplikasi dan bantuan Webzoka.
             </p>
             <div className={styles.hubMap} role="img" aria-label="Satu akun Webzoka menghubungkan sistem bisnis, tagihan, dan bantuan.">
               <div className={styles.mapAccount}><UserRound aria-hidden="true" />Akun Webzoka Anda</div>
@@ -106,12 +106,12 @@ export default async function HubLoginPage({
                   <path d="M180 0v14M57.33 14h245.34M57.33 14v18M180 14v18M302.67 14v18" />
                 </svg>
                 <div className={styles.mapDestinations}>
-                  <span>Sistem bisnis</span><span>Tagihan</span><span>Bantuan</span>
+                  <span>Aplikasi</span><span>Tagihan</span><span>Bantuan</span>
                 </div>
               </div>
             </div>
             <ul className={styles.benefits}>
-              <li><LayoutGrid aria-hidden="true" /><div><strong>Sistem bisnis Anda</strong><p>Buka layanan yang terhubung ke akun Anda.</p></div></li>
+              <li><LayoutGrid aria-hidden="true" /><div><strong>Aplikasi Anda</strong><p>Buka layanan yang terhubung ke akun Anda.</p></div></li>
               <li><ReceiptText aria-hidden="true" /><div><strong>Tagihan &amp; langganan</strong><p>Lihat paket dan status pembayaran Anda.</p></div></li>
               <li><Headset aria-hidden="true" /><div><strong>Bantuan Webzoka</strong><p>Hubungi tim kami saat membutuhkan bantuan.</p></div></li>
             </ul>

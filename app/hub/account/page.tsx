@@ -14,7 +14,7 @@ export default async function HubAccountPage({ searchParams }: {
   const view: AccountHubView = ['systems', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'
   const [account, billing, operatorWorkspaces] = await Promise.all([
     getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),
-    view === 'systems' ? readStockOperatorWorkspaces() : Promise.resolve(null),
+    view === 'systems' || view === 'home' ? readStockOperatorWorkspaces() : Promise.resolve(null),
   ])
   // The billing panel already lists the owner's managed workspaces; hide the
   // duplicate operator card for the same company.

@@ -47,7 +47,7 @@ export function StockInvitationForm({ companyId, instanceId, commandId, canInvit
     <select id="operator-role" name={fixedRole ? undefined : 'role'} defaultValue={fixedRole ?? 'staff'} disabled={pending || !!fixedRole}>
       <option value="staff">Staf</option><option value="produksi">Produksi</option><option value="admin">Admin operasional</option>
     </select>
-    <p id="invitation-help">Undangan berlaku 24 jam dan mencadangkan satu kursi. Owner tetap mengelola tagihan dan langganan.</p>
+    <p id="invitation-help">Undangan berlaku 24 jam. Selama itu, satu tempat dalam paket Anda disediakan untuk penerima. Pemilik usaha tetap mengelola tagihan.</p>
     {state.status !== 'idle' && <p className={styles.notice} role="status" aria-live="polite">{messages[state.status]}</p>}
     <button className={styles.primary} disabled={disabled}>{pending ? 'Mengirim undangan…' : fixedRole ? 'Coba lagi' : 'Kirim undangan'}</button>
   </form>

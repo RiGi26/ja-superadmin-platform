@@ -43,6 +43,13 @@ const checkoutNotices = new Set([
 ])
 
 /** A continuation contains selectors only. Known display notices are discarded. */
+export function safeRegistrationReturn(value: unknown): string | null {
+  if (typeof value === 'string' && [
+    '/hub/account?view=systems', '/hub/account?view=billing', '/hub/account?view=support',
+  ].includes(value)) return value
+  return safeStockCheckoutPath(value)
+}
+
 export function safeStockCheckoutPath(value: unknown): string | null {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null
   try {

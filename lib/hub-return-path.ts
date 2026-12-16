@@ -1,4 +1,4 @@
-import { safeStockCheckoutPath, safeStockOperatorReturnPath } from '@/lib/stock-purchase-policy'
+import { safeRegistrationReturn, safeStockOperatorReturnPath } from '@/lib/stock-purchase-policy'
 
 export function normalizeAuthorizationId(value: string | null | undefined) {
   if (!value) return null
@@ -8,14 +8,14 @@ export function normalizeAuthorizationId(value: string | null | undefined) {
 }
 
 export function safeHubReturnPath(value: string | null | undefined) {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
     return null
   }
 
   const operator = safeStockOperatorReturnPath(value)
   if (operator) return operator
-  const checkout = safeStockCheckoutPath(value)
-  if (checkout) return checkout
+  const destination = safeRegistrationReturn(value)
+  if (destination) return destination
 
   try {
     const parsed = new URL(value, 'https://www.webzoka.com')

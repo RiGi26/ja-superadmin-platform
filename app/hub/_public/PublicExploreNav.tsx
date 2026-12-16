@@ -57,12 +57,12 @@ export function PublicExploreNav() {
 
   return (
     <>
-      <aside className={styles.publicSidebar} aria-label="Navigasi Explore Webzoka">
+      <aside className={styles.publicSidebar} aria-label="Navigasi Jelajahi Webzoka">
         <Link className={styles.publicBrand} href={PUBLIC_STORE_URL} aria-label="Webzoka Store">
           <Image src="/logo-rocket.png" alt="" width={38} height={35} priority unoptimized />
           <span translate="no"><strong>webzoka</strong><small>Customer Hub</small></span>
         </Link>
-        <p className={styles.publicSidebarEyebrow}>Explore Webzoka</p>
+        <p className={styles.publicSidebarEyebrow}>Jelajahi Webzoka</p>
         <nav className={styles.publicNav} aria-label="Menu publik">
           <NavLinks pathname={pathname} />
         </nav>
@@ -88,7 +88,7 @@ export function PublicExploreNav() {
               <span>Menu</span>
             </summary>
             <div className={styles.publicMobileMenu}>
-              <p className={styles.publicMobileMenuLabel}>Explore Webzoka</p>
+              <p className={styles.publicMobileMenuLabel}>Jelajahi Webzoka</p>
               <nav aria-label="Menu publik seluler">
                 <NavLinks pathname={pathname} />
               </nav>

@@ -7,7 +7,7 @@ import { hubAppUrl } from '@/lib/hub-app-url'
 import { rateLimit } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
 import { clearHubSessionCookies } from '@/lib/hub-session'
-import { safeStockCheckoutPath } from '@/lib/stock-purchase-policy'
+import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'
 
 export type HubRegistrationState = {
   status: 'idle' | 'error' | 'success'
@@ -74,8 +74,8 @@ export async function registerHubAccount(form: FormData, ip: string, requestOrig
     name: form.get('name'), email: form.get('email'), password: form.get('password'),
     confirmation: form.get('password_confirmation'), terms: form.get('terms') === 'on',
   })
-  const next = safeStockCheckoutPath(form.get('next'))
-  if (form.has('next') && !next) return { status: 'error', message: 'Pilihan paket tidak valid. Pilih kembali melalui Store.' }
+  const next = safeRegistrationReturn(form.get('next'))
+  if (form.has('next') && !next) return { status: 'error', message: 'Tujuan setelah pendaftaran tidak valid. Buka kembali halaman yang Anda pilih.' }
   if (!parsed.success) return { status: 'error', message: 'Isi nama dan email yang valid, setujui pembuatan akun, dan gunakan kata sandi yang sama dengan minimal 12 karakter.' }
 
   const captchaToken = String(form.get('cf-turnstile-response') ?? '')
@@ -126,7 +126,7 @@ export async function finishHubRegistration(request: Request) {
   const url = new URL(request.url)
   const retained = isLocalCoreSignup()
   const signupDigest = retained ? retainedSignupDigest(url.origin) : null
-  const next = safeStockCheckoutPath(url.searchParams.get('next'))
+  const next = safeRegistrationReturn(url.searchParams.get('next'))
   const response = (path: string) => {
     const result = NextResponse.redirect(new URL(path, url.origin))
     result.headers.set('cache-control', 'no-store')
@@ -136,7 +136,7 @@ export async function finishHubRegistration(request: Request) {
   const failed = () => response('/hub/signup?error=verification_failed' + (next ? `&next=${encodeURIComponent(next)}` : ''))
   const code = url.searchParams.get('code')
   if (retained && !signupDigest) return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } })
-  if (!code || code.length > 4096 || (url.searchParams.has('next') && !next)) return failed()
+  if (url.searchParams.getAll('next').length > 1 || !code || code.length > 4096 || (url.searchParams.has('next') && !next)) return failed()
 
   let db: Awaited<ReturnType<typeof createClient>> | null = null
   let exchanged = false

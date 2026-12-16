@@ -40,7 +40,7 @@ export function StockMemberControls({companyId,member,canManage,roleCommand,revo
       <Notice state={revokeState}/><button className={styles.secondary} disabled={disabled}>{revokePending?'Mencabut akses…':'Cabut akses'}</button>
     </form></>}
     {member.pendingEvents.length>0 && <form action={retryAction} className={styles.form}>
-      <p>Perubahan tersimpan di Hub. Pengiriman ke Stock masih menunggu konfirmasi.</p>
+      <p>Perubahan sudah disimpan. Kami masih menunggu konfirmasi dari Stock.</p>
       <input type="hidden" name="companyId" value={companyId}/><input type="hidden" name="eventId" value={member.pendingEvents[0]}/>
       <Notice state={retryState}/><button className={styles.secondary} disabled={retryPending}>{retryPending?'Menjadwalkan…':'Coba kirim perubahan'}</button>
     </form>}

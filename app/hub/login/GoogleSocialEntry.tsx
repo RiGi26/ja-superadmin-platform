@@ -30,10 +30,10 @@ export function GoogleSocialEntry({ enabled, next, signup = false }: { enabled: 
           {pending ? 'Menghubungkan ke Google…' : label}
         </button>
         <p id={noticeId} className={styles.returnHint}>
-          Akun Webzoka dibuat jika Anda belum memilikinya. Akses layanan mengikuti izin akun Anda.
+          Jika Anda belum punya akun Webzoka, kami akan membuatnya saat Anda melanjutkan dengan Google. Akses aplikasi mengikuti izin akun Anda.
         </p>
       </form>
-      <p className={styles.returnHint}>{signup ? 'Atau daftar dengan email di bawah.' : 'Atau masuk dengan email di bawah.'}</p>
+      <p className={styles.returnHint}>{signup ? 'Atau daftar dengan email' : 'Atau masuk dengan email'}</p>
     </>
   )
 }

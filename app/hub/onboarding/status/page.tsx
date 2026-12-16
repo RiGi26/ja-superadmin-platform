@@ -9,9 +9,9 @@ import styles from '../onboarding.module.css'
 
 const STATUS_COPY = {
   pending_verification: { label: 'Menunggu verifikasi email', title: 'Periksa email Anda', description: 'Akun belum aktif dan trial belum dimulai.', icon: Clock3 },
-  provisioning: { label: 'Sedang disiapkan', title: 'Stock sedang kami siapkan', description: 'Akun Core sudah aktif. Workspace Stock diproses aman di belakang layar.', icon: Clock3 },
-  portal_failed: { label: 'Perlu dicoba kembali', title: 'Setup Stock tertunda', description: 'Akun Hub tetap aman. Anda dapat menjalankan ulang setup tanpa membuat akun ganda.', icon: ShieldAlert },
-  needs_attention: { label: 'Tim Webzoka memeriksa', title: 'Setup membutuhkan bantuan', description: 'Data Core tetap tersimpan dan tidak akan dibuat ulang.', icon: ShieldAlert },
+  provisioning: { label: 'Sedang disiapkan', title: 'Stock sedang kami siapkan', description: 'Akun Anda aktif. Kami sedang menyiapkan Stock.', icon: Clock3 },
+  portal_failed: { label: 'Perlu dicoba kembali', title: 'Penyiapan Stock tertunda', description: 'Akun Hub tetap aman. Anda dapat mencoba lagi tanpa membuat akun ganda.', icon: ShieldAlert },
+  needs_attention: { label: 'Tim Webzoka memeriksa', title: 'Penyiapan memerlukan bantuan', description: 'Data akun Anda sudah tersimpan.', icon: ShieldAlert },
   ready: { label: 'Siap digunakan', title: 'Webzoka Stock sudah aktif', description: 'Buka Stock dari Customer Hub dengan satu login Webzoka.', icon: CheckCircle2 },
   cancelled: { label: 'Dibatalkan', title: 'Pendaftaran tidak dilanjutkan', description: 'Hubungi tim Webzoka jika Anda ingin memulai kembali.', icon: ShieldAlert },
 } as const
@@ -51,7 +51,7 @@ export default async function OnboardingStatusPage({
       <div className={styles.statusWrap}>
         <header className={styles.statusHeader}>
           <p className={styles.eyebrow}>Aktivasi Webzoka Stock</p>
-          <h1>Status setup bisnis Anda</h1>
+          <h1>Status pendaftaran usaha</h1>
           <p>Proses ini aman untuk ditutup dan dibuka kembali. Kami menyimpan setiap tahap agar tidak ada akun ganda.</p>
         </header>
 

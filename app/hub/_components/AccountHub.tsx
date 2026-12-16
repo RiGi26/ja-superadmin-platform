@@ -13,68 +13,133 @@ import { StockOperatorWorkspacesPanel } from './StockOperatorWorkspacesPanel'
 export type AccountHubView = 'home' | 'systems' | 'billing' | 'support'
 const items: HubNavigationItem[] = [
   { id: 'home', label: 'Beranda', href: '/hub/account', icon: 'home' },
-  { id: 'systems', label: 'Sistem Saya', href: '/hub/account?view=systems', icon: 'systems' },
-  { id: 'store', label: 'Store', href: '/hub/store', icon: 'store' },
+  { id: 'systems', label: 'Aplikasi Saya', href: '/hub/account?view=systems', icon: 'systems' },
+  { id: 'store', label: 'Produk', href: '/hub/store', icon: 'store' },
   { id: 'billing', label: 'Tagihan', href: '/hub/account?view=billing', icon: 'billing' },
   { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },
 ]
 
 export function AccountHub({ account, view, billing = null, operatorWorkspaces = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; operatorWorkspaces?: StockOperatorWorkspaceList | null; googleLinkFailed?: boolean }) {
   const hasOperatorWorkspaces = operatorWorkspaces?.status === 'ready' && operatorWorkspaces.workspaces.length > 0
-  const systemsAccessReady = account.accessReady && operatorWorkspaces?.status !== 'unavailable'
+  const systemsAccessReady = account.accessReady && billing?.status === 'ready' && operatorWorkspaces?.status !== 'unavailable'
   // The canonical billing reader independently verifies the current Owner and
   // every Company. The legacy E1 summary intentionally accepts only one v1
   // workspace; its unavailable result must not erase verified v2 workspaces.
   const ownedStock = billing?.status === 'ready' ? billing.workspaces : []
   const legacyWorkspace = account.workspace.status === 'ready' ? account.workspace : null
   const ready = ownedStock.length > 0 || legacyWorkspace !== null
-  const title = ownedStock.length > 1 ? 'Workspace usaha Anda'
-    : ownedStock[0]?.companyName ?? legacyWorkspace?.companyName ?? 'Siapkan workspace usaha'
+  const title = ownedStock.length > 1 ? 'Usaha Anda'
+    : ownedStock[0]?.companyName ?? legacyWorkspace?.companyName ?? 'Tambahkan usaha Anda'
   const initials = account.name.trim().charAt(0).toUpperCase() || 'W'
   const help = '/hub/account?view=support'
   const paidWorkspace = ownedStock.length === 1 ? ownedStock[0]
     : legacyWorkspace ? ownedStock.find(workspace => workspace.companyId === legacyWorkspace.companyId) : null
   const workspaceDescription = ownedStock.length > 1
-    ? `${ownedStock.length} workspace usaha tersedia. Periksa status dan akses setiap workspace di Sistem Saya.`
+    ? `${ownedStock.length} usaha tersedia. Pilih usaha di Aplikasi Saya.`
     : paidWorkspace?.activation === 'active'
-    ? 'Webzoka Stock aktif untuk workspace ini. Buka Sistem Saya untuk mulai bekerja.'
+    ? 'Webzoka Stock aktif untuk usaha ini.'
     : paidWorkspace?.activation === 'pending'
       ? 'Pembayaran diterima. Aktivasi Webzoka Stock sedang diproses.'
       : ready
-    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Koneksi Stock tercatat dalam karantina. Stock belum aktif.' : 'Workspace tersedia. Stock belum aktif.'
-    : 'Gunakan nama usaha Anda untuk membuat workspace baru. Pembuatan workspace tidak memulai trial, tagihan, atau pembayaran produk.'
+    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Stock belum aktif. Periksa statusnya di Aplikasi Saya.' : 'Usaha sudah terdaftar. Stock belum aktif.'
+    : 'Menambahkan usaha tidak memulai langganan atau menimbulkan tagihan.'
+  const multiple = ownedStock.length > 1 || (ready && hasOperatorWorkspaces) ||
+    (operatorWorkspaces?.workspaces.length ?? 0) > 1
+  const unpaid = paidWorkspace?.invoices.some(i => i.status === 'unpaid' || i.status === 'awaiting_payment')
+  const canCreate = !ready && !hasOperatorWorkspaces && account.accessReady && operatorWorkspaces?.status !== 'unavailable' && account.workspace.status === 'empty'
+  const homeTitle = multiple ? 'Pilih usaha' : ready ? title : hasOperatorWorkspaces
+    ? operatorWorkspaces.workspaces[0].companyName : canCreate ? 'Tambahkan usaha Anda' : 'Periksa akses Anda'
+  const homeDescription = multiple ? 'Pilih usaha untuk melihat aplikasi yang tersedia.' : ready ? workspaceDescription
+    : hasOperatorWorkspaces ? 'Anda memiliki akses sebagai anggota tim.'
+      : canCreate ? workspaceDescription : 'Daftar usaha belum dapat dimuat.'
+  const systems = '/hub/account?view=systems'
+  function nextAction() {
+    if (multiple) return {
+      href: systems, label: 'Pilih usaha', title: 'Akses aplikasi', detail: 'Pilih nama usaha yang ingin Anda kelola.',
+    }
+    if (paidWorkspace?.activation === 'pending') return {
+      href: systems, label: 'Lihat aktivasi', title: 'Menunggu aktivasi', detail: 'Anda tidak perlu membayar lagi. Periksa aktivasi melalui Aplikasi Saya.',
+    }
+    if (unpaid) return {
+      href: '/hub/account?view=billing', label: 'Lihat tagihan', title: 'Tagihan belum dibayar', detail: 'Periksa rincian tagihan sebelum melanjutkan pembayaran.',
+    }
+    if (hasOperatorWorkspaces || paidWorkspace?.activation === 'active') return {
+      href: systems, label: 'Aplikasi Saya', title: 'Mulai bekerja', detail: 'Pilih Buka Stock di halaman Aplikasi Saya.',
+    }
+    if (ready) return {
+      href: systems, label: 'Lihat aplikasi', title: 'Akses Stock', detail: 'Periksa status aplikasi dan pilihan paket untuk usaha Anda.',
+    }
+    if (canCreate) return {
+      href: '/hub/workspace', label: 'Tambahkan usaha', title: 'Diundang ke sebuah tim?', detail: 'Masuk dengan email yang menerima undangan. Anda tidak perlu membuat usaha baru.',
+    }
+    return { href: systems, label: 'Periksa akses', title: 'Belum bisa membuka aplikasi?', detail: 'Periksa akun yang Anda gunakan atau hubungi bantuan.' }
+  }
+  const action = nextAction()
   return <div className={styles.hubShell}>
     <a className={styles.skipLink} href="#hub-main">Lewati ke konten utama</a>
     <HubNavigation label="Customer Hub" home="/hub/account" items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />
     <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === view)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>
     <main className={styles.hubMain} id="hub-main" tabIndex={-1}><div className={styles.contentWrap}>
-      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Workspace' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Sistem Saya' : view === 'billing' ? 'Tagihan & paket' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola workspace dan layanan Webzoka Anda.' : view === 'systems' ? 'Akses produk mengikuti proses aktivasi masing-masing layanan.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden="true" />Email terverifikasi</p>}</header>
+      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola aplikasi, tim, dan langganan Anda.' : view === 'systems' ? 'Pilih usaha untuk membuka aplikasi atau memeriksa aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden="true" />Email terverifikasi</p>}</header>
       {view === 'home' && canLinkGoogle(account.email) && (
         <section className={styles.workspaceCard} aria-labelledby="google-link-title">
-          <h2 id="google-link-title">Login dengan Google</h2>
+          <h2 id="google-link-title">Masuk dengan Google</h2>
           {account.googleLinked ? <p>Akun Google sudah tertaut.</p> : (
             <form method="post" action={GOOGLE_SOCIAL_PATH + '/link'}>
               <input type="hidden" name="next" value="/hub/account" />
-              <button className={styles.secondaryButton} type="submit">Tautkan Google</button>
+              <button className={styles.secondaryButton} type="submit">Hubungkan akun Google</button>
             </form>
           )}
           {googleLinkFailed && !account.googleLinked && <p role="alert">Google belum tertaut. Coba lagi.</p>}
         </section>
       )}
       {view === 'home' && <>
-        <div className={styles.overviewGrid}><article className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><Building2 aria-hidden="true" /></span><div><p className={styles.sectionKicker}>Workspace usaha</p><h2>{title}</h2></div></div><p>Ruang untuk layanan usaha Anda.</p><p className={styles.muted}>{workspaceDescription}</p>
-          <ul className={styles.checklist}><li><Check aria-hidden="true" /><span><strong>Email akun terverifikasi</strong><br />Akun siap digunakan untuk Customer Hub.</span></li>{ready && <li><Check aria-hidden="true" /><span><strong>Peran Anda: Owner</strong><br />Workspace usaha tersedia. Akses produk diaktifkan terpisah.</span></li>}</ul>
-          <div className={styles.buttonRow}>{ready ? <a className={styles.primaryButton} href="/hub/account?view=systems">Lihat sistem saya</a> : account.accessReady && account.workspace.status === 'empty' ? <Link className={styles.primaryButton} href="/hub/workspace">Buat workspace gratis</Link> : null}<a className={styles.secondaryButton} href={help}>Bantuan akun</a></div>
-          {!ready && !(account.accessReady && account.workspace.status === 'empty') && <div className={styles.notice} role="status"><p>Akses workspace belum dapat diperiksa. Muat ulang halaman untuk mencoba kembali.</p><a className={styles.textLink} href="/hub/account">Periksa kembali</a></div>}
-          {ready && <a className={styles.textLink} href="/hub/account">Periksa status terbaru</a>}
-          <p className={styles.guideNote}>Kepemilikan usaha yang sudah ada memerlukan pemeriksaan terpisah.</p>
-        </article><aside className={styles.nextCard}><span className={styles.systemMark}><Box aria-hidden="true" /></span><p className={styles.sectionKicker}>Langkah berikutnya</p><h2>Kenali Webzoka Stock.</h2><p>Lihat fitur untuk pesanan, persediaan, dan produksi. Pilih paket sesuai kebutuhan operasional tim Anda.</p><Link className={styles.secondaryButton} href="/hub/store">Jelajahi Store</Link><small>Akses produk mengikuti proses aktivasi masing-masing layanan.</small></aside></div>
-        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href="/hub/account?view=systems"><LayoutGrid aria-hidden="true" /><span><strong>Sistem Saya</strong><small>Periksa status akses produk</small></span></a><a className={styles.actionRow} href="/hub/account?view=billing"><ReceiptText aria-hidden="true" /><span><strong>Tagihan & paket</strong><small>Informasi yang tersedia untuk akun Anda</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>
+        <div className={styles.overviewGrid}>
+          <article className={styles.workspaceCard}>
+            <div className={styles.workspaceHeading}>
+              <span className={styles.systemMark}><Building2 aria-hidden="true" /></span>
+              <div><p className={styles.sectionKicker}>Usaha Anda</p><h2>{homeTitle}</h2></div>
+            </div>
+            <p className={styles.muted}>{homeDescription}</p>
+            {ready && !multiple && <p className={styles.verified}><Check aria-hidden="true" />Pemilik usaha</p>}
+            <div className={styles.buttonRow}>
+              <a className={styles.primaryButton} href={action.href}>{action.label}</a>
+              <a className={styles.secondaryButton} href={help}>Bantuan akun</a>
+            </div>
+          </article>
+          <aside className={styles.nextCard}>
+            <span className={styles.systemMark}><Box aria-hidden="true" /></span>
+            <p className={styles.sectionKicker}>Langkah berikutnya</p>
+            <h2>{action.title}</h2><p>{action.detail}</p>
+          </aside>
+        </div>
+        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href="/hub/account?view=systems"><LayoutGrid aria-hidden="true" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></a><a className={styles.actionRow} href="/hub/account?view=billing"><ReceiptText aria-hidden="true" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>
       </>}
+      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : hasOperatorWorkspaces || operatorWorkspaces?.status === 'unavailable' ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
       {view === 'systems' && <StockOperatorWorkspacesPanel list={operatorWorkspaces} />}
-      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : hasOperatorWorkspaces || operatorWorkspaces?.status === 'unavailable' ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada keanggotaan sistem aktif' : 'Daftar sistem belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Akses keanggotaan belum dapat diperiksa. Muat ulang halaman atau hubungi bantuan.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi Store</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
-      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Akun dan workspace tidak otomatis memberikan akses mengelola langganan atau melihat tagihan produk.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href="/hub/store#stock-packages">Lihat paket di Store</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
-      {view === 'support' && <><section className={styles.supportGrid}><article className={styles.supportPrimary}><span className={styles.supportIcon}><MessageCircle aria-hidden="true" /></span><h2>WhatsApp Webzoka</h2><p>Sertakan nama usaha, sistem terkait, dan ringkasan kendala agar tim dapat memahami kebutuhan Anda.</p><a className={styles.secondaryButton} href="https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20membutuhkan%20bantuan%20Customer%20Hub." target="_blank" rel="noopener noreferrer">Buka WhatsApp<span className={styles.srOnly}> — membuka tab baru</span></a></article><article className={styles.supportSecondary}><h2>Informasi untuk disertakan</h2><dl className={styles.supportFacts}><div><dt>Workspace</dt><dd>{ready ? title : 'Belum tersedia'}</dd></div><div><dt>Status sistem</dt><dd>{account.accessReady ? 'Belum ada keanggotaan sistem aktif' : 'Belum dapat diperiksa'}</dd></div><div><dt>Email akun</dt><dd>{account.email}</dd></div></dl><p>Jangan membagikan kata sandi atau kode verifikasi melalui percakapan.</p></article></section><section className={styles.sectionBlock}><h2>Pertanyaan umum</h2><div className={styles.faq}><details><summary>Apakah workspace berarti sudah berlangganan?</summary><p>Tidak. Pembuatan workspace tidak otomatis memulai trial, tagihan, atau pembayaran produk.</p></details><details><summary>Bagaimana bila sistem saya belum muncul?</summary><p>Hubungi bantuan untuk pemeriksaan akun dan keanggotaan sistem Anda.</p></details></div><p className={styles.guideNote}>Panduan terpusat dan pelacakan tiket belum tersedia.</p></section></>}
+      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href="/hub/store#stock-packages">Lihat paket Stock</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
+      {view === 'support' && <>
+        <section className={styles.supportGrid}>
+          <article className={styles.supportPrimary}>
+            <h2>Bantuan melalui WhatsApp</h2>
+            <p>Sertakan nama usaha, aplikasi yang Anda gunakan, dan kendala yang Anda alami.</p>
+            <a className={styles.secondaryButton} href="https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20membutuhkan%20bantuan%20Customer%20Hub." target="_blank" rel="noopener noreferrer">Buka WhatsApp<span className={styles.srOnly}>, membuka tab baru</span></a>
+          </article>
+          <article className={styles.workspaceCard}>
+            <h2>Informasi akun</h2>
+            <dl><dt>Email akun</dt><dd>{account.email}</dd></dl>
+            <a className={styles.textLink} href="/hub/account?view=systems">Lihat akses aplikasi</a>
+            <p>Jangan membagikan kata sandi atau kode verifikasi melalui percakapan.</p>
+          </article>
+        </section>
+        <section className={styles.sectionBlock}>
+          <h2>Pertanyaan umum</h2>
+          <h3>Apakah menambahkan usaha memulai langganan?</h3>
+          <p>Tidak. Anda dapat memilih paket secara terpisah.</p>
+          <h3>Bagaimana jika aplikasi saya belum muncul?</h3>
+          <p>Pastikan Anda masuk dengan email yang menerima undangan atau digunakan saat membeli paket.</p>
+        </section>
+      </>}
       <p className={styles.guideNote}><Link className={styles.textLink} href="/hub/faq">FAQ Webzoka</Link></p>
     </div></main>
   </div>

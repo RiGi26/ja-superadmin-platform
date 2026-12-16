@@ -20,7 +20,7 @@ export function HubAuthStory({
         <h1>{title}</h1>
         <p>{description}</p>
         <ul className={styles.loginBenefits}>
-          <li><BadgeCheck aria-hidden="true" /> Data akun langsung dari Webzoka Core</li>
+          <li><BadgeCheck aria-hidden="true" /> Gunakan email yang terdaftar di Webzoka</li>
           <li><ShieldCheck aria-hidden="true" /> Akses terlindungi untuk setiap bisnis</li>
           <li><MessagesSquare aria-hidden="true" /> Bantuan Webzoka dalam satu jalur</li>
         </ul>

@@ -7,13 +7,13 @@ import { HubSignupForm } from './HubSignupForm'
 import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 import styles from '../login/login.module.css'
 import signup from './signup.module.css'
-import { safeStockCheckoutPath } from '@/lib/stock-purchase-policy'
+import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'
 
 export const metadata = { title: 'Buat Akun | Webzoka Customer Hub', referrer: 'same-origin' as const, robots: { index: false, follow: false } }
 
 export default async function HubSignupPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const query = await searchParams
-  const next = safeStockCheckoutPath(query.next)
+  const next = safeRegistrationReturn(query.next)
   const db = await createClient()
   const { data } = await db.auth.getClaims()
   if (data?.claims?.sub) redirect(next ?? '/hub/account')
@@ -26,7 +26,7 @@ export default async function HubSignupPage({ searchParams }: { searchParams: Pr
           <Image src="/logo-rocket.png" alt="" width={44} height={44} priority unoptimized />
           <span className={`${styles.wordmark} ${signup.wordmark}`} translate="no">webzoka</span>
         </a>
-        <nav aria-label="Navigasi publik"><Link className={`${styles.storeLink} ${signup.storeLink}`} href="/hub/store">Jelajahi Store</Link></nav>
+        <nav aria-label="Navigasi publik"><Link className={`${styles.storeLink} ${signup.storeLink}`} href="/hub/store">Jelajahi produk</Link></nav>
       </header>
       <main className={styles.main}>
         <div className={styles.layout}>
@@ -35,14 +35,14 @@ export default async function HubSignupPage({ searchParams }: { searchParams: Pr
           </section>
           <aside className={styles.storyPanel} aria-labelledby="signup-story-title">
             <p className={styles.storyContext}><span aria-hidden="true" />Ruang pelanggan Webzoka</p>
-            <h2 className={styles.storyTitle} id="signup-story-title">Mulai dari satu akun,<br />untuk usaha Anda.</h2>
-            <p className={styles.storyIntro}>Verifikasi email, lalu buat workspace usaha Anda. Pilih layanan saat Anda membutuhkannya.</p>
+            <h2 className={styles.storyTitle} id="signup-story-title">Satu akun untuk<br />usaha Anda.</h2>
+            <p className={styles.storyIntro}>Gunakan akun Webzoka untuk mengelola aplikasi dan tagihan.</p>
             <ol className={signup.journey}>
-              <li><span className={signup.stepNumber} aria-hidden="true">01</span><div className={signup.stepCopy}><strong>Buat akun Webzoka</strong><p>Isi nama, email, dan kata sandi untuk akun Anda.</p></div></li>
-              <li><span className={signup.stepNumber} aria-hidden="true">02</span><div className={signup.stepCopy}><strong>Verifikasi email Anda</strong><p>Buka tautan yang kami kirim ke email Anda di browser yang sama.</p></div></li>
-              <li><span className={signup.stepNumber} aria-hidden="true">03</span><div className={signup.stepCopy}><strong>Siapkan workspace usaha</strong><p>Masuk ke Customer Hub untuk membuat ruang bagi usaha Anda.</p></div></li>
+              <li><span className={signup.stepNumber} aria-hidden="true">01</span><div className={signup.stepCopy}><strong>Buat akun Webzoka</strong><p>{GOOGLE_SOCIAL_RUNTIME_ENABLED ? 'Pilih Google atau isi formulir pendaftaran.' : 'Isi formulir pendaftaran.'}</p></div></li>
+              <li><span className={signup.stepNumber} aria-hidden="true">02</span><div className={signup.stepCopy}><strong>Jika mendaftar dengan email</strong><p>Buka tautan verifikasi dari email Anda di browser yang sama.</p></div></li>
+              <li><span className={signup.stepNumber} aria-hidden="true">03</span><div className={signup.stepCopy}><strong>Masuk ke Customer Hub</strong><p>Tambahkan usaha Anda atau buka aplikasi yang tersedia untuk tim Anda.</p></div></li>
             </ol>
-            <div className={signup.planNote}><ShieldCheck aria-hidden="true" /><div><strong>Mulai tanpa langganan produk</strong><p>Akun dan workspace tidak memerlukan langganan produk. Aktivasi layanan dilakukan terpisah sesuai kebutuhan usaha Anda.</p></div></div>
+            <div className={signup.planNote}><ShieldCheck aria-hidden="true" /><div><strong>Mulai tanpa langganan produk</strong><p>Pendaftaran akun tidak menimbulkan tagihan.</p></div></div>
           </aside>
         </div>
         <footer className={styles.footer}><p>© {new Date().getFullYear()} Webzoka</p><a href="https://www.webzoka.com/privacy/">Kebijakan privasi</a></footer>

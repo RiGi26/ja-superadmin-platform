@@ -175,7 +175,9 @@ export async function proxy(request: NextRequest) {
   if (isHubRoute || isOAuthConsent) {
     if (!claims?.sub && !isPublicHubExplore) {
       const loginUrl = new URL(publicHubPath('/hub/login', hostname), routingUrl)
-      if (isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || pathname === '/hub/stock/team' || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {
+      const accountSection = pathname === '/hub/account' &&
+        ['?view=systems', '?view=billing', '?view=support'].includes(request.nextUrl.search)
+      if (accountSection || isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || pathname === '/hub/stock/team' || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {
         loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
       }
       return NextResponse.redirect(loginUrl)
