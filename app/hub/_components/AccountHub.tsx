@@ -15,7 +15,7 @@ const items: HubNavigationItem[] = [
   { id: 'home', label: 'Beranda', href: '/hub/account', icon: 'home' },
   { id: 'systems', label: 'Aplikasi Saya', href: '/hub/account?view=systems', icon: 'systems' },
   { id: 'store', label: 'Produk', href: '/hub/store', icon: 'store' },
-  { id: 'billing', label: 'Tagihan', href: '/hub/account?view=billing', icon: 'billing' },
+  { id: 'billing', label: 'Tagihan & Langganan', href: '/hub/account?view=billing', icon: 'billing' },
   { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },
 ]
 
@@ -77,10 +77,10 @@ export function AccountHub({ account, view, billing = null, operatorWorkspaces =
   const action = nextAction()
   return <div className={styles.hubShell}>
     <a className={styles.skipLink} href="#hub-main">Lewati ke konten utama</a>
-    <HubNavigation label="Customer Hub" home="/hub/account" items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />
+    <HubNavigation workspaceName={multiple ? 'Semua usaha' : ready ? title : hasOperatorWorkspaces ? 'Undangan tim' : 'Usaha saya'} label="Customer Hub" home="/hub/account" items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />
     <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === view)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>
     <main className={styles.hubMain} id="hub-main" tabIndex={-1}><div className={styles.contentWrap}>
-      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola aplikasi, tim, dan langganan Anda.' : view === 'systems' ? 'Pilih usaha untuk membuka aplikasi atau memeriksa aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden="true" />Email terverifikasi</p>}</header>
+      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Bantuan'}</h1><p>{view === 'home' ? 'Kelola aplikasi, tim, dan langganan Anda.' : view === 'systems' ? 'Pilih usaha untuk membuka aplikasi atau memeriksa aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden="true" />Email terverifikasi</p>}</header>
       {view === 'home' && canLinkGoogle(account.email) && (
         <section className={styles.workspaceCard} aria-labelledby="google-link-title">
           <h2 id="google-link-title">Masuk dengan Google</h2>

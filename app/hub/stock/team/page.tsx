@@ -46,7 +46,7 @@ export default async function StockOperatorTeamPage({ searchParams }: {
   const notice = typeof query.result === 'string' ? results[query.result] : null
   return <main className={styles.page} lang="id"><div className={styles.container}>
     <nav className={styles.nav} aria-label="Customer Hub"><Link href="/hub/account?view=systems">Aplikasi Saya</Link><span>Webzoka Stock</span></nav>
-    <h1>Tim Stock</h1>
+    <h1>Anggota Tim Stock</h1>
     {members && <section className={styles.panel}><h2>Anggota {members.companyName}</h2>
       <p>Pemilik usaha tetap mengelola langganan dan tagihan. Peran admin operasional tidak memberikan akses tagihan.</p>
       <p><a href={stockOperatorPath(company,command)}>Muat ulang status anggota</a></p>

@@ -9,8 +9,8 @@ import styles from './hub-navigation.module.css'
 export type HubNavigationItem = { id: string; label: string; href: string; icon: 'home' | 'systems' | 'store' | 'billing' | 'support' }
 const icons = { home: Home, systems: LayoutGrid, store: Box, billing: ReceiptText, support: CircleHelp }
 
-export function HubNavigation({ label, home, items, current, footer }: {
-  label: string; home: string; items: HubNavigationItem[]; current: string; footer: ReactNode
+export function HubNavigation({ label, home, items, current, footer, workspaceName }: {
+  label: string; home: string; items: HubNavigationItem[]; current: string; footer: ReactNode; workspaceName?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -41,13 +41,20 @@ export function HubNavigation({ label, home, items, current, footer }: {
   function close() { dialog.current?.close() }
   function brand() {
     return <Link href={home} className={styles.brand} aria-label={`Beranda ${label}`} onClick={close}>
-      <Image src="/logo-rocket.png" alt="" width={44} height={44} priority unoptimized />
-      <span translate="no">webzoka</span>
+      <Image src="/webzoka-v2.png" alt="Webzoka" width={111} height={24} priority unoptimized />
+      <span translate="no">Hub</span>
     </Link>
   }
   function content() {
     return <div className={styles.content}>
-      {brand()}<p className={styles.label}>{label}</p>
+      {brand()}
+      {workspaceName && (
+        <a href="/hub/account?view=systems" className={styles.workspace} onClick={close}>
+          <span aria-hidden="true">{workspaceName.slice(0, 2).toUpperCase()}</span>
+          <strong>{workspaceName}<small>Pilih usaha atau lihat akses</small></strong>
+        </a>
+      )}
+      <p className={styles.label}>Menu utama</p>
       <nav className={styles.nav} aria-label={`Navigasi ${label}`}>
         {items.map(item => {
           const Icon = icons[item.icon]

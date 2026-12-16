@@ -1,4 +1,7 @@
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--hub-font' })
 
 export const metadata: Metadata = {
   title: 'Customer Hub | Webzoka',
@@ -8,9 +11,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f5f7fb',
+  themeColor: '#F4F7FB',
 }
 
 export default function HubLayout({ children }: { children: React.ReactNode }) {
-  return children
+  return <div lang="id" className={jakarta.variable}>{children}</div>
 }
