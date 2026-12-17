@@ -26,7 +26,7 @@ export const getHubAccount = cache(async (): Promise<HubAccount> => {
   let legacyReadDenied = false
   try {
     const membership = await db.from('tenant_members').select('tenant_id')
-      .eq('user_id', user.id).eq('is_active', true).in('role', ['owner', 'admin', 'member'])
+      .eq('user_id', user.id).eq('is_active', true).eq('role', 'owner')
       .limit(1).maybeSingle()
     accessReady = !membership.error
     legacyReadDenied = membership.error?.code === '42501' && membership.data === null

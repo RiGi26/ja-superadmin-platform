@@ -20,7 +20,7 @@ export async function readOwnedHubWorkspace(db: Awaited<ReturnType<typeof create
   if (!E1_QUARANTINE_RUNTIME_ENABLED || process.env.NEXT_PUBLIC_SUPABASE_URL !== CORE_E1_ORIGIN || !uuid.safeParse(subject).success) return unavailable
   try {
     const membership = await db.from('company_memberships').select('company_id')
-      .eq('core_auth_user_id', subject).eq('status', 'active').limit(2)
+      .eq('core_auth_user_id', subject).eq('status', 'active').eq('role', 'owner').limit(2)
     const rows = membershipRows.safeParse(membership.data)
     if (membership.error || !rows.success) return unavailable
     if (rows.data.length === 0) return { status: 'empty' }

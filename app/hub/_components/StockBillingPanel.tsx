@@ -3,10 +3,8 @@ import Link from 'next/link'
 import type { StockBillingAccount } from '@/lib/stock-self-payment'
 import { STOCK_E1_APP_ORIGIN } from '@/lib/e1-realm'
 import { APPROVED_OFFERS } from '@/lib/plan-catalog'
-import { STOCK_OPERATOR_INVITATION_ENABLED } from '@/lib/stock-operator-protocol'
-import { STOCK_MEMBER_LIFECYCLE_ENABLED } from '@/lib/stock-member-protocol'
 import { STOCK_MEMBERSHIP_RUNTIME_ENABLED } from '@/lib/stock-membership-protocol'
-import { stockCheckoutPath, stockOperatorPath } from '@/lib/stock-purchase-policy'
+import { stockCheckoutPath } from '@/lib/stock-purchase-policy'
 import { formatStockBillingDate, stockInvoiceDetailRows, stockInvoiceDisplay } from '@/lib/stock-invoice-display'
 import styles from './stock-billing.module.css'
 import { refreshStockInvoiceAction } from '../checkout/stock/actions'
@@ -16,6 +14,7 @@ const states = { not_started: 'Belum berlangganan', pending: 'Menunggu aktivasi'
 
 export function StockBillingPanel({ billing, systemsOnly = false }: { billing: StockBillingAccount; systemsOnly?: boolean }) {
   if (billing.status !== 'ready') return null
+  if (billing.workspaces.length > 1) return <section className={styles.panel}><p>Hubungi bantuan untuk memeriksa kepemilikan usaha sebelum melanjutkan.</p><a className={styles.secondary} href="/hub/account?view=support">Hubungi bantuan</a></section>
   return <section className={styles.section} aria-label={systemsOnly ? 'Akses Stock' : 'Langganan Stock'}>
     {billing.workspaces.length === 0 ? <div className={styles.panel}><h2>Mulai langganan Stock</h2><p>Pilih paket dan tambahkan usaha sebelum membayar.</p><Link className={styles.primary} href="/hub/store#stock-packages">Pilih paket Stock</Link></div> : billing.workspaces.map(workspace => {
       const offer = APPROVED_OFFERS.find(item => item.id === workspace.subscription?.planId && item.platform === 'stock')
@@ -39,8 +38,6 @@ export function StockBillingPanel({ billing, systemsOnly = false }: { billing: S
             workspace.subscription?.expiresAt &&
             APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== offer.id).map(item =>
               <Link key={item.id} className={styles.secondary} href={stockCheckoutPath(item.id, workspace.companyId)}>Perpanjang dengan {item.name}</Link>)}
-          {workspace.activation !== 'pending' && membership && STOCK_MEMBERSHIP_RUNTIME_ENABLED && (STOCK_MEMBER_LIFECYCLE_ENABLED || (canEnter && STOCK_OPERATOR_INVITATION_ENABLED)) &&
-            <Link className={styles.secondary} href={stockOperatorPath(workspace.companyId)}>Kelola tim Stock</Link>}
           {systemsOnly && <a className={outstanding && !canEnter && workspace.activation !== 'pending' ? styles.primary : styles.invoiceAction}
             href="/hub/account?view=billing">Lihat tagihan</a>}
         </div>

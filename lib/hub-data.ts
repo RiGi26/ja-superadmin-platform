@@ -17,7 +17,7 @@ export type HubSystemsInventory = {
   accessReady: boolean
 }
 
-const CUSTOMER_ROLES = ['owner', 'admin', 'member'] as const
+const CUSTOMER_ROLES = ['owner'] as const
 const INVENTORY_PLATFORMS: PlatformType[] = ['stock', 'lms', 'clinic', 'pharmacy', 'rental', 'laundry', 'jastip']
 
 // Core membership authorizes inventory visibility only, not Company ownership,
@@ -54,7 +54,7 @@ export const getHubSystemsInventory = cache(async (): Promise<HubSystemsInventor
       const tenant = row?.tenant
       if (
         row?.user_id !== userId || row.is_active !== true ||
-        !CUSTOMER_ROLES.includes(row.role as HubSystem['role']) ||
+        row.role !== 'owner' ||
         !tenant || Array.isArray(tenant) || typeof tenant.id !== 'string' || !tenant.id ||
         tenant.id !== row.tenant_id || !INVENTORY_PLATFORMS.includes(tenant.platform) ||
         typeof tenant.name !== 'string' || !tenant.name.trim() ||
@@ -225,11 +225,13 @@ export const getHubSnapshot = cache(async (): Promise<HubCustomerSnapshot> => {
     .select('tenant_id, role')
     .eq('user_id', userId)
     .eq('is_active', true)
+    .eq('role', 'owner')
     .limit(1)
     .maybeSingle()
 
   const isSuperadmin = claims.user_role === 'superadmin'
-  const tenantId = membershipResult?.data?.tenant_id ?? (isSuperadmin ? claimTenantId : null)
+  const tenantId = membershipResult.data?.role === 'owner' && !membershipResult.error
+    ? membershipResult.data.tenant_id : (isSuperadmin ? claimTenantId : null)
   if (!tenantId) redirect('/unauthorized')
 
   // The membership query above is performed with the user's session and RLS.

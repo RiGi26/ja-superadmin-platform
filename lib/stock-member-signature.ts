@@ -2,11 +2,11 @@ import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 // Separate both this protocol and its acknowledgment from existing billing APIs.
-export function signStockMember(secret: string, direction: 'request' | 'ack', timestamp: string, nonce: string, body: string) {
+export function signStockMember(secret: string, direction: 'request' | 'ack' | 'team', timestamp: string, nonce: string, body: string) {
   return createHmac('sha256',secret).update(`webzoka.stock.member.v2.${direction}\n${timestamp}\n${nonce}\n${body}`).digest('hex')
 }
 
-export function verifyStockMember(secret: string, direction: 'request' | 'ack', timestamp: string | null,
+export function verifyStockMember(secret: string, direction: 'request' | 'ack' | 'team', timestamp: string | null,
   nonce: string | null, signature: string | null, body: string) {
   if (secret.length < 32 || !/^\d{13}$/.test(timestamp ?? '') || !/^[a-f0-9]{32}$/.test(nonce ?? '') ||
       !/^[a-f0-9]{64}$/.test(signature ?? '') || Number(timestamp) < Date.now()-30_000 || Number(timestamp) > Date.now()+5000) return false

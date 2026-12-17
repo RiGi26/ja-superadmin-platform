@@ -15,7 +15,7 @@ const errors: Record<string, string> = {
   preparation_required: 'Hubungkan Stock dengan usaha Anda sebelum membayar.',
   pending: 'Tagihan mungkin sudah dibuat. Periksa Tagihan sebelum memulai pembayaran lain.',
   renewal_not_due: 'Paket usaha ini dapat diubah setelah periode berbayar berakhir.',
-  renewal_seats: 'Selesaikan pengurangan akses anggota dan tutup undangan yang masih berlaku sebelum melanjutkan pembayaran paket ini.',
+  renewal_seats: 'Di Stock, buka Tim & Akses lalu sesuaikan jumlah karyawan dan undangan dengan batas paket.',
   unavailable: 'Pembayaran belum dapat dilanjutkan. Periksa status terbaru atau hubungi bantuan.',
   workspace_denied: 'Usaha belum dapat ditambahkan. Masuk dengan akun Webzoka yang sudah diverifikasi dan periksa nama usaha.',
   workspace_unconfirmed: 'Kami belum dapat memastikan usaha Anda sudah terdaftar. Kirim ulang nama usaha yang sama dari halaman ini untuk memeriksa hasilnya.',
@@ -43,6 +43,8 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
     {!plan ? <section className={styles.panel}><h2>Pilih paket Stock</h2><p>Pilih Basic atau Pro melalui Store untuk melanjutkan.</p><Link className={styles.primary} href="/hub/store#stock-packages">Lihat paket Stock</Link></section> : <div className={styles.grid}>
       <section className={styles.panel} aria-labelledby="business-title"><h2 id="business-title">Usaha Anda</h2>
         {result && errors[result] && <p className={styles.notice} role="alert">{errors[result]}</p>}
+        {result === 'renewal_seats' && selected?.activation === 'suspended' && workspaces.length === 1 &&
+          <a className={styles.secondary} referrerPolicy="no-referrer" href={ACTIVE_STOCK_ORIGIN + '/perpanjangan/tim?company=' + selected.companyId}>Sesuaikan akses di Stock</a>}
         {!salesEnabled && !renewing && <p className={styles.notice} role="status">Pembelian mandiri paket baru belum dibuka. Pilihan harga ini belum dapat dibayar.</p>}
         {!accessReady ? <p>Akses usaha belum dapat diperiksa. Muat ulang halaman atau hubungi bantuan.</p> : workspaceCreation?.commandId ? <>
           <p id="workspace-name-help">Masukkan nama usaha Anda. Langganan belum dimulai.</p>
@@ -53,17 +55,16 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
             <input id="workspace-name" name="companyName" autoComplete="organization" minLength={2} maxLength={100} required aria-describedby="workspace-name-help" />
             <button className={styles.primary}>Tambahkan usaha</button>
           </form>
-          <Link className={styles.secondary} href={stockCheckoutPath(plan.id)}>Kembali ke pilihan usaha</Link>
-        </> : workspaces.length === 0 ? <>
+          <Link className={styles.secondary} href={stockCheckoutPath(plan.id)}>Kembali ke paket</Link>
+        </> : workspaces.length > 1 ? <p role="status">Hubungi bantuan untuk memeriksa kepemilikan usaha.</p> : workspaces.length === 0 ? <>
           <p>Tambahkan usaha untuk menghubungkan Stock. Langkah ini tidak menimbulkan tagihan.</p>
           {workspaceCreation ? <Link className={styles.primary} href={workspaceCreation.href}>Tambahkan usaha</Link>
             : <form action={prepareStockWorkspace}><input type="hidden" name="plan" value={plan.id} /><button className={styles.primary}>Tambahkan usaha</button></form>}
           <p className={styles.muted}>Kepemilikan usaha yang sudah ada memerlukan pemeriksaan terpisah.</p>
         </> : <>
-          {workspaces.length > 1 && <form method="get" action="/hub/checkout/stock" className={styles.selector}><input type="hidden" name="plan" value={plan.id} /><label htmlFor="stock-company">Pilih usaha</label><select id="stock-company" name="company" required defaultValue={selected?.companyId ?? ''}><option value="" disabled>Pilih usaha milik Anda</option>{workspaces.map(item => <option key={item.companyId} value={item.companyId}>{item.companyName}</option>)}</select><button className={styles.secondary}>Gunakan usaha ini</button></form>}
           {selected && <><p className={styles.business}>{selected.companyName}</p>
             {selected.activation === 'pending' && paidInvoice && <StockActivationStatus invoiceId={paidInvoice.id} className={styles.secondary} />}
-            {paid ? <div className={styles.notice} role="status"><h3>{selected.activation === 'active' ? 'Stock sudah aktif' : 'Pembayaran berhasil'}</h3><p>{selected.activation === 'active' ? 'Kelola akses dan tagihan melalui Customer Hub.' : 'Kami sedang mengaktifkan Stock. Anda tidak perlu membayar lagi.'}</p><a className={styles.secondary} href="/hub/account?view=billing">Lihat tagihan</a></div>
+            {paid ? <div className={styles.notice} role="status"><h3>{selected.activation === 'active' ? 'Stock sudah aktif' : 'Pembayaran berhasil'}</h3><p>{selected.activation === 'active' ? 'Buka Stock dari Aplikasi Saya. Anda dapat melihat tagihan di Customer Hub.' : 'Kami sedang mengaktifkan Stock. Anda tidak perlu membayar lagi.'}</p><a className={styles.secondary} href="/hub/account?view=billing">Lihat tagihan</a></div>
             : preparationRequired ? <><p>Hubungkan usaha Anda ke Stock sebelum membuat tagihan.</p>
               {!membershipPreparationEnabled ? <p role="status">Stock belum dapat dihubungkan ke usaha ini.</p>
                 : membershipPreparation ? <form method="post" action={ACTIVE_STOCK_ORIGIN + '/api/auth/stock-membership/start'}>
@@ -79,8 +80,6 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
             : <><p>{tierRenewal ? 'Paket baru berlaku setelah pembayaran perpanjangan terverifikasi.' : 'Stock akan diaktifkan setelah pembayaran terverifikasi.'}</p><form action={submitStockPayment}><input type="hidden" name="plan" value={plan.id} /><input type="hidden" name="company" value={selected.companyId} /><button className={styles.primary} disabled={!canPay}>Lanjutkan ke pembayaran</button></form></>}
           </>}
         </>}
-        {accessReady && workspaceCreation && !workspaceCreation.commandId && workspaces.length > 0 &&
-          <Link className={styles.creationLink} href={workspaceCreation.href}>Tambahkan usaha</Link>}
         <a className={styles.help} href="https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20membutuhkan%20bantuan%20pembayaran%20Stock." target="_blank" rel="noopener noreferrer">Hubungi bantuan Webzoka</a>
       </section>
       <aside className={styles.summary} aria-labelledby="order-title"><h2 id="order-title">Ringkasan paket</h2><p className={styles.package}>Stock {plan.tierDisplayName}</p><p className={styles.price}>{money(plan.priceMonthly)}<span>per bulan</span></p><ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul><dl className={styles.total}><dt>Total pembayaran bulanan</dt><dd>{money(plan.priceMonthly)}</dd></dl><p className={styles.muted}>Pembayaran dilakukan setiap bulan tanpa debit otomatis. Langganan dimulai setelah pembayaran terverifikasi.</p></aside>

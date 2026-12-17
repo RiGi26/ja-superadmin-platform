@@ -109,6 +109,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/api/public') || // read-only public data (e.g. plan prices)
     pathname === '/api/stock/active/authorize' || // exact bearer-only Stock bridge; handler verifies native identity
     pathname === '/api/stock/active/enroll' || // exact reciprocal enrollment; handler verifies both native identities
+    (hostname === 'hub.webzoka.com' && pathname === '/api/stock/employee' && request.method === 'GET') ||
+    (hostname === 'hub.webzoka.com' && pathname === '/api/stock/team' && ['POST', 'OPTIONS'].includes(request.method)) ||
     pathname === '/api/stock/checkout-v2' || // cookie session verified by the route
     (isNativeMembershipHost(hostname) && [
       '/api/stock/membership/authorize',
@@ -177,7 +179,7 @@ export async function proxy(request: NextRequest) {
       const loginUrl = new URL(publicHubPath('/hub/login', hostname), routingUrl)
       const accountSection = pathname === '/hub/account' &&
         ['?view=systems', '?view=billing', '?view=support'].includes(request.nextUrl.search)
-      if (accountSection || isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || pathname === '/hub/stock/team' || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {
+      if (accountSection || isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || (pathname === '/hub/stock/entry' && !request.nextUrl.search) || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {
         loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
       }
       return NextResponse.redirect(loginUrl)

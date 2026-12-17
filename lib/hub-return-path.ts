@@ -1,4 +1,4 @@
-import { safeRegistrationReturn, safeStockOperatorReturnPath } from '@/lib/stock-purchase-policy'
+import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'
 
 export function normalizeAuthorizationId(value: string | null | undefined) {
   if (!value) return null
@@ -12,8 +12,6 @@ export function safeHubReturnPath(value: string | null | undefined) {
     return null
   }
 
-  const operator = safeStockOperatorReturnPath(value)
-  if (operator) return operator
   const destination = safeRegistrationReturn(value)
   if (destination) return destination
 

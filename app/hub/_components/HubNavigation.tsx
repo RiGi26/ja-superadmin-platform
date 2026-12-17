@@ -51,7 +51,7 @@ export function HubNavigation({ label, home, items, current, footer, workspaceNa
       {workspaceName && (
         <a href="/hub/account?view=systems" className={styles.workspace} onClick={close}>
           <span aria-hidden="true">{workspaceName.slice(0, 2).toUpperCase()}</span>
-          <strong>{workspaceName}<small>Pilih usaha atau lihat akses</small></strong>
+          <strong>{workspaceName}<small>Aplikasi Saya</small></strong>
         </a>
       )}
       <p className={styles.label}>Menu utama</p>

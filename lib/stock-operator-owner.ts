@@ -127,12 +127,12 @@ export async function inviteStockOperator(input: unknown): Promise<StockOperator
       to: message.recipient,
       subject: `Undangan Stock untuk ${message.companyName}`,
       html: `<div style="font:16px/1.6 Arial,sans-serif;color:#10213f;max-width:560px;margin:auto;padding:24px">
-<h1 style="font-size:24px">Undangan workspace Stock</h1>
-<p>Pemilik workspace <strong>${escape(message.companyName)}</strong> mengundang Anda sebagai <strong>${roles[message.role]}</strong>.</p>
+<h1 style="font-size:24px">Undangan tim Stock</h1>
+<p>Pemilik usaha <strong>${escape(message.companyName)}</strong> mengundang Anda sebagai <strong>${roles[message.role]}</strong>.</p>
 <p>Masuk atau daftar dengan alamat email yang menerima undangan ini. Verifikasi email sebelum melanjutkan.</p>
 <p><a href="${escape(link.href)}" style="display:inline-block;background:#175dcc;color:white;padding:12px 18px;border-radius:8px;text-decoration:none">Terima undangan Stock</a></p>
-<p>Undangan berlaku sampai ${escape(expires)} WIB. Pemilik workspace mengelola langganan dan tagihan.</p>
-<p>Jika Anda tidak mengenal workspace ini, abaikan email ini.</p></div>`,
+<p>Undangan berlaku sampai ${escape(expires)} WIB. Pemilik usaha mengelola langganan dan tagihan.</p>
+<p>Jika Anda tidak mengenal usaha ini, abaikan email ini.</p></div>`,
     }
     const options = { idempotencyKey: 'stock-operator-invite/' + message.inviteId, signal: AbortSignal.timeout(5000) }
     const delivery = await new Resend(apiKey).emails.send(body, options)
