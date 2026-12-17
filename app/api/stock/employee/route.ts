@@ -1,6 +1,5 @@
 import { ACTIVE_STOCK_ORIGIN, ACTIVE_CORE_ORIGIN } from '@/lib/stock-active-protocol'
 import { readStockOperatorWorkspaces } from '@/lib/stock-operator-workspaces'
-import { readStockBillingAccount } from '@/lib/stock-self-payment'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,9 +13,9 @@ export async function GET(request: Request) {
     'Cache-Control': 'private, no-store',
     Vary: 'Origin',
   }
-  const [list, owned] = await Promise.all([readStockOperatorWorkspaces(), readStockBillingAccount()])
-  if (list.status !== 'ready' || owned.status !== 'ready') return new Response(null, { status: 401, headers })
-  const teams = list.workspaces.filter(row => !owned.workspaces.some(owner => owner.companyId === row.companyId))
+  const list = await readStockOperatorWorkspaces()
+  if (list.status !== 'ready') return new Response(null, { status: 401, headers })
+  const teams = list.workspaces
   if (teams.length !== 1) return new Response(null, { status: teams.length ? 409 : 403, headers })
   const { companyId, instanceId, companyName } = teams[0]
   return Response.json({ companyId, instanceId, companyName }, { headers })
