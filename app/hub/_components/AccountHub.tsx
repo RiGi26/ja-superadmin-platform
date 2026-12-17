@@ -110,7 +110,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
         <section className={styles.workspaceCard} aria-label="Akses LMS">
           <h2>Webzoka LMS</h2>
           {lms === 'unavailable' ? <p role="status">Akses LMS belum dapat diperiksa. Muat ulang halaman ini.</p> :
-            <form method="post" action="https://lms.webzoka.com/api/auth/owner/start">
+            <form method="post" action={lms === 'pilot' ? '/api/lms/pilot' : 'https://lms.webzoka.com/api/auth/owner/start'}>
               <input type="hidden" name="binding" value={lms} />
               <button className={styles.primaryButton} type="submit">Buka LMS</button>
             </form>}
@@ -119,7 +119,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
       {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
       {view === 'billing' && pilot && <section className={styles.workspaceCard}>
         <h2>LMS {pilot.plan.name} · Rp{pilot.plan.price.toLocaleString('id-ID')}</h2>
-        <p className={styles.muted}>Simulasi Duitku Sandbox. Pembayaran ini tidak mengaktifkan langganan LMS.</p>
+        <p className={styles.muted}>Simulasi Duitku Sandbox. Setelah pembayaran berhasil, buka LMS dari Aplikasi Saya selama masa uji.</p>
         {pilot.paid ? <strong>Pembayaran simulasi berhasil.</strong> :
           <form method="post" action="/api/lms/checkout" className={styles.buttonRow}>
             <input type="hidden" name="plan" value={pilot.plan.id} />

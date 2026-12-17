@@ -14,8 +14,8 @@ export default async function HubAccountPage({ searchParams }: {
   const view: AccountHubView = ['systems', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'
   const [account, billing, lms] = await Promise.all([
     getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),
-    view === 'systems' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
-      ? import('@/lib/lms-owner').then(module => module.lmsCard()) : null,
+    view === 'systems' ? import('@/lib/lms-pilot-owner').then(async module =>
+      await module.pilotOwner() ? 'pilot' : null) : null,
   ])
   const showPilot = view === 'billing' && BASIC_PRO_RELEASE_AUTHORIZED &&
     process.env.LMS_DUITKU_SANDBOX === 'true' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
