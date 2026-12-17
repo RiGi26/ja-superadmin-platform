@@ -3578,5 +3578,31 @@
         "after": "for (const environment of [ { NEXT_PUBLIC_SUPABASE_URL: 'https://other-project.supabase.co' },\n"
       }
     ]
+  },
+  {
+    "file": "app/hub/login/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "da6e7055fe9553f488a0c70ec6486c416fea754d39ffab07fbbd622eee3ebab0",
+    "afterHash": "ddbc06b7d011de73082d7feca1c22eb2664745dd74908a440f87d44c155fac91",
+    "edits": [
+      {
+        "beforeOffset": 2270,
+        "afterOffset": 2270,
+        "before": "            <p className={styles.context}><UserRound aria-hidden=\"true\" /> Akun Webzoka</p>\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 2424,
+        "afterOffset": 2332,
+        "before": "Masuk ke<br />Customer Hub",
+        "after": "Masuk ke Customer Hub"
+      },
+      {
+        "beforeOffset": 4729,
+        "afterOffset": 4632,
+        "before": "Gunakan satu akun untuk mengakses aplikasi dan bantuan Webzoka.",
+        "after": "Satu akun untuk semua akses"
+      }
+    ]
   }
 ]

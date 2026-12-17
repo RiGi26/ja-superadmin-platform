@@ -197,30 +197,30 @@
   .page *, .page *::before, .page *::after { transition: none !important; animation: none !important; }
 }
 
-.page:has(.formPanel .context) {
+.page:has(.formPanel :is(.context, .forgotRow)) {
   --light-blue: #57ceff;
   --light-ink: #cbd5e1;
   --navy-panel: #ffffff0f;
   background: white;
   position: relative;
 }
-.page:has(.formPanel .context) .header {
+.page:has(.formPanel :is(.context, .forgotRow)) .header {
   position: absolute;
   inset: 0 auto auto 0;
   width: 100%;
   padding: 20px 24px;
   z-index: 2;
 }
-.page:has(.formPanel .context) .brand {
+.page:has(.formPanel :is(.context, .forgotRow)) .brand {
   background: white url('/webzoka-v2.png') center / 96px auto no-repeat;
   width: 120px;
   min-height: 36px;
   border-radius: 10px;
 }
-.page:has(.formPanel .context) .brand > * { display: none; }
-.page:has(.formPanel .context) .storeLink { color: white; font-size: 13px; }
-.page:has(.formPanel .context) .main { padding: 0; }
-.layout:has(.context) {
+.page:has(.formPanel :is(.context, .forgotRow)) .brand > * { display: none; }
+.page:has(.formPanel :is(.context, .forgotRow)) .storeLink { color: white; font-size: 13px; }
+.page:has(.formPanel :is(.context, .forgotRow)) .main { padding: 0; }
+.layout:has(.context, .forgotRow) {
   max-width: none;
   border-radius: 0;
   border: 0;
@@ -228,43 +228,150 @@
   align-items: center;
   grid-template-columns: minmax(0, 1fr);
 }
-.layout:has(.context) .storyPanel {
+.layout:has(.context, .forgotRow) .storyPanel {
   grid-row: 1;
   align-self: stretch;
   padding: 90px 24px 28px;
   background: radial-gradient(ellipse at top right, #0052cc66, transparent 65%),
     linear-gradient(165deg, #06132e, #002161 58%, #040d21);
 }
-.layout:has(.context) .storyTitle {
+.layout:has(.context, .forgotRow) .storyTitle {
   max-width: 440px;
   font-size: clamp(28px, 3vw, 38px);
   line-height: 1.12;
   letter-spacing: -.03em;
   font-weight: 700;
 }
-.layout:has(.context) .storyIntro { max-width: 420px; font-size: 15px; }
-.layout:has(.context) .formPanel {
+.layout:has(.context, .forgotRow) .storyIntro { max-width: 420px; font-size: 15px; }
+.layout:has(.context, .forgotRow) .formPanel {
   width: min(100%, 532px);
   margin: auto;
   padding: 32px 24px;
 }
-.formPanel:has(.context) .title { font-size: 26px; letter-spacing: -.025em; }
+.formPanel:has(.context, .forgotRow) .title { font-size: 26px; letter-spacing: -.025em; }
 
-.formPanel:has(.context) .intro { margin: 8px 0 22px; max-width: none; font-size: 14px; }
-.formPanel:has(.context) .context { color: #002161; font-size: 13px; }
-.formPanel:has(.context) .signup { border: 0; background: #f4f7fb; padding: 8px; border-radius: 10px; }
-.formPanel:has(.context) .signup a { color: #0052cc; font-weight: 700; padding: 10px; display: inline-block; }
-.formPanel:has(.context) input:not([type=checkbox]), .formPanel:has(.context) button { border-radius: 10px; }
-.formPanel:has(.context) .secondaryButton { border-color: #dce4f0; }
-.page:has(.formPanel .context) .footer { padding: 0 24px; margin: 0 auto; }
+.formPanel:has(.context, .forgotRow) .intro { margin: 8px 0 22px; max-width: none; font-size: 14px; }
+.formPanel:has(.context, .forgotRow) .context { color: #002161; font-size: 13px; }
+.formPanel:has(.context, .forgotRow) .signup { border: 0; background: #f4f7fb; padding: 8px; border-radius: 10px; }
+.formPanel:has(.context, .forgotRow) .signup a { color: #0052cc; font-weight: 700; padding: 10px; display: inline-block; }
+.formPanel:has(.context, .forgotRow) input:not([type=checkbox]), .formPanel:has(.context, .forgotRow) button { border-radius: 10px; }
+.formPanel:has(.context, .forgotRow) .secondaryButton { border-color: #dce4f0; }
+.page:has(.formPanel :is(.context, .forgotRow)) .footer { padding: 0 24px; margin: 0 auto; }
 @media (min-width: 1024px) {
-  .page:has(.formPanel .context) .header { width: 41.6667%; padding: 34px 44px; }
-  .layout:has(.context) { grid-template-columns: 5fr 7fr; min-height: 100dvh; }
-  .layout:has(.context) .storyPanel { grid-column: 1; padding: 128px 44px 56px; }
-  .layout:has(.context) .formPanel { grid-column: 2; grid-row: 1; padding-block: 60px; }
-  .layout:has(.context) .benefits { margin-top: auto; }
-  .page:has(.formPanel .context) .footer { margin: -48px 0 0 41.6667%; justify-content: center; }
+  .page:has(.formPanel :is(.context, .forgotRow)) .header { width: 41.6667%; padding: 34px 44px; }
+  .layout:has(.context, .forgotRow) { grid-template-columns: 5fr 7fr; min-height: 100dvh; }
+  .layout:has(.context, .forgotRow) .storyPanel { grid-column: 1; padding: 128px 44px 56px; }
+  .layout:has(.context, .forgotRow) .formPanel { grid-column: 2; grid-row: 1; padding-block: 60px; }
+  .layout:has(.context, .forgotRow) .benefits { margin-top: auto; }
+  .page:has(.formPanel :is(.context, .forgotRow)) .footer { margin: -48px 0 0 41.6667%; justify-content: center; }
 }
 @media (max-width: 1023px) {
-  .layout:has(.context) .hubMap, .layout:has(.context) .benefits { display: none; }
+  .layout:has(.context, .forgotRow) .hubMap, .layout:has(.context, .forgotRow) .benefits { display: none; }
+}
+
+.page:has(.forgotRow) .devForm { margin-bottom: 12px; }
+.page:has(.forgotRow) .layout .formPanel { padding-block: clamp(16px, 5dvh - 20px, 48px) 52px; }
+.page:has(.forgotRow) .formPanel .signup { padding-block: 0; }
+.page:has(.forgotRow) .formPanel .signup a { display: inline-flex; }
+.page:has(.forgotRow) .returnHint { margin-bottom: 14px; }
+.page:has(.forgotRow) .accountNote { margin: 12px 0 16px; }
+.page:has(.forgotRow) .formPanel .intro { margin: 6px 0 16px; }
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .page:has(.formPanel .forgotRow) .header { padding-block: 18px; }
+  .page:has(.forgotRow) .layout .storyPanel { padding-block: 92px 28px; }
+  .page:has(.forgotRow) .storyContext { margin-bottom: 14px; }
+  .page:has(.forgotRow) .hubMap { margin-block: 20px; padding-block: 16px; }
+  .page:has(.forgotRow) .benefits { gap: 14px; }
+}
+
+@media (max-width: 1023px) {
+  .page:has(.forgotRow) .layout { min-height: calc(100dvh - 44px); grid-template-rows: auto 1fr; }
+  .page:has(.forgotRow) .layout .formPanel { padding-block: 18px; }
+  .page:has(.forgotRow) .layout .storyPanel { padding-block: 80px 20px; }
+  .page:has(.forgotRow) .storyPanel .storyTitle { font-size: 24px; margin-bottom: 6px; }
+  .page:has(.forgotRow) .storyPanel .storyIntro { font-size: 14px; }
+  .page:has(.formPanel .forgotRow) .footer { justify-content: center; }
+}
+
+@media (max-width: 1023px) and (max-height: 980px) {
+  .page:has(.formPanel .forgotRow) .header { position: static; padding-block: 8px; background: var(--navy); }
+  .page:has(.forgotRow) .layout { min-height: calc(100dvh - 104px); grid-template-rows: auto 1fr; }
+  .page:has(.forgotRow) .layout .storyPanel {
+    padding: 0 24px 12px;
+    background: var(--navy);
+  }
+  .page:has(.forgotRow) .storyTitle, .page:has(.forgotRow) .storyContext { display: none; }
+  .page:has(.forgotRow) .storyPanel .storyIntro { font-size: 13px; line-height: 1.4; }
+}
+
+@media (max-height: 780px), (max-width: 1023px) and (max-height: 820px), (max-width: 600px) {
+  .page:has(.forgotRow) .formPanel .intro { margin-block: 4px 12px; line-height: 1.45; }
+  .page:has(.forgotRow) .devForm { margin-top: 12px; }
+  .page:has(.forgotRow) .returnHint, .page:has(.forgotRow) .accountNote { font-size: 13px; line-height: 1.45; margin-bottom: 10px; }
+  .page:has(.forgotRow) .field + .field { margin-top: 12px; }
+  .page:has(.forgotRow) .fieldLabel { margin-bottom: 5px; }
+  .page:has(.forgotRow) .forgotRow { margin: 0 0 4px; }
+  .page:has(.forgotRow) .inputWrap input { height: 46px; }
+  .page:has(.forgotRow) .primaryButton, .page:has(.forgotRow) .secondaryButton { min-height: 46px; padding-block: 9px; }
+}
+
+@media (max-width: 600px) {
+  .page:has(.forgotRow) .formPanel .title { font-size: clamp(20px, 5.7vw, 26px); }
+  .page:has(.forgotRow) .layout .formPanel { padding-inline: 20px; }
+}
+
+@media (max-width: 1023px) and (max-height: 750px) {
+  .page:has(.forgotRow) .layout .formPanel { padding-block: 12px; }
+  .page:has(.forgotRow) .accountNote { display: none; }
+  .page:has(.forgotRow) .formPanel .signup { margin-top: 10px; }
+}
+
+@media (max-height: 665px) {
+  .page:has(.forgotRow) .formPanel .intro { display: none; }
+  .page:has(.forgotRow) .layout .benefits { gap: 10px; }
+  .page:has(.forgotRow) .layout .hubMap { margin-block: 12px; }
+}
+@media (min-width: 1024px) and (max-height: 665px) {
+  .page:has(.forgotRow) .layout .storyPanel { padding-block: 76px 16px; }
+}
+
+@media (max-width: 1023px) and (max-height: 665px) {
+  .page:has(.formPanel .forgotRow) .header { padding: 2px 16px; }
+  .page:has(.forgotRow) .layout { min-height: calc(100dvh - 92px); }
+  .page:has(.forgotRow) .layout .formPanel { padding: 8px 16px; }
+  .page:has(.forgotRow) .layout .storyPanel { padding: 0 16px 8px; }
+  .page:has(.forgotRow) .formPanel > .returnHint { display: none; }
+  .page:has(.forgotRow) .formPanel .signup { margin-top: 6px; }
+  .page:has(.forgotRow) .returnHint { margin-bottom: 6px; }
+  .page:has(.forgotRow) .field + .field { margin-top: 6px; }
+  .page:has(.forgotRow) .devForm { margin-block: 8px 10px; }
+}
+
+@media (min-width: 550px) and (max-width: 1023px) and (max-height: 560px) {
+  .page:has(.forgotRow) .layout .storyPanel {
+    position: absolute;
+    inset: 14px 148px auto;
+    padding: 0;
+    text-align: center;
+    z-index: 3;
+  }
+  .page:has(.forgotRow) .storyPanel .storyIntro { max-width: none; }
+  .page:has(.forgotRow) .layout .formPanel:has(.devForm) {
+    width: min(100%, 840px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(16px, 4vw, 32px);
+    align-items: center;
+    padding-block: 4px;
+  }
+  .page:has(.forgotRow) .formPanel .title { font-size: 21px; }
+  .page:has(.forgotRow) .formPanel:has(.devForm) .form { grid-area: 1 / 2 / span 4; }
+  .page:has(.forgotRow) .formPanel .signup { margin-top: 0; }
+}
+@media (min-width: 550px) and (max-height: 365px) {
+  .page:has(.forgotRow) .forgotRow { margin: 0; }
+  .page:has(.forgotRow) .fieldLabel { margin-bottom: 1px; line-height: 1.2; }
+  .page:has(.forgotRow) .formPanel .title { font-size: 19px; }
+  .page:has(.forgotRow) .inputWrap input, .page:has(.forgotRow) .primaryButton { min-height: 44px; height: 44px; }
 }

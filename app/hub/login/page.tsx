@@ -53,8 +53,7 @@ export default async function HubLoginPage({
       <main className={styles.main}>
         <div className={styles.layout}>
           <section className={styles.formPanel} aria-labelledby="hub-login-title">
-            <p className={styles.context}><UserRound aria-hidden="true" /> Akun Webzoka</p>
-            <h1 id="hub-login-title" className={styles.title}>Masuk ke<br />Customer Hub</h1>
+            <h1 id="hub-login-title" className={styles.title}>Masuk ke Customer Hub</h1>
             <p className={styles.intro}>
               Buka aplikasi, kelola langganan, dan lihat tagihan Anda.
             </p>
@@ -97,7 +96,7 @@ export default async function HubLoginPage({
             <p className={styles.storyContext}><span aria-hidden="true" />Ruang pelanggan Webzoka</p>
             <h2 id="hub-story-title" className={styles.storyTitle}>Urus layanan bisnis,<br />dari satu tempat.</h2>
             <p className={styles.storyIntro}>
-              Gunakan satu akun untuk mengakses aplikasi dan bantuan Webzoka.
+              Satu akun untuk semua akses
             </p>
             <div className={styles.hubMap} role="img" aria-label="Satu akun Webzoka menghubungkan sistem bisnis, tagihan, dan bantuan.">
               <div className={styles.mapAccount}><UserRound aria-hidden="true" />Akun Webzoka Anda</div>
