@@ -109,6 +109,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/api/public') || // read-only public data (e.g. plan prices)
     pathname === '/api/stock/active/authorize' || // exact bearer-only Stock bridge; handler verifies native identity
     pathname === '/api/stock/active/enroll' || // exact reciprocal enrollment; handler verifies both native identities
+    (hostname === 'hub.webzoka.com' && pathname === '/api/lms/owner' && request.method === 'POST') ||
     (hostname === 'hub.webzoka.com' && pathname === '/api/stock/employee' && request.method === 'GET') ||
     (hostname === 'hub.webzoka.com' && pathname === '/api/stock/team' && ['POST', 'OPTIONS'].includes(request.method)) ||
     pathname === '/api/stock/checkout-v2' || // cookie session verified by the route

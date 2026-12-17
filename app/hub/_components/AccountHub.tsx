@@ -17,7 +17,7 @@ const items: HubNavigationItem[] = [
   { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },
 ]
 
-export function AccountHub({ account, view, billing = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; googleLinkFailed?: boolean }) {
+export function AccountHub({ account, view, billing = null, lms = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean }) {
   const systemsAccessReady = account.accessReady && billing?.status === 'ready'
   // The canonical billing reader independently verifies the current Owner and
   // every Company. The legacy E1 summary intentionally accepts only one v1
@@ -106,7 +106,17 @@ export function AccountHub({ account, view, billing = null, googleLinkFailed = f
         </div>
         <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href="/hub/account?view=systems"><LayoutGrid aria-hidden="true" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></a><a className={styles.actionRow} href="/hub/account?view=billing"><ReceiptText aria-hidden="true" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>
       </>}
-      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
+      {view === 'systems' && lms && (
+        <section className={styles.workspaceCard} aria-label="Akses LMS">
+          <h2>Webzoka LMS</h2>
+          {lms === 'unavailable' ? <p role="status">Akses LMS belum dapat diperiksa. Muat ulang halaman ini.</p> :
+            <form method="post" action="https://lms.webzoka.com/api/auth/owner/start">
+              <input type="hidden" name="binding" value={lms} />
+              <button className={styles.primaryButton} type="submit">Buka LMS</button>
+            </form>}
+        </section>
+      )}
+      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
       {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href="/hub/store#stock-packages">Lihat paket Stock</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
       {view === 'support' && <>
         <section className={styles.supportGrid}>

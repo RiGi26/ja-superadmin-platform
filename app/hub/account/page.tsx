@@ -11,8 +11,10 @@ export default async function HubAccountPage({ searchParams }: {
   const query = await searchParams
   const requested = typeof query.view === 'string' ? query.view : ''
   const view: AccountHubView = ['systems', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'
-  const [account, billing] = await Promise.all([
+  const [account, billing, lms] = await Promise.all([
     getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),
+    view === 'systems' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
+      ? import('@/lib/lms-owner').then(module => module.lmsCard()) : null,
   ])
-  return <AccountHub account={account} view={view} billing={billing} googleLinkFailed={query.googleLink === 'failed'} />
+  return <AccountHub account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} />
 }
