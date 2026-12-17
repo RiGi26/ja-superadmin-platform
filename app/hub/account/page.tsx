@@ -19,8 +19,11 @@ export default async function HubAccountPage({ searchParams }: {
   ])
   const showPilot = view === 'billing' && BASIC_PRO_RELEASE_AUTHORIZED &&
     process.env.LMS_DUITKU_SANDBOX === 'true' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
+  const pilot = view === 'billing' && process.env.BILLING_SANDBOX_UAT_ENABLED === 'true' &&
+    process.env.LMS_DUITKU_SANDBOX !== 'true'
+    ? await import('@/lib/lms-payment-pilot').then(module => module.paymentOffer()) : null
   return <>
-    <AccountHub account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} />
+    <AccountHub pilot={pilot} account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} />
     {showPilot && <section aria-label="Paket LMS Sandbox">
       <h2>Webzoka LMS · Sandbox</h2>
       <p>Khusus akun uji terdaftar. Pembayaran simulasi berlaku untuk satu bulan.</p>

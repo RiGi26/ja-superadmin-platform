@@ -17,7 +17,7 @@ const items: HubNavigationItem[] = [
   { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },
 ]
 
-export function AccountHub({ account, view, billing = null, lms = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean }) {
+export function AccountHub({ pilot, account, view, billing = null, lms = null, googleLinkFailed = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean }) {
   const systemsAccessReady = account.accessReady && billing?.status === 'ready'
   // The canonical billing reader independently verifies the current Owner and
   // every Company. The legacy E1 summary intentionally accepts only one v1
@@ -117,6 +117,15 @@ export function AccountHub({ account, view, billing = null, lms = null, googleLi
         </section>
       )}
       {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
+      {view === 'billing' && pilot && <section className={styles.workspaceCard}>
+        <h2>LMS {pilot.plan.name} · Rp{pilot.plan.price.toLocaleString('id-ID')}</h2>
+        <p className={styles.muted}>Simulasi Duitku Sandbox. Pembayaran ini tidak mengaktifkan langganan LMS.</p>
+        {pilot.paid ? <strong>Pembayaran simulasi berhasil.</strong> :
+          <form method="post" action="/api/lms/checkout" className={styles.buttonRow}>
+            <input type="hidden" name="plan" value={pilot.plan.id} />
+            <button type="submit" className={styles.primaryButton}>{pilot.pending ? 'Lanjutkan pembayaran' : 'Uji pembayaran LMS'}</button>
+          </form>}
+      </section>}
       {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href="/hub/store#stock-packages">Lihat paket Stock</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
       {view === 'support' && <>
         <section className={styles.supportGrid}>

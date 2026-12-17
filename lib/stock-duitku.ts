@@ -5,9 +5,10 @@ export const basicId = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2001'
 const hub = 'https://hub.webzoka.com'
 export const proId = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2002'
 
-export function duitkuSandbox(product: 'stock' | 'lms' = 'stock') {
-  const lms = product === 'lms'
-  if (lms && process.env.LMS_DUITKU_SANDBOX !== 'true') throw Error('DUITKU_CLOSED')
+export function duitkuSandbox(product: 'stock' | 'lms' | 'lms-pilot' = 'stock') {
+  const lms = product !== 'stock'
+  if (product === 'lms-pilot' && process.env.BILLING_SANDBOX_UAT_ENABLED !== 'true') throw Error('DUITKU_CLOSED')
+  if (product === 'lms' && process.env.LMS_DUITKU_SANDBOX !== 'true') throw Error('DUITKU_CLOSED')
   const prices = lms ? [119000,299000] : [149000,359000]
   const pattern = lms ? /^DK-LMS-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/ : /^DK-WZ08-SUB-\d{4}-[A-F0-9]{8}-MON$/
   const merchant = process.env.DUITKU_SANDBOX_MERCHANT_CODE?.trim()

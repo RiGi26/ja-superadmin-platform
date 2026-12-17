@@ -30,7 +30,8 @@ function database(url: string | undefined, ref: string) {
 }
 
 export async function lmsPayment(request: Request, callback: boolean) {
-  if (!lmsCheckoutEnabled()) return new Response(null,{status:404})
+  const pilot = process.env.BILLING_SANDBOX_UAT_ENABLED === 'true' && process.env.LMS_DUITKU_SANDBOX !== 'true'
+  if (!pilot && !lmsCheckoutEnabled()) return new Response(null,{status:404})
   if (new URL(request.url).origin !== 'https://hub.webzoka.com' ||
       (!callback && request.headers.get('origin') !== 'https://hub.webzoka.com')) return new Response(null,{status:403})
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded')
@@ -40,6 +41,7 @@ export async function lmsPayment(request: Request, callback: boolean) {
   const form = new URLSearchParams(body)
   const connections: ReturnType<typeof database>[] = []
   try {
+    if (pilot) return await (await import('./lms-payment-pilot')).pilotPayment(form, callback)
     const gateway = duitkuSandbox('lms')
     if (callback) {
       try { gateway.verify(form) } catch { return new Response(null,{status:400}) }
