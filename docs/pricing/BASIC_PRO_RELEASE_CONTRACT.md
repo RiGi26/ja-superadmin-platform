@@ -54,3 +54,9 @@ The four Core rows remain inactive and not for sale; all new offers are monthly-
 8. Recovery disables new sales without deleting an issued invoice, reversing a completed payment, deactivating a valid existing contract, or changing IAM/SSO gates. Existing-contract renewal behavior must pass the recovery rehearsal before release.
 
 Local source and unit verification do not establish end-to-end runtime or release PASS. The active task handoff records exact checks, historical proposals, remaining gates, and whether Production changed.
+
+## LMS 6E.1 local candidate, 17 December 2026
+
+The new LMS-only monthly version is lms-2026-12-v2. Its inactive catalog rows end in 1101 and 1102. They preserve the October prices and capacities, with explicit admin and teacher quotas of 1 and 1 for Basic, 3 and 5 for Pro. The October IDs and Stock are unchanged. The December feature and quota matrix is in LMS_OFFERS. The signed sync adapter now passes the verified plan version instead of a fixed October value. The exact before and after hashes are recorded in pricing-source-successor.mjs after local tests for both versions, invalid capacity and wrong version. This does not open any release gate.
+
+The pilot is restricted to pre-mapped owners. See the paired LMS docs/sso/README.md for proposal order, Sandbox isolation, test commands and recovery. No hosted schema, account or release changes are included.

@@ -5,7 +5,11 @@ export const basicId = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2001'
 const hub = 'https://hub.webzoka.com'
 export const proId = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2002'
 
-export function duitkuSandbox() {
+export function duitkuSandbox(product: 'stock' | 'lms' = 'stock') {
+  const lms = product === 'lms'
+  if (lms && process.env.LMS_DUITKU_SANDBOX !== 'true') throw Error('DUITKU_CLOSED')
+  const prices = lms ? [119000,299000] : [149000,359000]
+  const pattern = lms ? /^DK-LMS-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/ : /^DK-WZ08-SUB-\d{4}-[A-F0-9]{8}-MON$/
   const merchant = process.env.DUITKU_SANDBOX_MERCHANT_CODE?.trim()
   const key = process.env.DUITKU_SANDBOX_API_KEY?.trim()
   if (!merchant || !key || process.env.DUITKU_PRODUCTION_API_KEY || process.env.DUITKU_API_KEY ||
@@ -24,11 +28,11 @@ export function duitkuSandbox() {
   return {
     merchant, redirect,
     async create(order: string, email: string, amount: number) {
-      if (![149000,359000].includes(amount)) throw Error('DUITKU_AMOUNT')
-      if (!/^DK-WZ08-SUB-\d{4}-[A-F0-9]{8}-MON$/.test(order) || !email) throw Error('DUITKU_ORDER')
+      if (!prices.includes(amount)) throw Error('DUITKU_AMOUNT')
+      if (!pattern.test(order) || !email) throw Error('DUITKU_ORDER')
       const body = JSON.stringify({ paymentAmount: amount, merchantOrderId: order,
-        productDetails: amount === 149000 ? 'Webzoka Stock Basic bulanan' : 'Webzoka Stock Pro bulanan', email, paymentMethod: '', expiryPeriod: 30,
-        callbackUrl: hub + '/api/billing/duitku', returnUrl: hub + '/hub/account?view=billing' })
+        productDetails: lms ? (amount === 119000 ? 'Webzoka LMS Basic bulanan' : 'Webzoka LMS Pro bulanan') : amount === 149000 ? 'Webzoka Stock Basic bulanan' : 'Webzoka Stock Pro bulanan', email, paymentMethod: '', expiryPeriod: 30,
+        callbackUrl: hub + (lms ? '/api/lms/duitku' : '/api/billing/duitku'), returnUrl: hub + '/hub/account?view=billing' })
       const stamp = String(Date.now())
       const result = await post('https://api-sandbox.duitku.com/api/merchant/createInvoice', body, {
         'x-duitku-merchantcode': merchant, 'x-duitku-timestamp': stamp, 'x-duitku-signature-version': '2',
@@ -48,17 +52,18 @@ export function duitkuSandbox() {
       const code = get('resultCode')
       const publisher = form.has('publisherOrderId') ? get('publisherOrderId') : ''
       const amount = Number(get('amount'))
-      if (![149000,359000].includes(amount)) throw Error('DUITKU_AMOUNT')
+      if (!prices.includes(amount)) throw Error('DUITKU_AMOUNT')
       const expected = sign(merchant + amount + order + reference + get('paymentCode') + code + publisher)
       if (get('merchantCode') !== merchant || get('amount') !== String(amount) ||
-          !/^DK-WZ08-SUB-\d{4}-[A-F0-9]{8}-MON$/.test(order) || !/^(00|01)$/.test(code) ||
+          !pattern.test(order) || !/^(00|01)$/.test(code) ||
           !/^[a-f0-9]{64}$/.test(signature) || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected)))
         throw Error('DUITKU_CALLBACK')
       redirect(reference)
       return { order, reference, code, amount }
     },
     async status(order: string, reference: string, amount: number) {
-      if (![149000,359000].includes(amount)) throw Error('DUITKU_AMOUNT')
+      if (!prices.includes(amount)) throw Error('DUITKU_AMOUNT')
+      if (!pattern.test(order)) throw Error('DUITKU_ORDER')
       const result = await post('https://sandbox.duitku.com/webapi/api/merchant/transactionStatus',
         JSON.stringify({ merchantCode: merchant, merchantOrderId: order, signature: sign(merchant + order) }))
       if (result.merchantOrderId !== order || result.reference !== reference ||

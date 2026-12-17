@@ -68,6 +68,7 @@ export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Prom
     // Resolve the authoritative enum tier from the plan when possible.
     let coreTier = tenant.plan_tier as string
     let offer: ReturnType<typeof approvedOffer> = null
+    let version: string | null = null
     if (sub?.plan_id) {
       const { data: plan, error: planError } = await db
         .from('subscription_plans')
@@ -77,6 +78,7 @@ export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Prom
       if (planError || !plan || plan.id !== sub.plan_id || plan.platform !== 'lms') return
       if (plan?.tier) coreTier = plan.tier
       if (plan && isVersionedPlan(plan)) {
+        version = plan.offer_version
         offer = approvedOffer(plan)
         if (!offer) return // Unknown contracts never acquire legacy fallback rights.
       }
@@ -95,7 +97,7 @@ export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Prom
       linked_tenant_id: tenant.id,
       plan_tier: lmsTier,
       max_active_users: maxUsers,
-      ...(offer ? { offer_version: 'basic-pro-2026-10-v1', plan_id: offer.id, public_tier: offer.publicTier,
+      ...(offer ? { offer_version: version, plan_id: offer.id, public_tier: offer.publicTier,
         plan_display_name: offer.name, entitlements: offer.contract.features } : {}),
       status,
       expires_at: expiresAt,

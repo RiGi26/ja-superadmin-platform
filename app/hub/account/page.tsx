@@ -1,3 +1,4 @@
+import { BASIC_PRO_RELEASE_AUTHORIZED, LMS_OFFERS } from '@/lib/plan-catalog'
 import { getHubAccount } from '@/lib/hub-account'
 import { AccountHub, type AccountHubView } from '../_components/AccountHub'
 import { readStockBillingAccount } from '@/lib/stock-self-payment'
@@ -16,5 +17,17 @@ export default async function HubAccountPage({ searchParams }: {
     view === 'systems' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
       ? import('@/lib/lms-owner').then(module => module.lmsCard()) : null,
   ])
-  return <AccountHub account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} />
+  const showPilot = view === 'billing' && BASIC_PRO_RELEASE_AUTHORIZED &&
+    process.env.LMS_DUITKU_SANDBOX === 'true' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
+  return <>
+    <AccountHub account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} />
+    {showPilot && <section aria-label="Paket LMS Sandbox">
+      <h2>Webzoka LMS · Sandbox</h2>
+      <p>Khusus akun uji terdaftar. Pembayaran simulasi berlaku untuk satu bulan.</p>
+      {LMS_OFFERS.map(offer => <form action="/api/lms/checkout" method="post" key={offer.id}>
+        <input type="hidden" name="plan" value={offer.id} />
+        <button type="submit">Pilih {offer.name} · Rp{offer.price.toLocaleString('id-ID')}</button>
+      </form>)}
+    </section>}
+  </>
 }

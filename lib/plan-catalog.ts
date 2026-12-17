@@ -31,6 +31,12 @@ export const APPROVED_OFFERS = [
     features: ['3 akun operator aktif', 'Semua fitur Basic', 'Pemasok dan purchase order', 'Laporan keuangan dan arus kas'] },
 ] as const
 
+export const LMS_VERSION = 'lms-2026-12-v2'
+export const LMS_OFFERS = [
+  {"id":"5dc6f4d0-6ef8-4b61-9950-7b4b1e8a1101","platform":"lms","publicTier":"basic","tier":"starter","name":"Basic","price":119000,"contract":{"portal_tier":"starter","features":["materials","quiz","flashcard","students","review_book","basic_reports","institution_logo"],"max_active_users":100,"storage_bytes":209715200,"max_admins":1,"max_teachers":1},"features":["100 siswa aktif, 1 admin, 1 pengajar","200 MB lampiran materi","Materi, kuis, flashcard dan Buku Salah","Absensi, progres siswa, laporan sederhana dan logo lembaga"]},
+  {"id":"5dc6f4d0-6ef8-4b61-9950-7b4b1e8a1102","platform":"lms","publicTier":"pro","tier":"pro","name":"Pro","price":299000,"contract":{"portal_tier":"growth","features":["materials","quiz","flashcard","students","review_book","basic_reports","institution_logo","reports","schedule","finance","leaderboard","live_quiz","multi_teacher","guardian","certificate","blog","white_label","insights"],"max_active_users":500,"storage_bytes":1073741824,"max_admins":3,"max_teachers":5},"features":["500 siswa aktif, 3 admin, 5 pengajar","1 GB lampiran materi","Semua fitur Basic","Kuis langsung, ranking, jadwal dan keuangan","Laporan lengkap, ekspor, analitik dan sertifikat","Portal wali murid, blog dan white label"]},
+] as const
+
 export type CatalogPlan = {
   id: string
   platform: string
@@ -57,8 +63,9 @@ export function isVersionedPlan(plan: CatalogPlan): boolean {
 }
 
 export function approvedOffer(plan: CatalogPlan) {
-  if (plan.offer_version !== BASIC_PRO_VERSION) return null
-  const offer = APPROVED_OFFERS.find((item) => item.id === plan.id && item.platform === plan.platform && item.tier === plan.tier && item.publicTier === plan.public_tier)
+  const catalog = plan.offer_version === LMS_VERSION ? LMS_OFFERS :
+    plan.offer_version === BASIC_PRO_VERSION ? APPROVED_OFFERS : []
+  const offer = catalog.find((item) => item.id === plan.id && item.platform === plan.platform && item.tier === plan.tier && item.publicTier === plan.public_tier)
   if (!offer || Number(plan.price_monthly) !== offer.price || plan.price_yearly !== null ||
       plan.tier_display_name !== offer.name || !Array.isArray(plan.allowed_periods) ||
       plan.allowed_periods.length !== 1 || plan.allowed_periods[0] !== 'monthly') return null
@@ -67,6 +74,9 @@ export function approvedOffer(plan: CatalogPlan) {
       contract.max_active_users !== offer.contract.max_active_users || contract.storage_bytes !== offer.contract.storage_bytes ||
       !Array.isArray(contract.features) || contract.features.length !== offer.contract.features.length ||
       !offer.contract.features.every((key) => contract.features.includes(key))) return null
+  if ('max_admins' in offer.contract &&
+      (!('max_admins' in contract) || contract.max_admins !== offer.contract.max_admins ||
+       !('max_teachers' in contract) || contract.max_teachers !== offer.contract.max_teachers)) return null
   return offer
 }
 
@@ -81,7 +91,7 @@ export function saleablePlans<T extends CatalogPlan>(plans: readonly T[], enable
     if (targeted && (platformEnabled || hasNew)) {
       if (!platformEnabled) continue // Rollback stops new sales; existing plan-ID renewals survive.
       const offers = active.filter((plan) => plan.is_for_sale === true && approvedOffer(plan))
-      if (offers.length === 2 && new Set(offers.map((plan) => plan.public_tier)).size === 2) result.push(...offers)
+      if (offers.length === 2 && offers[0].offer_version === offers[1].offer_version && new Set(offers.map((plan) => plan.public_tier)).size === 2) result.push(...offers)
     } else {
       result.push(...active.filter((plan) => !isVersionedPlan(plan) && plan.is_for_sale !== false))
     }
