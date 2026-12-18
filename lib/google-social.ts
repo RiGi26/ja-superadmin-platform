@@ -234,8 +234,8 @@ export async function completeGoogleSocial(request: NextRequest) {
   const url = new URL(request.url)
   const id = url.searchParams.get('flow') ?? ''
   const flow = readGoogleSocialFlow(request, id)
-  const failure = () => NextResponse.redirect(GOOGLE_SOCIAL_ORIGIN +
-    (flow?.linkUserId ? '/hub/account?googleLink=failed' : '/login?message=google_failed' +
+  const failure = (sessionConflict: boolean) => NextResponse.redirect(GOOGLE_SOCIAL_ORIGIN +
+    (flow?.linkUserId ? '/hub/account?googleLink=failed' : (sessionConflict ? '/login?message=google_session' : '/login?message=google_failed') +
       (flow && (flow.next.startsWith('/hub/account?view=') || flow.next.startsWith('/hub/checkout/stock'))
         ? '&next=' + encodeURIComponent(flow.next) : '')), 303)
   if (request.method !== 'GET' || url.href.length > 6144 || !flow) {
@@ -295,12 +295,17 @@ export async function completeGoogleSocial(request: NextRequest) {
     Object.entries(privateHeaders).forEach(([k, v]) => response.headers.set(k, v))
     for (const cookie of bridge.writes.values()) response.cookies.set(cookie.name, cookie.value, cookie.options)
     return retire(request, response, id)
-  } catch {
+  } catch (error) {
     // Revoke only a newly issued rejected session. Never sign out the browser's
     // existing session, the Google provider, or another portal.
     if (issuedClient) await issuedClient.auth.signOut({ scope: 'local' }).catch(() => {})
     // Discard staged session writes. Leave existing Core and other flow cookies intact.
-    const response = failure()
+    const reason = error instanceof Error ? error.message : ''
+    const sessionConflict = ['SESSION_DENIED', 'ACCOUNT_CHANGED'].includes(reason)
+    const category = ['SESSION_DENIED', 'ACCOUNT_CHANGED', 'SESSION_NOT_CURRENT', 'IDENTITY_DENIED',
+      'EXCHANGE_DENIED', 'PKCE_REQUIRED'].includes(reason) ? reason : 'OTHER'
+    console.warn('hub.google.callback.denied', category)
+    const response = failure(sessionConflict)
     Object.entries(privateHeaders).forEach(([k, v]) => response.headers.set(k, v))
     return retire(request, response, id)
   }

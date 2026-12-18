@@ -6,6 +6,7 @@ import { Headset, LayoutGrid, ReceiptText, UserRound } from 'lucide-react'
 import { GOOGLE_DEV_PATH, googleDevConfig, googleDevLocalHeaders } from '@/lib/google-oauth-dev'
 import { createClient } from '@/lib/supabase/server'
 import { safeHubReturnPath } from '@/lib/hub-return-path'
+import { logoutHubAccount } from '../account/actions'
 import { HubLoginForm } from './HubLoginForm'
 import { GoogleSocialEntry } from './GoogleSocialEntry'
 import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
@@ -71,6 +72,14 @@ export default async function HubLoginPage({
               <p className={styles.formError} role="alert">
                 Kami belum dapat menghubungkan akun Google Anda. Coba lagi.
               </p>
+            ) : null}
+            {query.message === 'google_session' ? (
+              <form action={logoutHubAccount}>
+                <p className={styles.formError} role="alert">
+                  Sesi Hub di browser ini tidak cocok dengan akun Google yang Anda pilih. Keluar dulu, lalu masuk kembali.
+                </p>
+                <button type="submit" className={styles.secondaryButton}>Keluar dari sesi Hub di browser ini</button>
+              </form>
             ) : null}
             <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />
             <HubLoginForm next={next} />
