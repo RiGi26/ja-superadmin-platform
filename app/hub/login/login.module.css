@@ -1,16 +1,18 @@
 .page {
-  --page: #f4f7fb;
-  --surface: #fff;
-  --ink: #0b1528;
-  --muted: #526176;
-  --line: #dce4f0;
-  --input-line: #7d8ba0;
-  --blue: #0052cc;
-  --blue-hover: #0058f0;
-  --navy: #06132e;
-  --navy-panel: #162e50;
-  --light-ink: #c2cfe1;
-  --light-blue: #86b9ff;
+  --page: #fafafa;
+  --surface: #ffffff;
+  --ink: #09090b;
+  --muted: #52525b;
+  --line: #e4e4e7;
+  --input-line: #d4d4d8;
+  --blue: #0070f3;
+  --blue-hover: #005bb8;
+  --action: #09090b;
+  --action-hover: #27272a;
+  --navy: #09090b;
+  --navy-panel: #18181b;
+  --light-ink: #a1a1aa;
+  --light-blue: #38bdf8;
   --error: #b42318;
   --error-bg: #fff2f0;
   --success: #176443;
@@ -87,8 +89,8 @@
   font: inherit;
   font-size: 16px;
 }
-.inputWrap input::placeholder { color: #66758a; opacity: 1; }
-.inputWrap input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #0052cc1c; }
+.inputWrap input::placeholder { color: #71717a; opacity: 1; }
+.inputWrap input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #0070f31f; }
 .inputWrap .passwordInput { padding-right: 54px; }
 .revealButton {
   display: flex;
@@ -123,9 +125,9 @@
   font-weight: 650;
   cursor: pointer;
 }
-.primaryButton { background: var(--blue); color: #fff; }
-.primaryButton:hover, .primaryButton:disabled { background: var(--blue-hover); }
-.primaryButton:active { background: #0d3f9b; }
+.primaryButton { background: var(--action); color: #fff; }
+.primaryButton:hover, .primaryButton:disabled { background: var(--action-hover); }
+.primaryButton:active { background: #18181b; }
 .primaryButton:disabled { cursor: wait; }
 .primaryButton svg { width: 18px; height: 18px; }
 .secondaryButton { border: 1px solid var(--input-line); background: var(--surface); color: var(--ink); }
@@ -144,14 +146,14 @@
 .storyContext span { width: 7px; height: 7px; border-radius: 50%; background: var(--light-blue); }
 .storyTitle { font-size: 34px; line-height: 1.22; letter-spacing: -1.05px; font-weight: 600; margin: 0 0 15px; }
 .storyIntro { font-size: 14px; line-height: 1.75; color: var(--light-ink); margin: 0; max-width: 350px; }
-.hubMap { margin: 29px 0 27px; padding: 23px 18px 20px; border: 1px solid #365071; border-radius: 13px; background: var(--navy-panel); }
-.mapAccount { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: #f1f6ff; }
+.hubMap { margin: 29px 0 27px; padding: 23px 18px 20px; border: 1px solid #27272a; border-radius: 13px; background: var(--navy-panel); }
+.mapAccount { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: #fafafa; }
 .mapAccount svg { width: 18px; height: 18px; color: var(--light-blue); }
 .mapStructure { position: relative; padding-top: 32px; }
 .mapConnectors { position: absolute; inset: 0 0 auto; width: 100%; height: 32px; overflow: visible; }
-.mapConnectors path { fill: none; stroke: #6e87a7; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.mapDestinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 11px; text-align: center; color: #e3edfa; }
-.mapDestinations span { background: #213e63; border-radius: 6px; padding: 9px 4px; }
+.mapConnectors path { fill: none; stroke: #52525b; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.mapDestinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 11px; text-align: center; color: #e4e4e7; }
+.mapDestinations span { background: #27272a; border-radius: 6px; padding: 9px 4px; }
 .benefits { padding: 0; margin: 0; list-style: none; display: grid; gap: 19px; }
 .benefits li { display: flex; gap: 13px; align-items: flex-start; }
 .benefits svg { color: var(--light-blue); margin-top: 2px; width: 20px; height: 20px; }
@@ -198,9 +200,9 @@
 }
 
 .page:has(.formPanel :is(.context, .forgotRow)) {
-  --light-blue: #57ceff;
-  --light-ink: #cbd5e1;
-  --navy-panel: #ffffff0f;
+  --light-blue: #38bdf8;
+  --light-ink: #a1a1aa;
+  --navy-panel: #ffffff0a;
   background: white;
   position: relative;
 }
@@ -232,8 +234,8 @@
   grid-row: 1;
   align-self: stretch;
   padding: 90px 24px 28px;
-  background: radial-gradient(ellipse at top right, #0052cc66, transparent 65%),
-    linear-gradient(165deg, #06132e, #002161 58%, #040d21);
+  background: radial-gradient(ellipse at top right, #0070f329, transparent 62%),
+    linear-gradient(165deg, #09090b, #18181b 68%, #09090b);
 }
 .layout:has(.context, .forgotRow) .storyTitle {
   max-width: 440px;
@@ -251,11 +253,11 @@
 .formPanel:has(.context, .forgotRow) .title { font-size: 26px; letter-spacing: -.025em; }
 
 .formPanel:has(.context, .forgotRow) .intro { margin: 8px 0 22px; max-width: none; font-size: 14px; }
-.formPanel:has(.context, .forgotRow) .context { color: #002161; font-size: 13px; }
-.formPanel:has(.context, .forgotRow) .signup { border: 0; background: #f4f7fb; padding: 8px; border-radius: 10px; }
-.formPanel:has(.context, .forgotRow) .signup a { color: #0052cc; font-weight: 700; padding: 10px; display: inline-block; }
+.formPanel:has(.context, .forgotRow) .context { color: #09090b; font-size: 13px; }
+.formPanel:has(.context, .forgotRow) .signup { border: 0; background: #fafafa; padding: 8px; border-radius: 10px; }
+.formPanel:has(.context, .forgotRow) .signup a { color: #0070f3; font-weight: 700; padding: 10px; display: inline-block; }
 .formPanel:has(.context, .forgotRow) input:not([type=checkbox]), .formPanel:has(.context, .forgotRow) button { border-radius: 10px; }
-.formPanel:has(.context, .forgotRow) .secondaryButton { border-color: #dce4f0; }
+.formPanel:has(.context, .forgotRow) .secondaryButton { border-color: #e4e4e7; }
 .page:has(.formPanel :is(.context, .forgotRow)) .footer { padding: 0 24px; margin: 0 auto; }
 @media (min-width: 1024px) {
   .page:has(.formPanel :is(.context, .forgotRow)) .header { width: 41.6667%; padding: 34px 44px; }
