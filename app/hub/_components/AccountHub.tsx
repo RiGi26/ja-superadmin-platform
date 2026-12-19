@@ -17,7 +17,7 @@ const items: HubNavigationItem[] = [
   { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },
 ]
 
-export function AccountHub({ pilot, account, view, billing = null, lms = null, googleLinkFailed = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean }) {
+export function AccountHub({ pilot, account, view, billing = null, lms = null, googleLinkFailed = false, autoLaunchStock = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean }) {
   const systemsAccessReady = account.accessReady && billing?.status === 'ready'
   // The canonical billing reader independently verifies the current Owner and
   // every Company. The legacy E1 summary intentionally accepts only one v1
@@ -116,7 +116,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
             </form>}
         </section>
       )}
-      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
+      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly autoLaunch={autoLaunchStock} /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href="/hub/store">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
       {view === 'billing' && pilot && <section className={styles.workspaceCard}>
         <h2>LMS {pilot.plan.name} · Rp{pilot.plan.price.toLocaleString('id-ID')}</h2>
         <p className={styles.muted}>Simulasi Duitku Sandbox. Setelah pembayaran berhasil, buka LMS dari Aplikasi Saya selama masa uji.</p>

@@ -7,11 +7,12 @@ export const metadata = { title: 'Akun Saya | Webzoka Customer Hub', referrer: '
 export const dynamic = 'force-dynamic'
 
 export default async function HubAccountPage({ searchParams }: {
-  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[] }>
+  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[]; launch?: string | string[] }>
 }) {
   const query = await searchParams
   const requested = typeof query.view === 'string' ? query.view : ''
   const view: AccountHubView = ['systems', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'
+  const autoLaunchStock = view === 'systems' && query.launch === 'stock'
   const [account, billing, lms] = await Promise.all([
     getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),
     view === 'systems' ? import('@/lib/lms-pilot-owner').then(async module =>
@@ -23,7 +24,7 @@ export default async function HubAccountPage({ searchParams }: {
     process.env.LMS_DUITKU_SANDBOX !== 'true'
     ? await import('@/lib/lms-payment-pilot').then(module => module.paymentOffer()) : null
   return <>
-    <AccountHub pilot={pilot} account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} />
+    <AccountHub pilot={pilot} account={account} view={view} billing={billing} lms={lms} googleLinkFailed={query.googleLink === 'failed'} autoLaunchStock={autoLaunchStock} />
     {showPilot && <section aria-label="Paket LMS Sandbox">
       <h2>Webzoka LMS · Sandbox</h2>
       <p>Khusus akun uji terdaftar. Pembayaran simulasi berlaku untuk satu bulan.</p>

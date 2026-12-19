@@ -9,10 +9,11 @@ import { formatStockBillingDate, stockInvoiceDetailRows, stockInvoiceDisplay } f
 import styles from './stock-billing.module.css'
 import { refreshStockInvoiceAction } from '../checkout/stock/actions'
 import { StockActivationStatus } from './StockActivationStatus'
+import { AutoStockLaunch } from './AutoStockLaunch'
 
 const states = { not_started: 'Belum berlangganan', pending: 'Menunggu aktivasi', active: 'Stock aktif', suspended: 'Akses Stock belum aktif' }
 
-export function StockBillingPanel({ billing, systemsOnly = false }: { billing: StockBillingAccount; systemsOnly?: boolean }) {
+export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = false }: { billing: StockBillingAccount; systemsOnly?: boolean; autoLaunch?: boolean }) {
   if (billing.status !== 'ready') return null
   if (billing.workspaces.length > 1) return <section className={styles.panel}><p>Hubungi bantuan untuk memeriksa kepemilikan usaha sebelum melanjutkan.</p><a className={styles.secondary} href="/hub/account?view=support">Hubungi bantuan</a></section>
   return <section className={styles.section} aria-label={systemsOnly ? 'Akses Stock' : 'Langganan Stock'}>
@@ -30,10 +31,23 @@ export function StockBillingPanel({ billing, systemsOnly = false }: { billing: S
             : <a href="/hub/account?view=support">Hubungi bantuan</a>}</>}
         {workspace.subscription?.expiresAt && <p>Masa langganan hingga {formatStockBillingDate(workspace.subscription.expiresAt)}.</p>}
         <div className={styles.actions}>
-          {canEnter ? <form method="post" action={`${STOCK_E1_APP_ORIGIN}${entryPath}`}>
-            <input type="hidden" name="companyId" value={workspace.companyId} /><input type="hidden" name="reservationId" value={workspace.reservationId} /><input type="hidden" name="commandId" value={randomUUID()} />
-            <button className={styles.primary}>Buka Stock</button>
-          </form> : !outstanding && ['not_started', 'suspended'].includes(workspace.activation) && <Link className={styles.primary} href={offer ? stockCheckoutPath(offer.id, workspace.companyId) : '/hub/store#stock-packages'}>{offer ? 'Periksa langganan' : 'Pilih paket Stock'}</Link>}
+          {canEnter ? (
+            autoLaunch && systemsOnly && billing.workspaces.length === 1 ? (
+              <AutoStockLaunch
+                action={`${STOCK_E1_APP_ORIGIN}${entryPath}`}
+                companyId={workspace.companyId}
+                reservationId={workspace.reservationId}
+                commandId={randomUUID()}
+                companyName={workspace.companyName}
+                buttonClassName={styles.primary}
+              />
+            ) : (
+              <form method="post" action={`${STOCK_E1_APP_ORIGIN}${entryPath}`}>
+                <input type="hidden" name="companyId" value={workspace.companyId} /><input type="hidden" name="reservationId" value={workspace.reservationId} /><input type="hidden" name="commandId" value={randomUUID()} />
+                <button className={styles.primary}>Buka Stock</button>
+              </form>
+            )
+          ) : !outstanding && ['not_started', 'suspended'].includes(workspace.activation) && <Link className={styles.primary} href={offer ? stockCheckoutPath(offer.id, workspace.companyId) : '/hub/store#stock-packages'}>{offer ? 'Periksa langganan' : 'Pilih paket Stock'}</Link>}
           {!systemsOnly && membership && workspace.hasPaidContract && offer && workspace.activation === 'suspended' &&
             workspace.subscription?.expiresAt &&
             APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== offer.id).map(item =>

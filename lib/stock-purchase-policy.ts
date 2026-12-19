@@ -45,7 +45,8 @@ const checkoutNotices = new Set([
 /** A continuation contains selectors only. Known display notices are discarded. */
 export function safeRegistrationReturn(value: unknown): string | null {
   if (typeof value === 'string' && [
-    '/hub/stock/entry', '/hub/account?view=systems', '/hub/account?view=billing', '/hub/account?view=support',
+    '/hub/stock/entry', '/hub/account?view=systems', '/hub/account?view=systems&launch=stock',
+    '/hub/account?view=billing', '/hub/account?view=support',
   ].includes(value)) return value
   return safeStockCheckoutPath(value)
 }
