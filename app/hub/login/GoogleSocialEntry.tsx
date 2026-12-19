@@ -1,16 +1,30 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import styles from './login.module.css'
 
 export function GoogleSocialEntry({ enabled, next, signup = false }: { enabled: boolean; next?: string | null; signup?: boolean }) {
   const [pending, setPending] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const autoStarted = useRef(false)
 
   useEffect(() => {
     const restore = () => setPending(false)
     window.addEventListener('pageshow', restore)
     return () => window.removeEventListener('pageshow', restore)
   }, [])
+
+  useEffect(() => {
+    if (!enabled || signup || autoStarted.current) return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('provider') !== 'google' || url.searchParams.has('message')) return
+    autoStarted.current = true
+    // Strip provider=google before submitting so browser Back from Google does not loop.
+    url.searchParams.delete('provider')
+    const clean = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '')
+    window.history.replaceState(null, '', clean)
+    formRef.current?.requestSubmit()
+  }, [enabled, signup])
 
   if (!enabled) return null
 
@@ -23,7 +37,7 @@ export function GoogleSocialEntry({ enabled, next, signup = false }: { enabled: 
 
   return (
     <>
-      <form method="post" action="/api/auth/social/google/start" className={styles.devForm}
+      <form ref={formRef} method="post" action="/api/auth/social/google/start" className={styles.devForm}
         onSubmit={submit} aria-label={label} aria-describedby={noticeId} aria-busy={pending}>
         <input type="hidden" name="next" value={next ?? '/hub/account'} />
         <button type="submit" className={styles.secondaryButton} disabled={pending}>
