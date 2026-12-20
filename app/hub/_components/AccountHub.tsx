@@ -109,7 +109,11 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
       {view === 'systems' && lms && (
         <section className={styles.workspaceCard} aria-label="Akses LMS">
           <h2>Webzoka LMS</h2>
-          {lms === 'unavailable' ? <p role="status">Akses LMS belum dapat diperiksa. Muat ulang halaman ini.</p> :
+          {lms === 'expired' ? <>
+            <p><strong>Langganan Berakhir</strong></p>
+            <p className={styles.muted}>Hubungi tim Webzoka lewat WhatsApp untuk memperpanjang akses LMS.</p>
+            <a className={styles.primaryButton} href="https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20ingin%20memperpanjang%20langganan%20LMS." target="_blank" rel="noopener noreferrer">Perpanjang<span className={styles.srOnly}> lewat WhatsApp, membuka tab baru</span></a>
+          </> : lms === 'unavailable' ? <p role="status">Akses LMS belum dapat diperiksa. Muat ulang halaman ini.</p> :
             <form method="post" action={lms === 'pilot' ? '/api/lms/pilot' : 'https://lms.webzoka.com/api/auth/owner/start'}>
               <input type="hidden" name="binding" value={lms} />
               <button className={styles.primaryButton} type="submit">Buka LMS</button>

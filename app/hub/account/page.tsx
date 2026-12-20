@@ -16,7 +16,7 @@ export default async function HubAccountPage({ searchParams }: {
   const [account, billing, lms] = await Promise.all([
     getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),
     view === 'systems' ? import('@/lib/lms-pilot-owner').then(async module =>
-      await module.pilotOwner() ? 'pilot' : null) : null,
+      module.pilotCard()) : null,
   ])
   const showPilot = view === 'billing' && BASIC_PRO_RELEASE_AUTHORIZED &&
     process.env.LMS_DUITKU_SANDBOX === 'true' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
