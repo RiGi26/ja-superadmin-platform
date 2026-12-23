@@ -9,7 +9,7 @@ import { addDays } from 'date-fns'
 const PLATFORM_LABEL: Record<string, string> = {
   lms: 'Webzoka LMS', clinic: 'Webzoka Clinic',
   pharmacy: 'Webzoka Pharmacy', jastip: 'Webzoka Jastip',
-  rental: 'Webzoka Rental', stock: 'Portal Operasi (Stock)',
+  rental: 'Webzoka Rental', stock: 'Webzoka Business',
   laundry: 'Webzoka Laundry',
 }
 

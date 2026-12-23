@@ -38,9 +38,9 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
   const canPay = available && accessReady && selected?.stockTenantId && !paid && !preparationRequired
   return <main className={styles.page} lang="id"><div className={styles.container}>
     <nav className={styles.nav} aria-label="Customer Hub"><Link href="/hub/account" className={styles.brand}>webzoka</Link><a href="/hub/account?view=billing">Tagihan dan langganan</a></nav>
-    <header className={styles.heading}><h1>Paket Stock untuk usaha Anda</h1><p>Pastikan nama usaha dan paket sudah benar.</p></header>
+    <header className={styles.heading}><h1>Paket Webzoka Business untuk usaha Anda</h1><p>Pastikan nama usaha dan paket sudah benar.</p></header>
     {sandbox && <p className={styles.notice} role="status">Simulasi pembayaran. Tidak ada uang yang ditagihkan.</p>}
-    {!plan ? <section className={styles.panel}><h2>Pilih paket Stock</h2><p>Pilih Basic atau Pro melalui Store untuk melanjutkan.</p><Link className={styles.primary} href="/hub/store#stock-packages">Lihat paket Stock</Link></section> : <div className={styles.grid}>
+    {!plan ? <section className={styles.panel}><h2>Pilih paket Webzoka Business</h2><p>Pilih Basic atau Pro melalui Store untuk melanjutkan.</p><Link className={styles.primary} href="/hub/store#stock-packages">Lihat paket</Link></section> : <div className={styles.grid}>
       <section className={styles.panel} aria-labelledby="business-title"><h2 id="business-title">Usaha Anda</h2>
         {result && errors[result] && <p className={styles.notice} role="alert">{errors[result]}</p>}
         {result === 'renewal_seats' && selected?.activation === 'suspended' && workspaces.length === 1 &&
@@ -64,7 +64,7 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
         </> : <>
           {selected && <><p className={styles.business}>{selected.companyName}</p>
             {selected.activation === 'pending' && paidInvoice && <StockActivationStatus invoiceId={paidInvoice.id} className={styles.secondary} />}
-            {paid ? <div className={styles.notice} role="status"><h3>{selected.activation === 'active' ? 'Stock sudah aktif' : 'Pembayaran berhasil'}</h3><p>{selected.activation === 'active' ? 'Buka Stock dari Aplikasi Saya. Anda dapat melihat tagihan di Customer Hub.' : 'Kami sedang mengaktifkan Stock. Anda tidak perlu membayar lagi.'}</p><a className={styles.secondary} href="/hub/account?view=billing">Lihat tagihan</a></div>
+            {paid ? <div className={styles.notice} role="status"><h3>{selected.activation === 'active' ? 'Webzoka Business sudah aktif' : 'Pembayaran berhasil'}</h3><p>{selected.activation === 'active' ? 'Buka Webzoka Business dari Aplikasi Saya. Anda dapat melihat tagihan di Customer Hub.' : 'Kami sedang mengaktifkan Webzoka Business. Anda tidak perlu membayar lagi.'}</p><a className={styles.secondary} href="/hub/account?view=billing">Lihat tagihan</a></div>
             : preparationRequired ? <><p>Hubungkan usaha Anda ke Stock sebelum membuat tagihan.</p>
               {!membershipPreparationEnabled ? <p role="status">Stock belum dapat dihubungkan ke usaha ini.</p>
                 : membershipPreparation ? <form method="post" action={ACTIVE_STOCK_ORIGIN + '/api/auth/stock-membership/start'}>
@@ -82,7 +82,7 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
         </>}
         <a className={styles.help} href="https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20membutuhkan%20bantuan%20pembayaran%20Stock." target="_blank" rel="noopener noreferrer">Hubungi bantuan Webzoka</a>
       </section>
-      <aside className={styles.summary} aria-labelledby="order-title"><h2 id="order-title">Ringkasan paket</h2><p className={styles.package}>Stock {plan.tierDisplayName}</p><p className={styles.price}>{money(plan.priceMonthly)}<span>per bulan</span></p><ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul><dl className={styles.total}><dt>Total pembayaran bulanan</dt><dd>{money(plan.priceMonthly)}</dd></dl><p className={styles.muted}>Pembayaran dilakukan setiap bulan tanpa debit otomatis. Langganan dimulai setelah pembayaran terverifikasi.</p></aside>
+      <aside className={styles.summary} aria-labelledby="order-title"><h2 id="order-title">Ringkasan paket</h2><p className={styles.package}>Webzoka Business {plan.tierDisplayName}</p><p className={styles.price}>{money(plan.priceMonthly)}<span>per bulan</span></p><ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul><dl className={styles.total}><dt>Total pembayaran bulanan</dt><dd>{money(plan.priceMonthly)}</dd></dl><p className={styles.muted}>Pembayaran dilakukan setiap bulan tanpa debit otomatis. Langganan dimulai setelah pembayaran terverifikasi.</p></aside>
     </div>}
   </div></main>
 }

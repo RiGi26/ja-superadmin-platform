@@ -39,7 +39,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     keys = creation.data
   } else initial = { status: 'invalid' }
   return <>{pilotActive
-    ? <section className="mx-auto max-w-xl px-4 py-8"><h1 className="text-2xl font-semibold">Ruang kerja Stock aktif</h1>
+    ? <section className="mx-auto max-w-xl px-4 py-8"><h1 className="text-2xl font-semibold">Ruang kerja Webzoka Business aktif</h1>
         <p className="mt-3 text-base">Akses pengujian terbatas telah dikonfirmasi.</p></section>
     : <WorkspaceView initial={initial} keys={keys} enabled={enabled}
     stockStart={`${STOCK_E1_APP_ORIGIN}/api/auth/e1/start`} returnPath={returnPath}
@@ -47,7 +47,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     {process.env.STOCK_SSO_PILOT_ENABLED === 'true' && (initial.status === 'quarantined' || pilotActive) &&
       <div className="mx-auto max-w-xl px-4 pb-8">
         <a href={`${STOCK_E1_APP_ORIGIN}/login`} className="flex min-h-11 items-center justify-center rounded-xl bg-[#0071E3] px-4 py-3 text-base font-semibold text-white">
-          Lanjutkan ke Webzoka Stock
+          Lanjutkan ke Webzoka Business
         </a>
       </div>}
   </>

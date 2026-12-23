@@ -4,7 +4,7 @@ import { readStockPurchaseOffers } from '@/lib/stock-self-payment'
 
 export const metadata: Metadata = {
   title: 'Webzoka Store | Customer Hub',
-  description: 'Jelajahi fitur, paket, dan trial 14 hari Webzoka Stock untuk pesanan, persediaan, dan produksi.',
+  description: 'Jelajahi fitur, paket, dan trial 14 hari Webzoka Business untuk pesanan, persediaan, produksi, dan keuangan.',
 }
 
 export const dynamic = 'force-dynamic'

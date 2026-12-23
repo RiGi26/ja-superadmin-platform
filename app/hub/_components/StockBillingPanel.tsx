@@ -12,14 +12,14 @@ import { refreshStockInvoiceAction } from '../checkout/stock/actions'
 import { StockActivationStatus } from './StockActivationStatus'
 import { AutoStockLaunch } from './AutoStockLaunch'
 
-const states = { not_started: 'Belum berlangganan', pending: 'Menunggu aktivasi', active: 'Stock aktif', suspended: 'Akses Stock belum aktif' }
+const states = { not_started: 'Belum berlangganan', pending: 'Menunggu aktivasi', active: 'Aktif', suspended: 'Akses belum aktif' }
 
 export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = false, canonical = false }: { billing: StockBillingAccount; systemsOnly?: boolean; autoLaunch?: boolean; canonical?: boolean }) {
   const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)
   if (billing.status !== 'ready') return null
   if (billing.workspaces.length > 1) return <section className={styles.panel}><p>Hubungi bantuan untuk memeriksa kepemilikan usaha sebelum melanjutkan.</p><a className={styles.secondary} href={href('/hub/account?view=support')}>Hubungi bantuan</a></section>
-  return <section className={styles.section} aria-label={systemsOnly ? 'Akses Stock' : 'Langganan Stock'}>
-    {billing.workspaces.length === 0 ? <div className={styles.panel}><h2>Mulai langganan Stock</h2><p>Pilih paket dan tambahkan usaha sebelum membayar.</p><Link className={styles.primary} href={href('/hub/store#stock-packages')}>Pilih paket Stock</Link></div> : billing.workspaces.map(workspace => {
+  return <section className={styles.section} aria-label={systemsOnly ? 'Akses Webzoka Business' : 'Langganan Webzoka Business'}>
+    {billing.workspaces.length === 0 ? <div className={styles.panel}><h2>Mulai langganan Webzoka Business</h2><p>Pilih paket dan tambahkan usaha sebelum membayar.</p><Link className={styles.primary} href={href('/hub/store#stock-packages')}>Pilih paket</Link></div> : billing.workspaces.map(workspace => {
       const offer = APPROVED_OFFERS.find(item => item.id === workspace.subscription?.planId && item.platform === 'stock')
       const membership = workspace.accessProtocol === 'membership'
       const entryPath = membership ? '/api/auth/stock-membership/selection/start' : '/api/auth/e1/start'
@@ -27,8 +27,8 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
       const outstanding = workspace.invoices.some(invoice => ['unpaid', 'awaiting_payment'].includes(invoice.status))
       const canEnter = workspace.activation === 'active' && (!membership || STOCK_MEMBERSHIP_RUNTIME_ENABLED)
       return <article id={`stock-${workspace.companyId}`} key={workspace.companyId} className={styles.panel}>
-        <div className={styles.title}><div><h2>{workspace.companyName}</h2><p>Webzoka Stock{offer ? ` · ${offer.name}` : ''}</p></div><span className={styles.status}>{states[workspace.activation]}</span></div>
-        {workspace.activation === 'pending' && <><p className={styles.notice} role="status">Pembayaran berhasil. Kami sedang mengaktifkan Stock untuk usaha Anda. Anda tidak perlu membayar lagi.</p>
+        <div className={styles.title}><div><h2>{workspace.companyName}</h2><p>Webzoka Business{offer ? ` · ${offer.name}` : ''}</p></div><span className={styles.status}>{states[workspace.activation]}</span></div>
+        {workspace.activation === 'pending' && <><p className={styles.notice} role="status">Pembayaran berhasil. Kami sedang mengaktifkan Webzoka Business untuk usaha Anda. Anda tidak perlu membayar lagi.</p>
           {paid ? <StockActivationStatus key={paid.id} invoiceId={paid.id} className={styles.primary} />
             : <a href={href('/hub/account?view=support')}>Hubungi bantuan</a>}</>}
         {workspace.subscription?.expiresAt && <p>Masa langganan hingga {formatStockBillingDate(workspace.subscription.expiresAt)}.</p>}
@@ -46,10 +46,10 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
             ) : (
               <form method="post" action={`${STOCK_E1_APP_ORIGIN}${entryPath}`}>
                 <input type="hidden" name="companyId" value={workspace.companyId} /><input type="hidden" name="reservationId" value={workspace.reservationId} /><input type="hidden" name="commandId" value={randomUUID()} />
-                <button className={styles.primary}>Buka Stock</button>
+                <button className={styles.primary}>Buka Webzoka Business</button>
               </form>
             )
-          ) : !outstanding && ['not_started', 'suspended'].includes(workspace.activation) && <Link className={styles.primary} href={offer ? stockCheckoutPath(offer.id, workspace.companyId) : href('/hub/store#stock-packages')}>{offer ? 'Periksa langganan' : 'Pilih paket Stock'}</Link>}
+          ) : !outstanding && ['not_started', 'suspended'].includes(workspace.activation) && <Link className={styles.primary} href={offer ? stockCheckoutPath(offer.id, workspace.companyId) : href('/hub/store#stock-packages')}>{offer ? 'Periksa langganan' : 'Pilih paket'}</Link>}
           {!systemsOnly && membership && workspace.hasPaidContract && offer && workspace.activation === 'suspended' &&
             workspace.subscription?.expiresAt &&
             APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== offer.id).map(item =>

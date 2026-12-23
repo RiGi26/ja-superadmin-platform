@@ -36,11 +36,11 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
   const workspaceDescription = ownedStock.length > 1
     ? 'Hubungi bantuan untuk memeriksa kepemilikan usaha.'
     : paidWorkspace?.activation === 'active'
-    ? 'Webzoka Stock aktif untuk usaha ini.'
+    ? 'Webzoka Business aktif untuk usaha ini.'
     : paidWorkspace?.activation === 'pending'
-      ? 'Pembayaran diterima. Aktivasi Webzoka Stock sedang diproses.'
+      ? 'Pembayaran diterima. Aktivasi Webzoka Business sedang diproses.'
       : ready
-    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Stock belum aktif. Periksa statusnya di Aplikasi Saya.' : 'Usaha sudah terdaftar. Stock belum aktif.'
+    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Webzoka Business belum aktif. Periksa statusnya di Aplikasi Saya.' : 'Usaha sudah terdaftar. Webzoka Business belum aktif.'
     : 'Menambahkan usaha tidak memulai langganan atau menimbulkan tagihan.'
   const multiple = ownedStock.length > 1
   const unpaid = paidWorkspace?.invoices.some(i => i.status === 'unpaid' || i.status === 'awaiting_payment')
@@ -57,10 +57,10 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
       href: href('/hub/account?view=billing'), label: 'Lihat tagihan', title: 'Tagihan belum dibayar', detail: 'Periksa rincian tagihan sebelum melanjutkan pembayaran.',
     }
     if (paidWorkspace?.activation === 'active') return {
-      href: systems, label: 'Aplikasi Saya', title: 'Mulai bekerja', detail: 'Pilih Buka Stock di halaman Aplikasi Saya.',
+      href: systems, label: 'Aplikasi Saya', title: 'Mulai bekerja', detail: 'Pilih Buka Webzoka Business di halaman Aplikasi Saya.',
     }
     if (ready) return {
-      href: systems, label: 'Lihat aplikasi', title: 'Akses Stock', detail: 'Periksa status aplikasi dan pilihan paket untuk usaha Anda.',
+      href: systems, label: 'Lihat aplikasi', title: 'Akses Webzoka Business', detail: 'Periksa status aplikasi dan pilihan paket untuk usaha Anda.',
     }
     if (canCreate) return {
       href: href('/hub/workspace'), label: 'Tambahkan usaha', title: 'Daftarkan usaha Anda', detail: 'Isi nama usaha sebelum memilih paket.',
@@ -132,7 +132,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
             <button type="submit" className={styles.primaryButton}>{pilot.pending ? 'Lanjutkan pembayaran' : 'Uji pembayaran LMS'}</button>
           </form>}
       </section>}
-      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel canonical={canonical} billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href={href('/hub/store#stock-packages')}>Lihat paket Stock</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
+      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel canonical={canonical} billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href={href('/hub/store#stock-packages')}>Lihat paket Webzoka Business</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
       {view === 'support' && <>
         <section className={styles.supportGrid}>
           <article className={styles.supportPrimary}>

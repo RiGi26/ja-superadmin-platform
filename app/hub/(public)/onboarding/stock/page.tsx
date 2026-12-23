@@ -5,8 +5,8 @@ import { StockOnboardingForm } from './StockOnboardingForm'
 import styles from '../../../onboarding/onboarding.module.css'
 
 export const metadata: Metadata = {
-  title: 'Mulai Trial Webzoka Stock | Customer Hub',
-  description: 'Buat akun bisnis Webzoka dan mulai trial Stock selama 14 hari tanpa pembayaran.',
+  title: 'Mulai Trial Webzoka Business | Customer Hub',
+  description: 'Buat akun bisnis Webzoka dan mulai trial Webzoka Business selama 14 hari tanpa pembayaran.',
 }
 
 export default async function StockOnboardingPage({
@@ -21,9 +21,9 @@ export default async function StockOnboardingPage({
     <div className={styles.page}>
       <div className={styles.shell}>
         <section className={styles.intro} aria-labelledby="onboarding-title">
-          <p className={styles.eyebrow}>Webzoka Stock</p>
+          <p className={styles.eyebrow}>Webzoka Business</p>
           <h1 id="onboarding-title">Operasional bisnis siap dalam satu akun.</h1>
-          <p>Daftar sekali. Setelah email terverifikasi, Customer Hub dan Webzoka Stock disiapkan untuk bisnis Anda.</p>
+          <p>Daftar sekali. Setelah email terverifikasi, Customer Hub dan Webzoka Business disiapkan untuk bisnis Anda.</p>
 
           <div className={styles.steps} aria-label="Tahapan aktivasi">
             <div className={styles.step}>
@@ -32,11 +32,11 @@ export default async function StockOnboardingPage({
             </div>
             <div className={styles.step}>
               <span className={styles.stepIcon}><Boxes aria-hidden="true" /></span>
-              <div><strong>2. Stock disiapkan</strong><span>Bisnis, admin, dan trial dibuat otomatis.</span></div>
+              <div><strong>2. Ruang kerja disiapkan</strong><span>Bisnis, admin, dan trial dibuat otomatis.</span></div>
             </div>
             <div className={styles.step}>
               <span className={styles.stepIcon}><ShieldCheck aria-hidden="true" /></span>
-              <div><strong>3. Masuk dengan SSO</strong><span>Buka Stock dari Hub tanpa akun ganda.</span></div>
+              <div><strong>3. Masuk dengan SSO</strong><span>Buka Webzoka Business dari Hub tanpa akun ganda.</span></div>
             </div>
           </div>
 

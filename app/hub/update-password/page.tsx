@@ -19,7 +19,7 @@ export default async function UpdatePasswordPage({
     <main className={styles.loginPage}>
       <HubAuthStory
         title="Satu akun yang aman untuk setiap sistem Webzoka."
-        description="Kata sandi baru disimpan oleh Webzoka Core. Portal Stock hanya menerima identitas terverifikasi, bukan kata sandi Anda."
+        description="Kata sandi baru disimpan oleh Webzoka Core. Webzoka Business hanya menerima identitas terverifikasi, bukan kata sandi Anda."
       />
       <section className={styles.loginPanel}>
         <div className={styles.loginCard}>

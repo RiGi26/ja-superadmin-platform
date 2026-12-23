@@ -20,7 +20,7 @@ const PLATFORM_LABEL: Record<string, string> = {
   pharmacy: 'Webzoka Pharmacy',
   jastip: 'Webzoka Jastip',
   rental: 'Webzoka Rental',
-  stock: 'Portal Operasi (Stock)',
+  stock: 'Webzoka Business',
   laundry: 'Portal Laundry',
 }
 

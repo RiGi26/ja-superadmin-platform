@@ -218,7 +218,7 @@ async function sendVerificationEmail(input: {
     to: input.to,
     subject: input.manual
       ? `Aktifkan akun Webzoka untuk ${input.businessName}`
-      : `Verifikasi email untuk memulai trial Webzoka Stock`,
+      : `Verifikasi email untuk memulai trial Webzoka Business`,
     html: `
       <div style="background:#f5f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#10213f">
         <div style="max-width:560px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px">
@@ -845,7 +845,7 @@ function safeProvisioningError(code: string | null) {
   if (code === 'core_finalization_failed') {
     return 'Aktivasi akun Core belum selesai. Data verifikasi tetap tersimpan dan proses dapat dicoba kembali.'
   }
-  return 'Portal Stock belum berhasil disiapkan. Data akun Anda tetap aman dan proses dapat dicoba kembali.'
+  return 'Webzoka Business belum berhasil disiapkan. Data akun Anda tetap aman dan proses dapat dicoba kembali.'
 }
 
 export async function getOnboardingStatus(
@@ -911,12 +911,12 @@ export async function sendStockReadyEmail(requestId: string) {
   try {
     await sendEmail({
       to: data.owner_email,
-      subject: `Webzoka Stock untuk ${data.business_name} sudah siap`,
+      subject: `Webzoka Business untuk ${data.business_name} sudah siap`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#10213f">
           <p style="color:#1769e0;font-size:11px;font-weight:700;letter-spacing:.12em">AKUN SIAP</p>
           <h1 style="font-size:24px">Halo ${escapeHtml(data.owner_name)},</h1>
-          <p style="color:#65748b;line-height:1.65">Customer Hub dan Webzoka Stock untuk <strong>${escapeHtml(data.business_name)}</strong> sudah aktif. Masuk ke Hub, lalu pilih “Buka Stock dengan SSO”.</p>
+          <p style="color:#65748b;line-height:1.65">Customer Hub dan Webzoka Business untuk <strong>${escapeHtml(data.business_name)}</strong> sudah aktif. Masuk ke Hub, lalu pilih Buka Webzoka Business.</p>
           <a href="${escapeHtml(hubUrl)}" style="display:inline-block;background:#1769e0;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px 20px">Buka Customer Hub</a>
         </div>
       `,

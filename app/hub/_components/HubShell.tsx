@@ -37,9 +37,9 @@ type PlatformMeta = {
 
 const PLATFORM_META: Record<string, PlatformMeta> = {
   stock: {
-    label: 'Webzoka Stock',
-    shortLabel: 'Stock',
-    description: 'Stok, penjualan, dan operasi bisnis dalam satu portal.',
+    label: 'Webzoka Business',
+    shortLabel: 'Business',
+    description: 'Pesanan, persediaan, produksi, dan keuangan dalam satu sistem.',
     icon: Warehouse,
     tone: 'blue',
   },
@@ -238,7 +238,7 @@ function HomeView({ snapshot, inventory }: { snapshot: HubCustomerSnapshot | nul
         {snapshot ? <section className={styles.summaryStrip} aria-label="Ringkasan akun"><div><span>Status akun</span><strong>{statusLabel(snapshot.tenant.status)}</strong></div><div><span>Paket aktif</span><strong>{plan?.name ?? snapshot.tenant.planTier ?? 'Belum ada paket'}</strong></div><div><span>Periode berikutnya</span><strong>{formatDate(snapshot.subscription?.currentPeriodEnd)}</strong></div></section> : null}
         <div className={styles.buttonRow}><Link href="/hub/systems" className={styles.primaryButton}>Lihat sistem saya</Link><Link href="/hub/support" className={styles.secondaryButton}>Bantuan akun</Link></div>
       </article>
-      <aside className={styles.nextCard}><SystemMark platform="stock" size="large" /><p className={styles.sectionKicker}>Langkah berikutnya</p><h2>Kenali Webzoka Stock.</h2><p>Lihat fitur untuk pesanan, persediaan, dan produksi. Pilih paket sesuai kebutuhan operasional tim Anda.</p><Link href="/hub/store" className={styles.secondaryButton}>Jelajahi Store</Link><small>Akses produk mengikuti proses aktivasi masing-masing layanan.</small></aside>
+      <aside className={styles.nextCard}><SystemMark platform="stock" size="large" /><p className={styles.sectionKicker}>Langkah berikutnya</p><h2>Kenali Webzoka Business.</h2><p>Lihat fitur untuk pesanan, persediaan, produksi, dan keuangan. Pilih paket sesuai kebutuhan operasional tim Anda.</p><Link href="/hub/store" className={styles.secondaryButton}>Jelajahi Store</Link><small>Akses produk mengikuti proses aktivasi masing-masing layanan.</small></aside>
     </div>
     <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Sistem Saya</h2><Link href="/hub/systems" className={styles.textLink}>Lihat detail</Link></div><SystemInventory inventory={inventory} nested /></section>
     <section className={styles.actionGrid} aria-label="Akses cepat"><Link href="/hub/systems" className={styles.actionRow}><Boxes aria-hidden="true" /><span><strong>Sistem Saya</strong><small>Keanggotaan sistem akun Anda</small></span></Link><Link href="/hub/billing" className={styles.actionRow}><CreditCard aria-hidden="true" /><span><strong>Tagihan & paket</strong><small>Informasi yang tersedia untuk akun Anda</small></span></Link><Link href="/hub/support" className={styles.actionRow}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses, akun, dan langganan</small></span></Link></section>

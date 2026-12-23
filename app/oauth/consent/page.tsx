@@ -36,7 +36,7 @@ function ConsentError() {
         <span className={styles.oauthMark}><ShieldCheck aria-hidden="true" /></span>
         <p className={styles.eyebrow}>Webzoka SSO</p>
         <h1>Permintaan akses tidak tersedia</h1>
-        <p>Mulai kembali dari Customer Hub, lalu buka Webzoka Stock dari Sistem Saya.</p>
+        <p>Mulai kembali dari Customer Hub, lalu buka Webzoka Business dari Aplikasi Saya.</p>
         <Link className={styles.oauthPrimaryButton} href="/hub/systems" prefetch={false}>
           Kembali ke Customer Hub <ArrowRight aria-hidden="true" />
         </Link>
@@ -61,7 +61,7 @@ export default async function OAuthConsentPage({
     details = {
       authorization_id: 'preview-authorization',
       redirect_uri: 'https://stock.webzoka.com/auth/callback',
-      client: { name: 'Webzoka Stock' },
+      client: { name: 'Webzoka Business' },
       user: { email: 'pelanggan@webzoka.com' },
       scope: 'openid email profile',
     }
@@ -133,7 +133,7 @@ export default async function OAuthConsentPage({
         {previewMode ? (
           <div className={styles.oauthActions}>
             <Link className={styles.oauthPrimaryButton} href="/hub/systems" prefetch={false}>
-              Lanjut ke Webzoka Stock <ArrowRight aria-hidden="true" />
+              Lanjut ke Webzoka Business <ArrowRight aria-hidden="true" />
             </Link>
             <Link className={styles.oauthSecondaryButton} href="/hub/systems" prefetch={false}>
               Batal
@@ -144,7 +144,7 @@ export default async function OAuthConsentPage({
             <form action={approveWebzokaAuthorization}>
               <input type="hidden" name="authorization_id" value={details.authorization_id} />
               <button className={styles.oauthPrimaryButton} type="submit">
-                Lanjut ke Webzoka Stock <ArrowRight aria-hidden="true" />
+                Lanjut ke Webzoka Business <ArrowRight aria-hidden="true" />
               </button>
             </form>
             <form action={denyWebzokaAuthorization}>

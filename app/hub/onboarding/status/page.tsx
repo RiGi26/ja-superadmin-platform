@@ -12,7 +12,7 @@ const STATUS_COPY = {
   provisioning: { label: 'Sedang disiapkan', title: 'Stock sedang kami siapkan', description: 'Akun Anda aktif. Kami sedang menyiapkan Stock.', icon: Clock3 },
   portal_failed: { label: 'Perlu dicoba kembali', title: 'Penyiapan Stock tertunda', description: 'Akun Hub tetap aman. Anda dapat mencoba lagi tanpa membuat akun ganda.', icon: ShieldAlert },
   needs_attention: { label: 'Tim Webzoka memeriksa', title: 'Penyiapan memerlukan bantuan', description: 'Data akun Anda sudah tersimpan.', icon: ShieldAlert },
-  ready: { label: 'Siap digunakan', title: 'Webzoka Stock sudah aktif', description: 'Buka Stock dari Customer Hub dengan satu login Webzoka.', icon: CheckCircle2 },
+  ready: { label: 'Siap digunakan', title: 'Webzoka Business sudah aktif', description: 'Buka Webzoka Business dari Customer Hub dengan satu login Webzoka.', icon: CheckCircle2 },
   cancelled: { label: 'Dibatalkan', title: 'Pendaftaran tidak dilanjutkan', description: 'Hubungi tim Webzoka jika Anda ingin memulai kembali.', icon: ShieldAlert },
 } as const
 
@@ -50,7 +50,7 @@ export default async function OnboardingStatusPage({
       <StatusAutoRefresh active={processing} />
       <div className={styles.statusWrap}>
         <header className={styles.statusHeader}>
-          <p className={styles.eyebrow}>Aktivasi Webzoka Stock</p>
+          <p className={styles.eyebrow}>Aktivasi Webzoka Business</p>
           <h1>Status pendaftaran usaha</h1>
           <p>Proses ini aman untuk ditutup dan dibuka kembali. Kami menyimpan setiap tahap agar tidak ada akun ganda.</p>
         </header>

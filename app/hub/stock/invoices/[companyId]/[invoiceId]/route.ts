@@ -11,10 +11,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ com
 
   const display = stockInvoiceDisplay(record.companyName, record.invoice)
   const rows = stockInvoiceDetailRows(display).map(([label, value]) => `${label}: ${value}`)
-  const document = ['Rincian tagihan Webzoka Stock', '', ...rows, ''].join('\n')
+  const document = ['Rincian tagihan Webzoka Business', '', ...rows, ''].join('\n')
   return new Response(document, { headers: {
     ...headers,
     'Content-Type': 'text/plain; charset=utf-8',
-    'Content-Disposition': `attachment; filename="webzoka-stock-${record.invoice.id}.txt"`,
+    'Content-Disposition': `attachment; filename="webzoka-business-${record.invoice.id}.txt"`,
   } })
 }

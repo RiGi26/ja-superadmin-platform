@@ -80,7 +80,7 @@ export async function startManagedStockCheckout(input: {
   const { serverKey, snapApiUrl } = midtransConfigForMode('sandbox')
   const snapPayload = {
     transaction_details: { order_id: orderId, gross_amount: amount },
-    item_details: [{ id: 'stock-managed-subscription', price: amount, quantity: 1, name: 'Langganan Webzoka Stock' }],
+    item_details: [{ id: 'stock-managed-subscription', price: amount, quantity: 1, name: 'Langganan Webzoka Business' }],
     callbacks: { finish: hostedHub + '/hub/account?view=billing' },
     expiry: { unit: 'minutes', duration: 30 },
   }

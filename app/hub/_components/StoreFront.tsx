@@ -5,8 +5,8 @@ import { HubNavigation, type HubNavigationItem } from './HubNavigation'
 import styles from './store-front.module.css'
 
 const items: HubNavigationItem[] = [
-  { id: 'store-main', label: 'Webzoka Stock', href: '#store-main', icon: 'store' },
-  { id: 'features', label: 'Fitur Stock', href: '#features', icon: 'systems' },
+  { id: 'store-main', label: 'Webzoka Business', href: '#store-main', icon: 'store' },
+  { id: 'features', label: 'Fitur Business', href: '#features', icon: 'systems' },
   { id: 'stock-packages', label: 'Paket & harga', href: '#stock-packages', icon: 'billing' },
   { id: 'stock-faq', label: 'FAQ trial', href: '#stock-faq', icon: 'support' },
 ]
@@ -18,7 +18,7 @@ const workflows = [
 const questions = [
   ['Bagaimana memulai trial 14 hari?', 'Hubungi tim Webzoka untuk memastikan ketersediaan trial dan cakupan fitur yang dapat dicoba. Trial terpisah dari paket berbayar dan tidak memerlukan kartu kredit.'],
   ['Apakah saya langsung ditagih setelah trial?', 'Tidak. Anda tidak ditagih otomatis. Tidak ada pembayaran atau kartu kredit yang diperlukan saat mendaftar trial.'],
-  ['Apa bedanya akun Webzoka dan trial Stock?', 'Akun Webzoka memberi Anda akses ke Customer Hub. Membuat akun tidak otomatis memulai trial atau pembayaran Stock.'],
+  ['Apa bedanya akun Webzoka dan trial Webzoka Business?', 'Akun Webzoka memberi akses ke Customer Hub. Membuat akun tidak otomatis memulai trial atau pembayaran Webzoka Business.'],
   ['Bagaimana memilih Basic atau Pro?', 'Basic mencakup pesanan, katalog, dan persediaan untuk satu akun operator aktif. Pro menambahkan pemasok, purchase order, laporan keuangan, dan arus kas untuk tiga akun operator aktif.'],
   ['Apakah paket baru sudah dapat dibeli?', 'Pembelian mandiri paket baru belum dibuka. Harga ditampilkan sebagai informasi; hubungi tim Webzoka untuk konsultasi sebelum aktivasi.'],
 ]
@@ -41,22 +41,22 @@ export function StoreFront({ plans }: { plans: StockPlanChoice[] }) {
     <div className={styles.canvas}>
       <main id="store-main" tabIndex={-1} className={styles.wrap}>
         <section className={styles.hero} aria-labelledby="store-title">
-          <div><p className={styles.eyebrow}>Webzoka Stock</p><h1 id="store-title">Kelola pesanan<br />dan stok dalam<br />satu tempat.</h1>
+          <div><p className={styles.eyebrow}>Webzoka Business</p><h1 id="store-title">Kelola pesanan<br />dan stok dalam<br />satu tempat.</h1>
             <p className={styles.description}>Rapikan pesanan dan persediaan usaha Anda. Tambahkan pembelian dan laporan keuangan saat kebutuhan tim berkembang.</p>
-            <div className={styles.actions}><a className={styles.primary} href="#stock-packages">Lihat paket Stock</a><a className={styles.secondary} href="#features">Lihat fitur Stock</a></div>
+            <div className={styles.actions}><a className={styles.primary} href="#stock-packages">Lihat paket</a><a className={styles.secondary} href="#features">Lihat fitur</a></div>
             <p className={styles.note}>Harga bulanan yang jelas. Tidak ada tagihan otomatis.</p>
           </div>
-          <aside className={styles.featured} aria-label="Trial Webzoka Stock"><div className={styles.productTop}><span className={styles.productIcon}><Box aria-hidden="true" /></span><div><strong>Webzoka Stock</strong><p>Trial 14 hari</p></div><small>Sistem operasional</small></div>
+          <aside className={styles.featured} aria-label="Trial Webzoka Business"><div className={styles.productTop}><span className={styles.productIcon}><Box aria-hidden="true" /></span><div><strong>Webzoka Business</strong><p>Trial 14 hari</p></div><small>Sistem operasional</small></div>
             <h2>14 hari.<br />Tanpa tagihan otomatis.</h2><p>Trial terpisah dari paket berbayar. Hubungi tim Webzoka untuk memastikan ketersediaan dan cakupan fitur trial.</p>
             <div className={styles.capabilities}><span><ReceiptText aria-hidden="true" />Pesanan</span><span><Box aria-hidden="true" />Persediaan</span><span><UserRound aria-hidden="true" />Tim</span></div>
             <div className={styles.featuredBottom}><div><p>Setelah trial, mulai dari</p><strong>{minimum === null ? 'Harga belum tersedia' : currency(minimum)} {minimum !== null && <small>/ bulan</small>}</strong><p>Tidak ada tagihan otomatis</p></div><a href="#stock-packages">Pilih paket</a></div>
           </aside>
         </section>
-        <nav className={styles.jumps} aria-label="Jelajahi Webzoka Stock"><a href="#features"><Box aria-hidden="true" /><span><strong>Fitur Stock</strong><small>Yang bisa dikelola</small></span></a><a href="#stock-packages"><ReceiptText aria-hidden="true" /><span><strong>Paket & harga</strong><small>Basic dan Pro</small></span></a><a href="#stock-faq"><ShieldCheck aria-hidden="true" /><span><strong>Tentang trial</strong><small>Jawaban sebelum mulai</small></span></a></nav>
-        <section id="features" className={styles.section} aria-labelledby="features-title"><div className={styles.heading}><div><p className={styles.eyebrow}>Fitur Webzoka Stock</p><h2 id="features-title">Dari pesanan masuk<br />sampai persediaan tercatat.</h2></div><p>Pilih Basic untuk pesanan dan stok, atau Pro untuk menambahkan pembelian dan laporan keuangan.</p></div>
+        <nav className={styles.jumps} aria-label="Jelajahi Webzoka Business"><a href="#features"><Box aria-hidden="true" /><span><strong>Fitur Business</strong><small>Yang bisa dikelola</small></span></a><a href="#stock-packages"><ReceiptText aria-hidden="true" /><span><strong>Paket & harga</strong><small>Basic dan Pro</small></span></a><a href="#stock-faq"><ShieldCheck aria-hidden="true" /><span><strong>Tentang trial</strong><small>Jawaban sebelum mulai</small></span></a></nav>
+        <section id="features" className={styles.section} aria-labelledby="features-title"><div className={styles.heading}><div><p className={styles.eyebrow}>Fitur Webzoka Business</p><h2 id="features-title">Dari pesanan masuk<br />sampai persediaan tercatat.</h2></div><p>Pilih Basic untuk pesanan dan stok, atau Pro untuk menambahkan pembelian dan laporan keuangan.</p></div>
           <div className={styles.workflows}>{workflows.map(({ Icon, title, description, tier }) => <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{description}</p><span>{tier}</span></article>)}</div>
         </section>
-        <section id="stock-packages" className={styles.section} aria-labelledby="plans-title"><div className={styles.heading}><div><p className={styles.eyebrow}>Paket Webzoka Stock</p><h2 id="plans-title">Pilih paket sesuai<br />kebutuhan tim Anda.</h2></div></div>
+        <section id="stock-packages" className={styles.section} aria-labelledby="plans-title"><div className={styles.heading}><div><p className={styles.eyebrow}>Paket Webzoka Business</p><h2 id="plans-title">Pilih paket sesuai<br />kebutuhan tim Anda.</h2></div></div>
           <div className={styles.trial}><ShieldCheck aria-hidden="true" /><div><strong>Trial 14 hari terpisah dari paket berbayar.</strong><p>Tanpa kartu kredit dan tanpa tagihan otomatis. Hubungi tim Webzoka untuk memulai.</p></div></div>
           {plans.length ? <div className={styles.plans}>{plans.map(plan => <article className={`${styles.plan} ${plan.tier === 'pro' ? styles.featuredPlan : ''}`} key={plan.id}>
             <p className={styles.purpose}>{planCopy[plan.tier][0]}</p><h3>{plan.name}</h3>

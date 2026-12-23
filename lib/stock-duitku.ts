@@ -32,7 +32,7 @@ export function duitkuSandbox(product: 'stock' | 'lms' | 'lms-pilot' = 'stock') 
       if (!prices.includes(amount)) throw Error('DUITKU_AMOUNT')
       if (!pattern.test(order) || !email) throw Error('DUITKU_ORDER')
       const body = JSON.stringify({ paymentAmount: amount, merchantOrderId: order,
-        productDetails: lms ? (amount === 119000 ? 'Webzoka LMS Basic bulanan' : 'Webzoka LMS Pro bulanan') : amount === 149000 ? 'Webzoka Stock Basic bulanan' : 'Webzoka Stock Pro bulanan', email, paymentMethod: '', expiryPeriod: 30,
+        productDetails: lms ? (amount === 119000 ? 'Webzoka LMS Basic bulanan' : 'Webzoka LMS Pro bulanan') : amount === 149000 ? 'Webzoka Business Basic bulanan' : 'Webzoka Business Pro bulanan', email, paymentMethod: '', expiryPeriod: 30,
         callbackUrl: hub + (lms ? '/api/lms/duitku' : '/api/billing/duitku'), returnUrl: hub + '/hub/account?view=billing' })
       const stamp = String(Date.now())
       const result = await post('https://api-sandbox.duitku.com/api/merchant/createInvoice', body, {
