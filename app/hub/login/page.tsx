@@ -6,6 +6,7 @@ import { Headset, LayoutGrid, ReceiptText, UserRound } from 'lucide-react'
 import { GOOGLE_DEV_PATH, googleDevConfig, googleDevLocalHeaders } from '@/lib/google-oauth-dev'
 import { createClient } from '@/lib/supabase/server'
 import { safeHubReturnPath } from '@/lib/hub-return-path'
+import { publicHubHref } from '@/lib/hub-navigation'
 import { logoutHubAccount } from '../account/actions'
 import { HubLoginForm } from './HubLoginForm'
 import { GoogleSocialEntry } from './GoogleSocialEntry'
@@ -19,6 +20,9 @@ export default async function HubLoginPage({
 }) {
   const query = await searchParams
   const next = safeHubReturnPath(query.next)
+  const requestHeaders = await headers()
+  const host = requestHeaders.get('host')
+  const href = (path: string) => publicHubHref(path, host)
 
   if (process.env.NODE_ENV !== 'production' && process.env.HUB_PREVIEW_MODE === 'true') {
     redirect('/hub')
@@ -31,7 +35,7 @@ export default async function HubLoginPage({
     const identity = await db.auth.getUser().catch(() => null)
     const user = identity?.data.user
     if (!identity?.error && user?.email && user.email_confirmed_at && !user.is_anonymous && user.id === data.claims.sub) {
-      redirect(next ?? (data.claims.user_role === 'superadmin' ? '/dashboard' : '/hub/account'))
+      redirect(href(next ?? (data.claims.user_role === 'superadmin' ? '/dashboard' : '/hub/account')))
     }
     invalidSession = true
   }
@@ -45,7 +49,7 @@ export default async function HubLoginPage({
           <span className={styles.wordmark} translate="no">webzoka</span>
         </a>
         <nav aria-label="Navigasi publik">
-          <Link className={styles.storeLink} href="/hub/store">
+          <Link className={styles.storeLink} href={href('/hub/store')}>
             Jelajahi produk
           </Link>
         </nav>
@@ -82,8 +86,8 @@ export default async function HubLoginPage({
               </form>
             ) : null}
             <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />
-            <HubLoginForm next={next} />
-            {!next && googleDevConfig(process.env) && googleDevLocalHeaders(await headers()) ? (
+            <HubLoginForm next={next} forgotHref={href('/hub/forgot-password')} />
+            {!next && googleDevConfig(process.env) && googleDevLocalHeaders(requestHeaders) ? (
               <form method="post" action={`${GOOGLE_DEV_PATH}/start`} className={styles.devForm}>
                 <button type="submit" className={styles.secondaryButton}>
                   Masuk dengan Google (uji lokal)
@@ -97,7 +101,7 @@ export default async function HubLoginPage({
               </p>
             ) : null}
             <p className={styles.signup}>
-              Belum punya akun? <Link href={`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Buat akun</Link>
+              Belum punya akun? <Link href={href(`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`)}>Buat akun</Link>
             </p>
           </section>
 

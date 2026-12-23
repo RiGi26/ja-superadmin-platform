@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { after } from 'next/server'
 import { z } from 'zod'
 import { signBillingToken } from '@/lib/billing-link'
@@ -10,6 +11,7 @@ import { hubAppUrl } from '@/lib/hub-app-url'
 import { getOnboardingStatus } from '@/lib/customer-onboarding'
 import { createClient } from '@/lib/supabase/server'
 import { safeHubReturnPath } from '@/lib/hub-return-path'
+import { publicHubHref } from '@/lib/hub-navigation'
 import { emitStockAuthorityEvent } from '@/lib/stock-authority-delivery'
 
 export type HubLoginState = { error: string | null }
@@ -47,9 +49,10 @@ export async function loginToHub(
     return { error: 'Sesi tidak dapat diverifikasi. Silakan coba lagi.' }
   }
 
-  if (next) redirect(next)
+  const host = (await headers()).get('host')
+  if (next) redirect(publicHubHref(next, host))
   if (claims.user_role === 'superadmin') redirect('/dashboard')
-  redirect('/hub/account')
+  redirect(publicHubHref('/hub/account', host))
 }
 
 export async function logoutFromHub() {
@@ -63,7 +66,7 @@ export async function logoutFromHub() {
     }
   } catch { /* Push revocation is best-effort and must not block Hub logout. */ }
   await db.auth.signOut()
-  redirect('/hub/login')
+  redirect(publicHubHref('/hub/login', (await headers()).get('host')))
 }
 
 export async function requestHubPasswordReset(
@@ -128,7 +131,7 @@ export async function updateHubPassword(
     after(() => emitStockAuthorityEvent({ eventType: 'subject_revoked', coreSubject: ownerUserId }))
   }
   await db.auth.signOut()
-  redirect('/hub/login?message=password_updated')
+  redirect(publicHubHref('/hub/login?message=password_updated', (await headers()).get('host')))
 }
 
 // Capabilities are issued only by this explicit Billing form submission.

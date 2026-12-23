@@ -24,7 +24,7 @@ function SubmitButton() {
   )
 }
 
-export function HubLoginForm({ next }: { next?: string | null }) {
+export function HubLoginForm({ next, forgotHref = '/hub/forgot-password' }: { next?: string | null; forgotHref?: string }) {
   const [state, action] = useActionState(loginToHub, initialState)
   const [passwordVisible, setPasswordVisible] = useState(false)
   const errorRef = useRef<HTMLParagraphElement>(null)
@@ -81,7 +81,7 @@ export function HubLoginForm({ next }: { next?: string | null }) {
       </div>
 
       <div className={styles.forgotRow}>
-        <Link href="/hub/forgot-password">Lupa kata sandi?</Link>
+        <Link href={forgotHref}>Lupa kata sandi?</Link>
       </div>
 
       {state.error ? (

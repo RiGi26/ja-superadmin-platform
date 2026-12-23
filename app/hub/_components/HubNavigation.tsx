@@ -9,8 +9,8 @@ import styles from './hub-navigation.module.css'
 export type HubNavigationItem = { id: string; label: string; href: string; icon: 'home' | 'systems' | 'store' | 'billing' | 'support' }
 const icons = { home: Home, systems: LayoutGrid, store: Box, billing: ReceiptText, support: CircleHelp }
 
-export function HubNavigation({ label, home, items, current, footer, workspaceName }: {
-  label: string; home: string; items: HubNavigationItem[]; current: string; footer: ReactNode; workspaceName?: string
+export function HubNavigation({ label, home, items, current, footer, workspaceName, workspaceHref = '/hub/account?view=systems' }: {
+  label: string; home: string; items: HubNavigationItem[]; current: string; footer: ReactNode; workspaceName?: string; workspaceHref?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -49,7 +49,7 @@ export function HubNavigation({ label, home, items, current, footer, workspaceNa
     return <div className={styles.content}>
       {brand()}
       {workspaceName && (
-        <a href="/hub/account?view=systems" className={styles.workspace} onClick={close}>
+        <a href={workspaceHref} className={styles.workspace} onClick={close}>
           <span aria-hidden="true">{workspaceName.slice(0, 2).toUpperCase()}</span>
           <strong>{workspaceName}<small>Aplikasi Saya</small></strong>
         </a>
@@ -58,8 +58,8 @@ export function HubNavigation({ label, home, items, current, footer, workspaceNa
       <nav className={styles.nav} aria-label={`Navigasi ${label}`}>
         {items.map(item => {
           const Icon = icons[item.icon]
-          // Account sections must request fresh server state across the public redirect.
-          const NavigationLink = item.href.startsWith('/hub/account?view=') ? 'a' : Link
+          // Account sections must request fresh server state across the public route.
+          const NavigationLink = item.href.startsWith('/hub/account?view=') || item.href.startsWith('/account?view=') ? 'a' : Link
           return <NavigationLink key={item.id} href={item.href} aria-current={item.id === section ? 'page' : undefined} onClick={() => { setSection(item.id); close() }}>
             <Icon aria-hidden="true" /><span>{item.label}</span>
           </NavigationLink>

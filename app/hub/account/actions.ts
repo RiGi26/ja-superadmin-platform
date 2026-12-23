@@ -1,9 +1,11 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { clearHubSessionCookies } from '@/lib/hub-session'
+import { publicHubHref } from '@/lib/hub-navigation'
 import { emitStockAuthorityEvent } from '@/lib/stock-authority-delivery'
 
 export async function logoutHubAccount() {
@@ -20,5 +22,5 @@ export async function logoutHubAccount() {
     await db.auth.signOut({ scope: 'local' })
   } catch { /* Provider availability must not prevent local logout. */ }
   await clearHubSessionCookies()
-  redirect('/hub/login')
+  redirect(publicHubHref('/hub/login', (await headers()).get('host')))
 }

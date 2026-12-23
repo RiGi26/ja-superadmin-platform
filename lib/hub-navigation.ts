@@ -54,6 +54,14 @@ export function publicHubPath(pathname: string, hostname: string): string {
   return pathname
 }
 
+export function publicHubHref(href: string, hostHeader?: string | null): string {
+  const hostname = hubRequestHostname('', hostHeader)
+  if (hostname !== HUB_PUBLIC_HOST) return href
+  const [baseAndSearch, hash = ''] = href.split('#', 2)
+  const [pathname, search = ''] = baseAndSearch.split('?', 2)
+  return `${publicHubPath(pathname, hostname)}${search ? `?${search}` : ''}${hash ? `#${hash}` : ''}`
+}
+
 /** Remove only redundant navigation state, preserving callback and continuation selectors. */
 export function canonicalHubUrl(input: URL, migration?: {
   production: boolean; configuredOrigin?: string; method?: string;

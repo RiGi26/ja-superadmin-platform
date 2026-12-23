@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { ShieldCheck } from 'lucide-react'
 import { HubSignupForm } from './HubSignupForm'
@@ -8,15 +9,18 @@ import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 import styles from '../login/login.module.css'
 import signup from './signup.module.css'
 import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'
+import { publicHubHref } from '@/lib/hub-navigation'
 
 export const metadata = { title: 'Buat Akun | Webzoka Customer Hub', referrer: 'same-origin' as const, robots: { index: false, follow: false } }
 
 export default async function HubSignupPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const query = await searchParams
   const next = safeRegistrationReturn(query.next)
+  const host = (await headers()).get('host')
+  const href = (path: string) => publicHubHref(path, host)
   const db = await createClient()
   const { data } = await db.auth.getClaims()
-  if (data?.claims?.sub) redirect(next ?? '/hub/account')
+  if (data?.claims?.sub) redirect(href(next ?? '/hub/account'))
 
   return (
     <div className={`${styles.page} ${signup.page}`} lang="id">
@@ -26,7 +30,7 @@ export default async function HubSignupPage({ searchParams }: { searchParams: Pr
           <Image src="/logo-rocket.png" alt="" width={44} height={44} priority unoptimized />
           <span className={`${styles.wordmark} ${signup.wordmark}`} translate="no">webzoka</span>
         </a>
-        <nav aria-label="Navigasi publik"><Link className={`${styles.storeLink} ${signup.storeLink}`} href="/hub/store">Jelajahi produk</Link></nav>
+        <nav aria-label="Navigasi publik"><Link className={`${styles.storeLink} ${signup.storeLink}`} href={href('/hub/store')}>Jelajahi produk</Link></nav>
       </header>
       <main className={styles.main}>
         <div className={styles.layout}>
