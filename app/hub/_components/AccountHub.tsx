@@ -96,8 +96,8 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
             <p className={styles.muted}>{homeDescription}</p>
             {ready && !multiple && <p className={styles.verified}><Check aria-hidden="true" />Pemilik usaha</p>}
             <div className={styles.buttonRow}>
-              <a className={styles.primaryButton} href={action.href}>{action.label}</a>
-              <a className={styles.secondaryButton} href={help}>Bantuan akun</a>
+              <Link className={styles.primaryButton} href={action.href} prefetch={false}>{action.label}</Link>
+              <Link className={styles.secondaryButton} href={help} prefetch={false}>Bantuan akun</Link>
             </div>
           </article>
           <aside className={styles.nextCard}>
@@ -106,7 +106,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
             <h2>{action.title}</h2><p>{action.detail}</p>
           </aside>
         </div>
-        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href={systems}><LayoutGrid aria-hidden="true" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></a><a className={styles.actionRow} href={href('/hub/account?view=billing')}><ReceiptText aria-hidden="true" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>
+        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><Link className={styles.actionRow} href={systems} prefetch={false}><LayoutGrid aria-hidden="true" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></Link><Link className={styles.actionRow} href={href('/hub/account?view=billing')} prefetch={false}><ReceiptText aria-hidden="true" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></Link><Link className={styles.actionRow} href={help} prefetch={false}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></Link></div></section>
       </>}
       {view === 'systems' && lms && (
         <section className={styles.workspaceCard} aria-label="Akses LMS">

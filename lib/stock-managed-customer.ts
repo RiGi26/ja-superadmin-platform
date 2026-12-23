@@ -19,7 +19,12 @@ export async function verifyManagedStockCustomer(client: Awaited<ReturnType<type
   const initial = await client.auth.getSession()
   const token = initial.data.session?.access_token
   if (initial.error || !token || token.length > 8192 || /[\s,]/.test(token)) throw new Error('AUTH_REQUIRED')
-  const [identity, proof] = await Promise.all([client.auth.getUser(token), client.auth.getClaims(token)])
+  const [identity, proof, live] = await Promise.all([
+    client.auth.getUser(token),
+    client.auth.getClaims(token),
+    client.rpc('core_v2_stock_google_session').setHeader('Authorization', 'Bearer ' + token)
+      .abortSignal(AbortSignal.timeout(2500)),
+  ])
   if (identity.error || proof.error) throw new Error('AUTH_REQUIRED')
   const claims = customerClaims.parse(proof.data?.claims)
   const user = verifyNativeAccount(identity.data.user, claims.sub)
@@ -28,8 +33,6 @@ export async function verifyManagedStockCustomer(client: Awaited<ReturnType<type
       claims.iat >= claims.exp || claims.exp <= now || (claims.nbf !== undefined && claims.nbf > now)) {
     throw new Error('STOCK_CUSTOMER_REQUIRED')
   }
-  const live = await client.rpc('core_v2_stock_google_session').setHeader('Authorization', 'Bearer ' + token)
-    .abortSignal(AbortSignal.timeout(2500))
   const final = await client.auth.getSession()
   const until = Math.min(start + 30_000, claims.exp * 1000)
   if (live.error || live.data !== true || final.error || final.data.session?.access_token !== token || until <= Date.now()) {

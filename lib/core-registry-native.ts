@@ -84,11 +84,14 @@ async function verifyCoreToken(client: Awaited<ReturnType<typeof createClient>>,
   const started = Date.now()
   // Live account, verified claims and installed managed-session RPC must all
   // observe the SAME bearer. No fallback to stored users or a service credential.
-  const userResult = await client.auth.getUser(token)
-  if (userResult.error) throw new Error('AUTH_REQUIRED')
+  const [userResult, claimsResult, live] = await Promise.all([
+    client.auth.getUser(token),
+    client.auth.getClaims(token),
+    client.rpc('core_registry_session_is_live')
+      .setHeader('Authorization', `Bearer ${token}`),
+  ])
+  if (userResult.error || claimsResult.error) throw new Error('AUTH_REQUIRED')
   const user = verifiedAccount(userResult.data.user)
-  const claimsResult = await client.auth.getClaims(token)
-  if (claimsResult.error) throw new Error('AUTH_REQUIRED')
   const claims = claimsSchema.parse(claimsResult.data?.claims)
   if (expectedClientId !== undefined && uuid.parse(claimsResult.data?.claims.client_id) !== expectedClientId) {
     throw new Error('AUTH_REQUIRED')
@@ -98,8 +101,6 @@ async function verifyCoreToken(client: Awaited<ReturnType<typeof createClient>>,
       claims.iat >= claims.exp || (claims.nbf !== undefined && claims.nbf > now)) {
     throw new Error('AUTH_REQUIRED')
   }
-  const live = await client.rpc('core_registry_session_is_live')
-    .setHeader('Authorization', `Bearer ${token}`)
   const until = Math.min(claims.exp * 1000, started + 30_000)
   if (live.error || live.data !== true || until <= Date.now()) throw new Error('AUTH_REQUIRED')
   const actor = Object.freeze({ subject: user.id, session: claims.session_id,

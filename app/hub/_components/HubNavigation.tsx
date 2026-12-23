@@ -49,20 +49,20 @@ export function HubNavigation({ label, home, items, current, footer, workspaceNa
     return <div className={styles.content}>
       {brand()}
       {workspaceName && (
-        <a href={workspaceHref} className={styles.workspace} onClick={close}>
+        <Link href={workspaceHref} prefetch={false} className={styles.workspace} onClick={close}>
           <span aria-hidden="true">{workspaceName.slice(0, 2).toUpperCase()}</span>
           <strong>{workspaceName}<small>Aplikasi Saya</small></strong>
-        </a>
+        </Link>
       )}
       <p className={styles.label}>Menu utama</p>
       <nav className={styles.nav} aria-label={`Navigasi ${label}`}>
         {items.map(item => {
           const Icon = icons[item.icon]
-          // Account sections must request fresh server state across the public route.
-          const NavigationLink = item.href.startsWith('/hub/account?view=') || item.href.startsWith('/account?view=') ? 'a' : Link
-          return <NavigationLink key={item.id} href={item.href} aria-current={item.id === section ? 'page' : undefined} onClick={() => { setSection(item.id); close() }}>
+          // Disable prefetch so account sections always request fresh dynamic server state.
+          const isAccountView = item.href.startsWith('/hub/account?view=') || item.href.startsWith('/account?view=')
+          return <Link key={item.id} href={item.href} prefetch={isAccountView ? false : undefined} aria-current={item.id === section ? 'page' : undefined} onClick={() => { setSection(item.id); close() }}>
             <Icon aria-hidden="true" /><span>{item.label}</span>
-          </NavigationLink>
+          </Link>
         })}
       </nav>
       <div className={styles.footer}>{footer}</div>

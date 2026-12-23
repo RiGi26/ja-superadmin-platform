@@ -29,15 +29,21 @@ export default async function HubLoginPage({
   }
 
   const db = await createClient()
-  const { data } = await db.auth.getClaims()
+  const snapshot = await db.auth.getSession()
+  const token = snapshot.data.session?.access_token
   let invalidSession = false
-  if (data?.claims?.sub) {
-    const identity = await db.auth.getUser().catch(() => null)
-    const user = identity?.data.user
-    if (!identity?.error && user?.email && user.email_confirmed_at && !user.is_anonymous && user.id === data.claims.sub) {
-      redirect(href(next ?? (data.claims.user_role === 'superadmin' ? '/dashboard' : '/hub/account')))
+  if (token) {
+    const [{ data }, identity] = await Promise.all([
+      db.auth.getClaims(token).catch(() => ({ data: null })),
+      db.auth.getUser(token).catch(() => null),
+    ])
+    if (data?.claims?.sub) {
+      const user = identity?.data.user
+      if (!identity?.error && user?.email && user.email_confirmed_at && !user.is_anonymous && user.id === data.claims.sub) {
+        redirect(href(next ?? (data.claims.user_role === 'superadmin' ? '/dashboard' : '/hub/account')))
+      }
+      invalidSession = true
     }
-    invalidSession = true
   }
 
   return (
