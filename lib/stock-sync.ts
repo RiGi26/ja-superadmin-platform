@@ -12,6 +12,7 @@ import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { approvedOffer, isVersionedPlan } from '@/lib/plan-catalog'
 import { deliverStockPaidActivation } from '@/lib/stock-paid-activation'
+import { emitStockAuthorityEventForTenant } from '@/lib/stock-authority-delivery'
 import { sandboxSyncReplayProbeAllowed } from '@/lib/billing-sandbox-uat'
 
 // Core enum tier → Stock plan_tier. Stock REJECTS 'enterprise' (only
@@ -30,6 +31,12 @@ export async function syncStockTenant(tenantId: string, event = 'core_sync'): Pr
   // Payment delivery has its own persisted retry state and cannot depend on the
   // availability of the legacy entitlement mirror request below.
   await deliverStockPaidActivation(tenantId)
+  const authorityEventType =
+    event === 'subscription_past_due' || event === 'suspended' ? 'company_suspended'
+      : event === 'cancelled' || event === 'subscription_cancelled' ? 'company_cancelled'
+        : event === 'plan_changed' || event === 'downgraded' || event === 'upgraded' ? 'plan_changed'
+          : 'company_updated'
+  await emitStockAuthorityEventForTenant(tenantId, authorityEventType).catch(() => {})
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[stock-sync] BILLING_SYNC_SECRET belum di-set')

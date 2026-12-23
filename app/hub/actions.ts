@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { signBillingToken } from '@/lib/billing-link'
 import { getHubBillingOwnerTenant, getHubFirstPurchaseOwnerTenant } from '@/lib/hub-billing'
@@ -9,6 +10,7 @@ import { hubAppUrl } from '@/lib/hub-app-url'
 import { getOnboardingStatus } from '@/lib/customer-onboarding'
 import { createClient } from '@/lib/supabase/server'
 import { safeHubReturnPath } from '@/lib/hub-return-path'
+import { emitStockAuthorityEvent } from '@/lib/stock-authority-delivery'
 
 export type HubLoginState = { error: string | null }
 export type HubRecoveryState = {
@@ -52,6 +54,14 @@ export async function loginToHub(
 
 export async function logoutFromHub() {
   const db = await createClient()
+  try {
+    const { data: claimsData } = await db.auth.getClaims()
+    const sub = claimsData?.claims?.sub
+    const sessionId = claimsData?.claims?.session_id
+    if (typeof sub === 'string' && typeof sessionId === 'string') {
+      after(() => emitStockAuthorityEvent({ eventType: 'session_revoked', coreSubject: sub, coreSessionId: sessionId }))
+    }
+  } catch { /* Push revocation is best-effort and must not block Hub logout. */ }
   await db.auth.signOut()
   redirect('/hub/login')
 }
@@ -114,6 +124,9 @@ export async function updateHubPassword(
     if (onboarding) redirect(`/hub/onboarding/status?request=${encodeURIComponent(onboardingId)}`)
   }
 
+  if (ownerUserId) {
+    after(() => emitStockAuthorityEvent({ eventType: 'subject_revoked', coreSubject: ownerUserId }))
+  }
   await db.auth.signOut()
   redirect('/hub/login?message=password_updated')
 }

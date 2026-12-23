@@ -7,6 +7,7 @@ import { verifyNativeCoreSession } from '@/lib/core-registry-native'
 import { STOCK_MEMBERSHIP_RUNTIME_ENABLED } from '@/lib/stock-membership-protocol'
 import { STOCK_MEMBER_LIFECYCLE_ENABLED, parseStockMemberEvent } from '@/lib/stock-member-protocol'
 import { deliverStockMemberEvent } from '@/lib/stock-member-delivery'
+import { emitStockAuthorityEvent } from '@/lib/stock-authority-delivery'
 
 const uuid=z.uuid(),role=z.enum(['admin','staff','produksi'])
 const command=z.object({companyId:uuid,membershipId:uuid,commandId:uuid,expectedRevision:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER-1),
@@ -59,7 +60,15 @@ export async function changeStockMember(input: unknown): Promise<StockMemberOwne
         event.action!==fields.action || event.previousRevision!==fields.expectedRevision ||
         (fields.action==='role' && event.role!==fields.role))return 'unconfirmed'
       // Durable delivery continues even if the native session expires after commit.
-      after(()=>deliverStockMemberEvent(event.eventId).then(()=>{}))
+      after(() => deliverStockMemberEvent(event.eventId).then(() => {}))
+      after(() => emitStockAuthorityEvent({
+        eventType: event.action === 'revoke' ? 'member_revoked' : 'role_changed',
+        companyId: event.companyId,
+        instanceId: event.instanceId,
+        membershipId: event.membershipId,
+        coreSubject: event.coreSubject,
+        minRevision: event.action === 'role' ? event.revision : null,
+      }).then(() => {}))
       await current();return 'saved'
     }
     if(result.data?.status==='unchanged' && Object.keys(result.data).sort().join(',')==='membershipId,revision,status' &&

@@ -6,6 +6,7 @@ import { syncTenantPortal } from '@/lib/lms-sync'
 import { hubAppUrl } from '@/lib/hub-app-url'
 import { reconcileStockPaidActivations } from '@/lib/stock-paid-activation'
 import { reconcileStockMemberEvents } from '@/lib/stock-member-delivery'
+import { reconcileStockAuthorityEvents } from '@/lib/stock-authority-delivery'
 import { managedStockBilling } from '@/lib/stock-billing-authority'
 
 /**
@@ -48,6 +49,7 @@ export async function GET(request: Request) {
 
   after(() => reconcileStockPaidActivations())
   after(() => reconcileStockMemberEvents())
+  after(() => reconcileStockAuthorityEvents())
 
   const db = createAdminClient()
   const now = new Date()
