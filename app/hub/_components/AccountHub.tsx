@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { canLinkGoogle, GOOGLE_SOCIAL_PATH } from '@/lib/google-social'
 import Link from 'next/link'
 import { BadgeCheck, Box, Building2, Check, LayoutGrid, LogOut, MessageCircle, ReceiptText } from 'lucide-react'
+import { STOCK_E1_APP_ORIGIN } from '@/lib/e1-realm'
+import { STOCK_MEMBERSHIP_RUNTIME_ENABLED } from '@/lib/stock-membership-protocol'
 import type { HubAccount } from '@/lib/hub-account'
 import { logoutHubAccount } from '../account/actions'
 import { HubNavigation, type HubNavigationItem } from './HubNavigation'
@@ -8,6 +11,7 @@ import styles from './hub-interior.module.css'
 import type { StockBillingAccount } from '@/lib/stock-self-payment'
 import { HUB_PUBLIC_HOST, publicHubHref } from '@/lib/hub-navigation'
 import { StockBillingPanel } from './StockBillingPanel'
+import { AutoStockLaunch } from './AutoStockLaunch'
 
 export type AccountHubView = 'home' | 'systems' | 'billing' | 'support'
 
@@ -68,6 +72,31 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
     return { href: systems, label: 'Periksa akses', title: 'Belum bisa membuka aplikasi?', detail: 'Periksa akun yang Anda gunakan atau hubungi bantuan.' }
   }
   const action = nextAction()
+  const launchWorkspace =
+    autoLaunchStock && view === 'systems' && billing?.status === 'ready' && billing.workspaces.length === 1
+      ? billing.workspaces[0]
+      : null
+  const launchMembership = launchWorkspace?.accessProtocol === 'membership'
+  const canAutoLaunchStock = Boolean(
+    launchWorkspace &&
+    launchWorkspace.activation === 'active' &&
+    (!launchMembership || STOCK_MEMBERSHIP_RUNTIME_ENABLED),
+  )
+  if (canAutoLaunchStock && launchWorkspace) {
+    const entryPath = launchMembership ? '/api/auth/stock-membership/selection/start' : '/api/auth/e1/start'
+    return (
+      <AutoStockLaunch
+        fullScreen
+        action={`${STOCK_E1_APP_ORIGIN}${entryPath}`}
+        companyId={launchWorkspace.companyId}
+        reservationId={launchWorkspace.reservationId}
+        commandId={randomUUID()}
+        companyName={launchWorkspace.companyName}
+        buttonClassName={styles.primaryButton}
+        hubHref={systems}
+      />
+    )
+  }
   return <div className={styles.hubShell}>
     <a className={styles.skipLink} href="#hub-main">Lewati ke konten utama</a>
     <HubNavigation workspaceName={ready ? title : 'Usaha saya'} workspaceHref={systems} label="Customer Hub" home={href('/hub/account')} items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />

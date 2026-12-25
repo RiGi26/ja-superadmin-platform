@@ -16,7 +16,7 @@ import styles from './login.module.css'
 export default async function HubLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; message?: string }>
+  searchParams: Promise<{ next?: string; message?: string; provider?: string }>
 }) {
   const query = await searchParams
   const next = safeHubReturnPath(query.next)
@@ -44,6 +44,39 @@ export default async function HubLoginPage({
       }
       invalidSession = true
     }
+  }
+
+  const autoGoogle =
+    GOOGLE_SOCIAL_RUNTIME_ENABLED &&
+    query.provider === 'google' &&
+    !query.message &&
+    !invalidSession
+
+  if (autoGoogle) {
+    const emailLoginHref = href(`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`)
+    return (
+      <main className={styles.handoffScreen} lang="id">
+        <section className={styles.handoffCard} aria-labelledby="google-handoff-title">
+          <div className={styles.handoffBrand}>
+            <Image src="/logo-rocket.png" alt="" width={36} height={36} priority unoptimized />
+            <span className={styles.handoffWordmark} translate="no">webzoka</span>
+          </div>
+          <div className={styles.handoffSpinner} aria-hidden="true" />
+          <h1 id="google-handoff-title" className={styles.handoffTitle}>
+            Menghubungkan ke Google
+          </h1>
+          <p className={styles.handoffSubtitle} role="status" aria-live="polite">
+            {next === '/hub/account?view=systems&launch=stock'
+              ? 'Mengarahkan ke akun Google untuk membuka Webzoka Business…'
+              : 'Mengarahkan ke akun Google Anda…'}
+          </p>
+          <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} compact />
+          <Link className={styles.handoffEmailLink} href={emailLoginHref}>
+            Masuk dengan email
+          </Link>
+        </section>
+      </main>
+    )
   }
 
   return (
