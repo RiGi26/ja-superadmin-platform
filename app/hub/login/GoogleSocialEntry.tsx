@@ -3,8 +3,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import styles from './login.module.css'
 
-export function GoogleSocialEntry({ enabled, next, signup = false, compact = false }: { enabled: boolean; next?: string | null; signup?: boolean; compact?: boolean }) {
+const FALLBACK_DELAY_MS = 3000
+
+export function GoogleSocialEntry({
+  enabled,
+  next,
+  signup = false,
+  compact = false,
+  emailHref,
+}: {
+  enabled: boolean
+  next?: string | null
+  signup?: boolean
+  compact?: boolean
+  emailHref?: string
+}) {
   const [pending, setPending] = useState(false)
+  const [showFallback, setShowFallback] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const autoStarted = useRef(false)
 
@@ -23,8 +38,12 @@ export function GoogleSocialEntry({ enabled, next, signup = false, compact = fal
     url.searchParams.delete('provider')
     const clean = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '')
     window.history.replaceState(null, '', clean)
+    const fallbackTimer = compact ? window.setTimeout(() => setShowFallback(true), FALLBACK_DELAY_MS) : undefined
     formRef.current?.requestSubmit()
-  }, [enabled, signup])
+    return () => {
+      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
+    }
+  }, [enabled, signup, compact])
 
   if (!enabled) return null
 
@@ -33,6 +52,39 @@ export function GoogleSocialEntry({ enabled, next, signup = false, compact = fal
   function submit(event: FormEvent<HTMLFormElement>) {
     if (pending) event.preventDefault()
     else setPending(true)
+  }
+
+  if (compact) {
+    return (
+      <form ref={formRef} method="post" action="/api/auth/social/google/start" className={styles.devForm}
+        onSubmit={submit} aria-label={label} aria-busy={pending}>
+        <input type="hidden" name="next" value={next ?? '/hub/account'} />
+        {showFallback && (
+          <div className={styles.handoffFallback}>
+            <button type="submit" className={styles.secondaryButton}>
+              Lanjutkan
+            </button>
+            {emailHref && (
+              <a className={styles.handoffEmailLink} href={emailHref}>
+                Masuk dengan email
+              </a>
+            )}
+          </div>
+        )}
+        <noscript>
+          <div className={styles.handoffFallback}>
+            <button type="submit" className={styles.secondaryButton}>
+              Lanjutkan
+            </button>
+            {emailHref && (
+              <a className={styles.handoffEmailLink} href={emailHref}>
+                Masuk dengan email
+              </a>
+            )}
+          </div>
+        </noscript>
+      </form>
+    )
   }
 
   return (
@@ -59,7 +111,7 @@ export function GoogleSocialEntry({ enabled, next, signup = false, compact = fal
               d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.84 1.03 6.85l4 3.14c.98-2.94 3.73-5.24 6.97-5.24Z"
             />
           </svg>
-          {pending ? 'Menghubungkan ke Google…' : compact ? 'Lanjutkan dengan Google' : label}
+          {pending ? 'Menghubungkan ke Google…' : label}
         </button>
         {signup && (
           <p id={noticeId} className={styles.returnHint}>
@@ -67,7 +119,7 @@ export function GoogleSocialEntry({ enabled, next, signup = false, compact = fal
           </p>
         )}
       </form>
-      {!compact && <p className={styles.returnHint}>{signup ? 'Atau daftar dengan email' : 'Atau masuk dengan email'}</p>}
+      <p className={styles.returnHint}>{signup ? 'Atau daftar dengan email' : 'Atau masuk dengan email'}</p>
     </>
   )
 }

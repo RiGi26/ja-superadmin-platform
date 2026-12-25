@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import styles from './hub-interior.module.css'
+
+const FALLBACK_DELAY_MS = 3000
 
 export function AutoStockLaunch({
   action,
@@ -26,6 +28,7 @@ export function AutoStockLaunch({
   const formRef = useRef<HTMLFormElement>(null)
   const logoRef = useRef<HTMLImageElement>(null)
   const started = useRef(false)
+  const [showFallback, setShowFallback] = useState(false)
 
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -35,7 +38,12 @@ export function AutoStockLaunch({
     }
     window.addEventListener('pageshow', onPageShow)
 
-    let timer: number | undefined
+    let submitTimer: number | undefined
+    let fallbackTimer: number | undefined
+    if (fullScreen) {
+      fallbackTimer = window.setTimeout(() => setShowFallback(true), FALLBACK_DELAY_MS)
+    }
+
     if (!started.current) {
       started.current = true
       // Strip launch=stock before submitting so browser Back from Stock does not loop.
@@ -48,14 +56,15 @@ export function AutoStockLaunch({
       const submitNow = () => formRef.current?.submit()
       // Give the 8 KB brand mark a tiny moment to decode on slow mobile links so iOS does not flash a broken icon.
       if (fullScreen && logoRef.current && !logoRef.current.complete) {
-        timer = window.setTimeout(submitNow, 180)
+        submitTimer = window.setTimeout(submitNow, 180)
       } else {
         submitNow()
       }
     }
 
     return () => {
-      if (timer !== undefined) window.clearTimeout(timer)
+      if (submitTimer !== undefined) window.clearTimeout(submitTimer)
+      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
       window.removeEventListener('pageshow', onPageShow)
     }
   }, [fullScreen])
@@ -79,22 +88,33 @@ export function AutoStockLaunch({
           </div>
           <div className={styles.launchSpinner} aria-hidden="true" />
           <h1 id="stock-launch-title" className={styles.launchTitle}>
-            Membuka Webzoka Business
+            Membuka workspace…
           </h1>
           <p className={styles.launchSubtitle} role="status" aria-live="polite">
-            Menghubungkan ke {companyName}…
+            {companyName}
           </p>
           <form ref={formRef} method="post" action={action} className={styles.launchForm}>
             <input type="hidden" name="companyId" value={companyId} />
             <input type="hidden" name="reservationId" value={reservationId} />
             <input type="hidden" name="commandId" value={commandId} />
-            <button type="submit" className={buttonClassName}>
-              Lanjutkan ke Webzoka Business
-            </button>
+            {showFallback && (
+              <div className={styles.launchFallback}>
+                <button type="submit" className={buttonClassName}>
+                  Lanjutkan
+                </button>
+              </div>
+            )}
+            <noscript>
+              <div className={styles.launchFallback}>
+                <button type="submit" className={buttonClassName}>
+                  Lanjutkan
+                </button>
+              </div>
+            </noscript>
           </form>
-          {hubHref ? (
+          {showFallback && hubHref ? (
             <a className={styles.launchHubLink} href={hubHref}>
-              Buka Customer Hub
+              Ke Hub
             </a>
           ) : null}
         </section>
@@ -108,7 +128,7 @@ export function AutoStockLaunch({
       <input type="hidden" name="reservationId" value={reservationId} />
       <input type="hidden" name="commandId" value={commandId} />
       <button className={buttonClassName}>
-        Menghubungkan ke {companyName}…
+        Membuka workspace…
       </button>
     </form>
   )

@@ -63,17 +63,14 @@ export default async function HubLoginPage({
           </div>
           <div className={styles.handoffSpinner} aria-hidden="true" />
           <h1 id="google-handoff-title" className={styles.handoffTitle}>
-            Menghubungkan ke Google
+            Menghubungkan ke Google…
           </h1>
-          <p className={styles.handoffSubtitle} role="status" aria-live="polite">
-            {next === '/hub/account?view=systems&launch=stock'
-              ? 'Mengarahkan ke akun Google untuk membuka Webzoka Business…'
-              : 'Mengarahkan ke akun Google Anda…'}
-          </p>
-          <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} compact />
-          <Link className={styles.handoffEmailLink} href={emailLoginHref}>
-            Masuk dengan email
-          </Link>
+          <GoogleSocialEntry
+            enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED}
+            next={next}
+            compact
+            emailHref={emailLoginHref}
+          />
         </section>
       </main>
     )
