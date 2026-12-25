@@ -24,6 +24,7 @@ export function AutoStockLaunch({
   hubHref?: string
 }) {
   const formRef = useRef<HTMLFormElement>(null)
+  const logoRef = useRef<HTMLImageElement>(null)
   const started = useRef(false)
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function AutoStockLaunch({
     }
     window.addEventListener('pageshow', onPageShow)
 
+    let timer: number | undefined
     if (!started.current) {
       started.current = true
       // Strip launch=stock before submitting so browser Back from Stock does not loop.
@@ -43,10 +45,19 @@ export function AutoStockLaunch({
         const clean = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '')
         window.history.replaceState(null, '', clean)
       }
-      formRef.current?.submit()
+      const submitNow = () => formRef.current?.submit()
+      // Give the 8 KB brand mark a tiny moment to decode on slow mobile links so iOS does not flash a broken icon.
+      if (fullScreen && logoRef.current && !logoRef.current.complete) {
+        timer = window.setTimeout(submitNow, 180)
+      } else {
+        submitNow()
+      }
     }
 
-    return () => window.removeEventListener('pageshow', onPageShow)
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      window.removeEventListener('pageshow', onPageShow)
+    }
   }, [fullScreen])
 
   if (fullScreen) {
@@ -54,7 +65,16 @@ export function AutoStockLaunch({
       <main className={styles.launchScreen} lang="id">
         <section className={styles.launchCard} aria-labelledby="stock-launch-title">
           <div className={styles.launchBrand}>
-            <Image src="/logo-rocket.png" alt="" width={36} height={36} priority unoptimized />
+            <Image
+              ref={logoRef}
+              src="/webzoka-mark.png"
+              alt=""
+              width={36}
+              height={36}
+              decoding="sync"
+              priority
+              unoptimized
+            />
             <span className={styles.launchWordmark} translate="no">webzoka</span>
           </div>
           <div className={styles.launchSpinner} aria-hidden="true" />

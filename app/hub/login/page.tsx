@@ -58,7 +58,7 @@ export default async function HubLoginPage({
       <main className={styles.handoffScreen} lang="id">
         <section className={styles.handoffCard} aria-labelledby="google-handoff-title">
           <div className={styles.handoffBrand}>
-            <Image src="/logo-rocket.png" alt="" width={36} height={36} priority unoptimized />
+            <Image src="/webzoka-mark.png" alt="" width={36} height={36} decoding="sync" priority unoptimized />
             <span className={styles.handoffWordmark} translate="no">webzoka</span>
           </div>
           <div className={styles.handoffSpinner} aria-hidden="true" />
