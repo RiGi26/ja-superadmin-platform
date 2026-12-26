@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import styles from './login.module.css'
 
-const FALLBACK_DELAY_MS = 3000
-
 export function GoogleSocialEntry({
   enabled,
   next,
@@ -19,7 +17,6 @@ export function GoogleSocialEntry({
   emailHref?: string
 }) {
   const [pending, setPending] = useState(false)
-  const [showFallback, setShowFallback] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const autoStarted = useRef(false)
 
@@ -38,12 +35,8 @@ export function GoogleSocialEntry({
     url.searchParams.delete('provider')
     const clean = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '')
     window.history.replaceState(null, '', clean)
-    const fallbackTimer = compact ? window.setTimeout(() => setShowFallback(true), FALLBACK_DELAY_MS) : undefined
     formRef.current?.requestSubmit()
-    return () => {
-      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
-    }
-  }, [enabled, signup, compact])
+  }, [enabled, signup])
 
   if (!enabled) return null
 
@@ -59,18 +52,6 @@ export function GoogleSocialEntry({
       <form ref={formRef} method="post" action="/api/auth/social/google/start" className={styles.devForm}
         onSubmit={submit} aria-label={label} aria-busy={pending}>
         <input type="hidden" name="next" value={next ?? '/hub/account'} />
-        {showFallback && (
-          <div className={styles.handoffFallback}>
-            <button type="submit" className={styles.secondaryButton}>
-              Lanjutkan
-            </button>
-            {emailHref && (
-              <a className={styles.handoffEmailLink} href={emailHref}>
-                Masuk dengan email
-              </a>
-            )}
-          </div>
-        )}
         <noscript>
           <div className={styles.handoffFallback}>
             <button type="submit" className={styles.secondaryButton}>

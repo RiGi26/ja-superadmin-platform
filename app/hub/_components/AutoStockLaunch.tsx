@@ -1,10 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import styles from './hub-interior.module.css'
-
-const FALLBACK_DELAY_MS = 3000
 
 export function AutoStockLaunch({
   action,
@@ -25,10 +23,10 @@ export function AutoStockLaunch({
   fullScreen?: boolean
   hubHref?: string
 }) {
+  void hubHref
   const formRef = useRef<HTMLFormElement>(null)
   const logoRef = useRef<HTMLImageElement>(null)
   const started = useRef(false)
-  const [showFallback, setShowFallback] = useState(false)
 
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -39,10 +37,6 @@ export function AutoStockLaunch({
     window.addEventListener('pageshow', onPageShow)
 
     let submitTimer: number | undefined
-    let fallbackTimer: number | undefined
-    if (fullScreen) {
-      fallbackTimer = window.setTimeout(() => setShowFallback(true), FALLBACK_DELAY_MS)
-    }
 
     if (!started.current) {
       started.current = true
@@ -54,7 +48,7 @@ export function AutoStockLaunch({
         window.history.replaceState(null, '', clean)
       }
       const submitNow = () => formRef.current?.submit()
-      // Give the 8 KB brand mark a tiny moment to decode on slow mobile links so iOS does not flash a broken icon.
+      // Give the small brand mark a tiny moment to decode on slow mobile links so iOS does not flash a broken icon.
       if (fullScreen && logoRef.current && !logoRef.current.complete) {
         submitTimer = window.setTimeout(submitNow, 180)
       } else {
@@ -64,7 +58,6 @@ export function AutoStockLaunch({
 
     return () => {
       if (submitTimer !== undefined) window.clearTimeout(submitTimer)
-      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
       window.removeEventListener('pageshow', onPageShow)
     }
   }, [fullScreen])
@@ -97,13 +90,6 @@ export function AutoStockLaunch({
             <input type="hidden" name="companyId" value={companyId} />
             <input type="hidden" name="reservationId" value={reservationId} />
             <input type="hidden" name="commandId" value={commandId} />
-            {showFallback && (
-              <div className={styles.launchFallback}>
-                <button type="submit" className={buttonClassName}>
-                  Lanjutkan
-                </button>
-              </div>
-            )}
             <noscript>
               <div className={styles.launchFallback}>
                 <button type="submit" className={buttonClassName}>
@@ -112,11 +98,6 @@ export function AutoStockLaunch({
               </div>
             </noscript>
           </form>
-          {showFallback && hubHref ? (
-            <a className={styles.launchHubLink} href={hubHref}>
-              Ke Hub
-            </a>
-          ) : null}
         </section>
       </main>
     )
