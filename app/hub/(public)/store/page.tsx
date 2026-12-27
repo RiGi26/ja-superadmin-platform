@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
-import { StockStoreFront, type StockPlanContext } from '../../_components/StockStoreFront'
+import { APPROVED_OFFERS } from '@/lib/plan-catalog'
+import { managedSandboxEnabled } from '@/lib/stock-managed-sandbox'
+import { StockStoreFront, type StockPlanContext, type StockStoreQuote } from '../../_components/StockStoreFront'
 import { readStockBillingAccount, readStockPurchaseOffers } from '@/lib/stock-self-payment'
 
 export const metadata: Metadata = {
@@ -9,11 +11,29 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
+function publicDisplayQuote(): StockStoreQuote | null {
+  const managed = managedSandboxEnabled()
+  if (!managed) return null
+  const plans = APPROVED_OFFERS
+    .filter((offer) => offer.platform === 'stock')
+    .sort((a, b) => a.price - b.price)
+    .map((offer) => ({
+      id: offer.id,
+      tierDisplayName: offer.name,
+      publicTier: offer.publicTier,
+      priceMonthly: offer.price,
+      features: offer.features,
+    }))
+  if (plans.length !== 2) return null
+  return { salesEnabled: false, sandbox: true, loginRequired: true, plans }
+}
+
 export default async function StorePage() {
-  const [quote, billing] = await Promise.all([
+  const [liveQuote, billing] = await Promise.all([
     readStockPurchaseOffers(),
     readStockBillingAccount().catch(() => ({ status: 'unavailable' as const, workspaces: [] as [] })),
   ])
+  const quote = liveQuote ?? publicDisplayQuote()
   const owned = billing.status === 'ready' && billing.workspaces.length === 1 ? billing.workspaces[0] : null
   const activePlanId = owned?.activation === 'active' ? (owned.subscription?.planId ?? null) : null
   const pendingPlanId = owned?.activation === 'pending'

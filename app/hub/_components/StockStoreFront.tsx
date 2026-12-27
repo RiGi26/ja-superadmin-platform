@@ -10,6 +10,7 @@ import styles from './stock-store-v2.module.css'
 export type StockStoreQuote = {
   salesEnabled: boolean
   sandbox?: boolean
+  loginRequired?: boolean
   preparationPlanId?: string | null
   plans: readonly {
     id: string
@@ -422,6 +423,13 @@ export function StockCatalogContent({
                         >
                           Pilih {plan.tierDisplayName}
                         </Link>
+                      ) : quote?.loginRequired ? (
+                        <Link
+                          className={plan.publicTier === 'pro' ? styles.primary : styles.secondary}
+                          href={stockCheckoutPath(plan.id)}
+                        >
+                          Masuk &amp; Pilih {plan.tierDisplayName}
+                        </Link>
                       ) : quote?.preparationPlanId === plan.id ? (
                         <Link className={styles.secondary} href={stockCheckoutPath(plan.id)}>
                           Siapkan usaha {plan.tierDisplayName}
@@ -442,7 +450,7 @@ export function StockCatalogContent({
                           </p>
                         </>
                       )}
-                      {(salesEnabled || quote?.preparationPlanId === plan.id) && (
+                      {(salesEnabled || quote?.loginRequired || quote?.preparationPlanId === plan.id) && (
                         <a
                           className={styles.consultationLink}
                           href={help}
@@ -497,7 +505,9 @@ export function StockCatalogContent({
           <strong>
             {salesEnabled
               ? 'Pembayaran bulanan tanpa debit otomatis.'
-              : 'Pembelian mandiri paket baru belum dibuka.'}
+              : quote?.loginRequired
+                ? 'Masuk atau buat akun Webzoka untuk memulai langganan.'
+                : 'Pembelian mandiri paket baru belum dibuka.'}
           </strong>{' '}
           Harga berlaku per bulan; pembayaran tahunan belum tersedia untuk paket ini.
         </p>
