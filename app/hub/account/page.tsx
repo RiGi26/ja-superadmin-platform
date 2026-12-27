@@ -9,13 +9,14 @@ export const metadata = { title: 'Akun Saya | Webzoka Customer Hub', referrer: '
 export const dynamic = 'force-dynamic'
 
 export default async function HubAccountPage({ searchParams }: {
-  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[]; launch?: string | string[] }>
+  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[]; launch?: string | string[]; planChange?: string | string[] }>
 }) {
   const [query, requestHeaders] = await Promise.all([searchParams, headers()])
   const canonical = hubRequestHostname('', requestHeaders.get('host')) === HUB_PUBLIC_HOST
   const requested = typeof query.view === 'string' ? query.view : ''
   const view: AccountHubView = ['systems', 'products', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'
   const autoLaunchStock = view === 'systems' && query.launch === 'stock'
+  const planChangeNotice = typeof query.planChange === 'string' ? query.planChange : null
   const showPilot = view === 'billing' && BASIC_PRO_RELEASE_AUTHORIZED &&
     process.env.LMS_DUITKU_SANDBOX === 'true' && process.env.LMS_OWNER_SSO_ENABLED === 'true'
   const loadPilotOffer = view === 'billing' && process.env.BILLING_SANDBOX_UAT_ENABLED === 'true' &&
@@ -26,7 +27,7 @@ export default async function HubAccountPage({ searchParams }: {
     view === 'products' ? readStockPurchaseOffers() : Promise.resolve(null),
   ])
   return <>
-    <AccountHub canonical={canonical} pilot={pilot} account={account} view={view} billing={billing} storeQuote={storeQuote} lms={lms} googleLinkFailed={query.googleLink === 'failed'} autoLaunchStock={autoLaunchStock} />
+    <AccountHub canonical={canonical} pilot={pilot} account={account} view={view} billing={billing} storeQuote={storeQuote} planChangeNotice={planChangeNotice} lms={lms} googleLinkFailed={query.googleLink === 'failed'} autoLaunchStock={autoLaunchStock} />
     {showPilot && <section aria-label="Paket LMS Sandbox">
       <h2>Webzoka LMS · Sandbox</h2>
       <p>Khusus akun uji terdaftar. Pembayaran simulasi berlaku untuk satu bulan.</p>

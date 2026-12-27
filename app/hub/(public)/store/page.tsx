@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { StockStoreFront } from '../../_components/StockStoreFront'
+import { StockStoreFront, type StockPlanContext } from '../../_components/StockStoreFront'
 import { readStockBillingAccount, readStockPurchaseOffers } from '@/lib/stock-self-payment'
 
 export const metadata: Metadata = {
@@ -19,5 +19,17 @@ export default async function StorePage() {
   const pendingPlanId = owned?.activation === 'pending'
     ? (owned.subscription?.planId ?? owned.invoices.find((inv) => inv.status === 'paid')?.planId ?? null)
     : null
-  return <StockStoreFront quote={quote} activePlanId={activePlanId} pendingPlanId={pendingPlanId} />
+  const planContext: StockPlanContext | null = owned
+    ? {
+        companyId: owned.companyId,
+        companyName: owned.companyName,
+        activation: owned.activation,
+        currentPlanId: owned.subscription?.planId ?? owned.invoices.find((inv) => inv.status === 'paid')?.planId ?? null,
+        expiresAt: owned.subscription?.expiresAt ?? null,
+        scheduledPlanId: owned.subscription?.scheduledPlanId ?? null,
+        activeSeatsUsed: typeof owned.activeSeatsUsed === 'number' ? owned.activeSeatsUsed : null,
+        hasOpenInvoice: owned.invoices.some((inv) => inv.status === 'unpaid' || inv.status === 'awaiting_payment'),
+      }
+    : null
+  return <StockStoreFront quote={quote} activePlanId={activePlanId} pendingPlanId={pendingPlanId} planContext={planContext} />
 }

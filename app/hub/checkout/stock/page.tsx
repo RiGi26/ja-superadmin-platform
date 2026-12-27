@@ -11,7 +11,7 @@ import { stockMembershipPurchaseReady } from '@/lib/stock-membership-purchase'
 import { STOCK_CHECKOUT_WORKSPACE_CREATION_ENABLED } from '@/lib/stock-workspace-create'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Pilih Paket Stock | Webzoka', referrer: 'strict-origin' as const, robots: { index: false, follow: false } }
+export const metadata = { title: 'Pilih Paket Webzoka Business | Webzoka', referrer: 'strict-origin' as const, robots: { index: false, follow: false } }
 
 export default async function StockCheckoutPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>

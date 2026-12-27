@@ -1,5 +1,8 @@
 import { APPROVED_OFFERS } from '@/lib/plan-catalog'
 
+export const STOCK_BASIC_PLAN_ID = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2001'
+export const STOCK_PRO_PLAN_ID = '5dc6f4d0-6ef8-4b61-9950-7b4b1e8a2002'
+
 // Workspace-preparation candidate; deployment requires explicit Owner authority.
 // Public offers stay closed. The reviewed preparation rollout forces sandbox
 // checkout off, enrolls no cohort and keeps Stock's private receiver disabled.
@@ -39,6 +42,7 @@ export function stockWorkspaceCreationPath(plan: string, command: string): strin
 
 const checkoutNotices = new Set([
   'closed', 'denied', 'preparation_required', 'pending', 'unavailable',
+  'renewal_not_due', 'renewal_seats',
   'workspace_denied', 'workspace_unconfirmed', 'workspace_reserved',
 ])
 

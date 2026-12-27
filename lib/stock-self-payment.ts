@@ -10,7 +10,8 @@ import { stockPriceQuotes } from '@/lib/stock-price-quotes'
 import { selfServiceChange } from '@/lib/billing'
 import { issueStockBillingAuthority } from '@/lib/stock-billing-authority'
 import { sandboxPurchaseAllowed } from '@/lib/billing-sandbox-uat'
-import { STOCK_PAID_BILLING_RUNTIME_ENABLED, stockPurchaseAvailable, stockPlanId, stockCompanyId, safeStockPaymentRedirect } from '@/lib/stock-purchase-policy'
+import { STOCK_PAID_BILLING_RUNTIME_ENABLED, STOCK_BASIC_PLAN_ID, STOCK_PRO_PLAN_ID, stockPurchaseAvailable, stockPlanId, stockCompanyId, safeStockPaymentRedirect } from '@/lib/stock-purchase-policy'
+export { STOCK_BASIC_PLAN_ID, STOCK_PRO_PLAN_ID }
 import { STOCK_MEMBERSHIP_PREPARATION_ENABLED } from '@/lib/stock-membership-protocol'
 import { stockMembershipPurchaseReady } from '@/lib/stock-membership-purchase'
 import { wz05TrialOffer, wz06RenewalRuntime } from '@/lib/wz05-trial-offer'
@@ -28,7 +29,14 @@ export const stockBillingWorkspace = z.object({
   accessProtocol: z.enum(['legacy', 'membership']).optional(),
   activation: z.enum(['not_started', 'pending', 'active', 'suspended']),
   hasPaidContract: z.boolean(),
-  subscription: z.object({ planId: uuid, status: z.string(), expiresAt: date.nullable() }).strict().nullable(),
+  activeSeatsUsed: z.number().int().nonnegative().optional(),
+  subscription: z.object({
+    planId: uuid,
+    status: z.string(),
+    expiresAt: date.nullable(),
+    scheduledPlanId: uuid.nullable().optional(),
+    scheduledPlanSetAt: date.nullable().optional(),
+  }).strict().nullable(),
   invoices: z.array(invoice).max(20),
 }).strict()
 export type StockBillingWorkspace = z.infer<typeof stockBillingWorkspace>
@@ -201,7 +209,19 @@ export async function startStockPurchase(input: { plan: unknown; company: unknow
     const targetDiffers = Boolean(workspace.subscription && workspace.subscription.planId !== planId)
     // A browser retry after successful payment must not create another charge.
     if (workspace.activation === 'pending') return { status: 'paid' }
-    if (workspace.subscription?.expiresAt && Date.parse(workspace.subscription.expiresAt) > Date.now() && workspace.hasPaidContract) {
+    const isActivePaid = Boolean(
+      workspace.subscription?.expiresAt &&
+      Date.parse(workspace.subscription.expiresAt) > Date.now() &&
+      workspace.hasPaidContract,
+    )
+    const isImmediateUpgrade = Boolean(
+      isActivePaid &&
+      workspace.activation === 'active' &&
+      managedSandboxEnabled() &&
+      workspace.subscription?.planId === STOCK_BASIC_PLAN_ID &&
+      planId === STOCK_PRO_PLAN_ID,
+    )
+    if (isActivePaid && !isImmediateUpgrade) {
       return { status: targetDiffers ? 'renewal_not_due' : 'paid' }
     }
     if (workspace.activation === 'suspended' && (!workspace.subscription?.expiresAt ||
@@ -212,7 +232,11 @@ export async function startStockPurchase(input: { plan: unknown; company: unknow
       }
       const { startManagedStockCheckout } = await import('@/lib/stock-checkout-v2')
       const result = await startManagedStockCheckout({ companyId, instanceId: workspace.reservationId, planId }, actor)
-      if (!result.ok) return { status: result.status === 401 ? 'denied' : 'unavailable' }
+      if (!result.ok) {
+        if (result.code === 'renewal_seats') return { status: 'renewal_seats' }
+        if (result.code === 'pending') return { status: 'pending' }
+        return { status: result.status === 401 ? 'denied' : 'unavailable' }
+      }
       const redirectUrl = process.env.STOCK_DUITKU_SANDBOX === 'true'
         ? (/^https:\/\/app-sandbox[.]duitku[.]com\/redirect_checkout[?]reference=[A-Za-z0-9]{1,100}$/.test(result.redirectUrl)
           ? result.redirectUrl : null)
@@ -282,6 +306,89 @@ export async function startStockPurchase(input: { plan: unknown; company: unknow
   } catch {
     // Checkout may already exist after an uncertain response. Never repeat a
     // financial operation here; invoice/order recovery belongs to the engine.
+    return { status: 'unavailable' }
+  }
+}
+
+export type StockDowngradeResult =
+  | { status: 'scheduled'; effectiveAt: string | null }
+  | { status: 'cancelled' }
+  | { status: 'seats_exceeded' }
+  | { status: 'open_invoice' }
+  | { status: 'not_eligible' }
+  | { status: 'denied' }
+  | { status: 'unavailable' }
+
+/** Schedule a Global SaaS end-of-period downgrade (Pro -> Basic) with zero charge today. */
+export async function scheduleStockDowngrade(input: { company: unknown; plan: unknown }): Promise<StockDowngradeResult> {
+  if (!STOCK_PAID_BILLING_RUNTIME_ENABLED || !managedSandboxEnabled()) return { status: 'unavailable' }
+  const companyId = stockCompanyId(input.company)
+  const planId = stockPlanId(input.plan)
+  if (!companyId || planId !== STOCK_BASIC_PLAN_ID) return { status: 'denied' }
+  try {
+    const { client, actor } = await authenticate()
+    const workspaces = await readOwned(client, actor.subject)
+    if (workspaces.length !== 1) return { status: 'denied' }
+    const workspace = workspaces[0]
+    if (workspace.companyId !== companyId) return { status: 'denied' }
+    if (workspace.activation !== 'active' || workspace.subscription?.planId !== STOCK_PRO_PLAN_ID) {
+      return { status: 'not_eligible' }
+    }
+    const latest = await verifyBuyer(client)
+    if (!latest.customer || latest.subject !== actor.subject || latest.session !== actor.session) {
+      return { status: 'denied' }
+    }
+    const result = await createAdminClient().rpc('core_v2_stock_schedule_downgrade', {
+      p_actor: latest.subject,
+      p_session: latest.session,
+      p_auth_until: latest.until,
+      p_company: companyId,
+      p_target_plan: planId,
+    })
+    if (result.error) {
+      const msg = result.error.message ?? ''
+      if (msg.includes('STOCK_DOWNGRADE_SEATS_EXCEEDED')) return { status: 'seats_exceeded' }
+      if (msg.includes('STOCK_OPEN_INVOICE_CONFLICT')) return { status: 'open_invoice' }
+      if (msg.includes('STOCK_DOWNGRADE_NOT_ELIGIBLE')) return { status: 'not_eligible' }
+      if (msg.includes('STOCK_DOWNGRADE_DENIED') || msg.includes('STOCK_BILLING_DENIED')) return { status: 'denied' }
+      return { status: 'unavailable' }
+    }
+    const effectiveAt = typeof result.data?.effectiveAt === 'string' ? result.data.effectiveAt : workspace.subscription?.expiresAt ?? null
+    return { status: 'scheduled', effectiveAt }
+  } catch {
+    return { status: 'unavailable' }
+  }
+}
+
+/** Cancel a previously scheduled end-of-period downgrade (idempotent). */
+export async function cancelStockDowngrade(input: { company: unknown }): Promise<StockDowngradeResult> {
+  if (!STOCK_PAID_BILLING_RUNTIME_ENABLED || !managedSandboxEnabled()) return { status: 'unavailable' }
+  const companyId = stockCompanyId(input.company)
+  if (!companyId) return { status: 'denied' }
+  try {
+    const { client, actor } = await authenticate()
+    const workspaces = await readOwned(client, actor.subject)
+    if (workspaces.length !== 1) return { status: 'denied' }
+    const workspace = workspaces[0]
+    if (workspace.companyId !== companyId) return { status: 'denied' }
+    const latest = await verifyBuyer(client)
+    if (!latest.customer || latest.subject !== actor.subject || latest.session !== actor.session) {
+      return { status: 'denied' }
+    }
+    const result = await createAdminClient().rpc('core_v2_stock_cancel_downgrade', {
+      p_actor: latest.subject,
+      p_session: latest.session,
+      p_auth_until: latest.until,
+      p_company: companyId,
+    })
+    if (result.error) {
+      const msg = result.error.message ?? ''
+      if (msg.includes('STOCK_DOWNGRADE_NOT_ELIGIBLE')) return { status: 'not_eligible' }
+      if (msg.includes('STOCK_DOWNGRADE_DENIED') || msg.includes('STOCK_BILLING_DENIED')) return { status: 'denied' }
+      return { status: 'unavailable' }
+    }
+    return { status: 'cancelled' }
+  } catch {
     return { status: 'unavailable' }
   }
 }

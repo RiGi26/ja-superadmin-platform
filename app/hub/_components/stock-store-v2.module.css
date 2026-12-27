@@ -213,6 +213,10 @@
   border-color: #bfd6ec;
   border-top: 3px solid #1e4d7b;
 }
+.scheduledPlan {
+  border-color: #ecdab6;
+  border-top: 3px solid #9a6318;
+}
 .planTop {
   display: flex;
   align-items: center;
@@ -245,6 +249,60 @@
   background: #f0f6fc;
   border-color: #d2e2f3;
   color: #1e4d7b;
+}
+.scheduledTag {
+  background: #fdf6e9;
+  border-color: #ecdab6;
+  color: #7a4e16;
+}
+.expiredTag {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.feedbackBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border: 1px solid #d4e8db;
+  border-radius: 8px;
+  background: #eff6f1;
+  color: #1f5139;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.feedbackBannerWarn {
+  border-color: #ecdab6;
+  background: #fdf6e9;
+  color: #7a4e16;
+}
+.feedbackBannerError {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.feedbackText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.feedbackText strong {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.feedbackAction {
+  flex: none;
+}
+.planActionForm {
+  width: 100%;
+}
+.planActionForm button {
+  width: 100%;
 }
 .embeddedRoot {
   color: #09090b;

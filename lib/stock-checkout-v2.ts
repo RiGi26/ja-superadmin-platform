@@ -25,28 +25,37 @@ export async function startManagedStockCheckout(input: {
   instanceId: string
   planId: string
 }, expected?: { subject: string; session: string }): Promise<{ ok: true; redirectUrl: string; orderId: string; invoiceId: string }
-  | { ok: false; status: number; error: string }> {
+  | { ok: false; status: number; code?: 'renewal_seats' | 'pending' | 'denied' | 'unavailable'; error: string }> {
   const offer = APPROVED_OFFERS.find(o => o.platform === 'stock' && o.id === input.planId)
   if (!managedSandboxEnabled() || !offer) {
-    return { ok: false, status: 503, error: 'Pembayaran belum tersedia.' }
+    return { ok: false, status: 503, code: 'unavailable', error: 'Pembayaran belum tersedia.' }
   }
   const client = await createClient()
   const actor = await verifyManagedStockCustomer(client).catch(() => null)
   if (!actor?.customer || !(Date.parse(actor.until) > Date.now()) ||
       (expected && (expected.subject !== actor.subject || expected.session !== actor.session))) {
-    return { ok: false, status: 401, error: 'Sesi Core tidak aktif. Masuk ulang lalu coba lagi.' }
+    return { ok: false, status: 401, code: 'denied', error: 'Sesi Core tidak aktif. Masuk ulang lalu coba lagi.' }
   }
   const admin = createAdminClient()
   const dk = process.env.STOCK_DUITKU_SANDBOX === 'true'
     ? await import('@/lib/stock-duitku') : null
-  if (dk && !((input.planId === dk.basicId && offer.price === 149000) || (input.planId === dk.proId && offer.price === 359000))) return { ok: false, status: 403, error: 'Paket tidak tersedia.' }
+  if (dk && !((input.planId === dk.basicId && offer.price === 149000) || (input.planId === dk.proId && offer.price === 359000))) return { ok: false, status: 403, code: 'denied', error: 'Paket tidak tersedia.' }
   const api = dk?.duitkuSandbox()
   const committed = await admin.rpc(api ? 'stock_dk_start' : 'core_v2_billing_start_sandbox', {
     ...(api ? { p_merchant: api.merchant } : {}),
     p_actor: actor.subject, p_session: actor.session, p_auth_until: actor.until,
     p_company: input.companyId, p_plan: input.planId, p_reservation: input.instanceId,
   })
-  if (committed.error) return { ok: false, status: 409, error: 'Tagihan belum dapat dibuat. Periksa tagihan yang masih terbuka.' }
+  if (committed.error) {
+    const message = committed.error.message ?? ''
+    if (message.includes('STOCK_TIER_RENEWAL_SEATS')) {
+      return { ok: false, status: 409, code: 'renewal_seats', error: 'Jumlah operator aktif atau undangan melebihi batas paket Basic.' }
+    }
+    if (message.includes('STOCK_OPEN_INVOICE_CONFLICT')) {
+      return { ok: false, status: 409, code: 'pending', error: 'Masih ada tagihan terbuka. Selesaikan atau tunggu kedaluwarsa di halaman Tagihan.' }
+    }
+    return { ok: false, status: 409, code: 'unavailable', error: 'Tagihan belum dapat dibuat. Periksa tagihan yang masih terbuka.' }
+  }
   const parsed = invoiceSchema.safeParse(committed.data)
   if (!parsed.success || parsed.data.amount !== offer.price) {
     return { ok: false, status: 503, error: 'Tagihan tidak lengkap. Coba lagi atau hubungi bantuan.' }

@@ -12,7 +12,8 @@ import type { StockBillingAccount } from '@/lib/stock-self-payment'
 import { HUB_PUBLIC_HOST, publicHubHref } from '@/lib/hub-navigation'
 import { StockBillingPanel } from './StockBillingPanel'
 import { AutoStockLaunch } from './AutoStockLaunch'
-import { StockCatalogContent, type StockStoreQuote } from './StockStoreFront'
+import { StockCatalogContent, type StockPlanContext, type StockStoreQuote } from './StockStoreFront'
+import { STOCK_BASIC_PLAN_ID } from '@/lib/stock-purchase-policy'
 
 export type AccountHubView = 'home' | 'systems' | 'products' | 'billing' | 'support'
 
@@ -51,7 +52,7 @@ function invoiceStatusTone(status: string) {
   return ''
 }
 
-export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
+export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, planChangeNotice = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; planChangeNotice?: string | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
   const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)
   const items: HubNavigationItem[] = [
     { id: 'home', label: 'Beranda', href: href('/hub/account'), icon: 'home' },
@@ -127,6 +128,18 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
     : null
   const pendingPlanId = paidWorkspace?.activation === 'pending'
     ? (paidWorkspace.subscription?.planId ?? paidWorkspace.invoices.find((inv) => inv.status === 'paid')?.planId ?? null)
+    : null
+  const planContext: StockPlanContext | null = !multiple && paidWorkspace
+    ? {
+        companyId: paidWorkspace.companyId,
+        companyName: paidWorkspace.companyName,
+        activation: paidWorkspace.activation,
+        currentPlanId: paidWorkspace.subscription?.planId ?? paidWorkspace.invoices.find((inv) => inv.status === 'paid')?.planId ?? null,
+        expiresAt: paidWorkspace.subscription?.expiresAt ?? null,
+        scheduledPlanId: paidWorkspace.subscription?.scheduledPlanId ?? null,
+        activeSeatsUsed: typeof paidWorkspace.activeSeatsUsed === 'number' ? paidWorkspace.activeSeatsUsed : null,
+        hasOpenInvoice: Boolean(unpaid),
+      }
     : null
   const navCurrent = view === 'products' ? 'store' : view
   const productsHref = href('/hub/account?view=products')
@@ -295,6 +308,12 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
                     <dd>{formatDateSafe(paidWorkspace.subscription.expiresAt)}</dd>
                   </div>
                 ) : null}
+                {paidWorkspace?.activation === 'active' && paidWorkspace.subscription?.scheduledPlanId === STOCK_BASIC_PLAN_ID ? (
+                  <div>
+                    <dt>Jadwal paket</dt>
+                    <dd>Turun ke Basic</dd>
+                  </div>
+                ) : null}
               </dl>
             </section>
 
@@ -316,6 +335,8 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
           quote={storeQuote}
           activePlanId={activePlanId}
           pendingPlanId={pendingPlanId}
+          planContext={planContext}
+          planChangeNotice={planChangeNotice}
           systemsHref={systems}
           billingHref={billingHref}
         />
@@ -344,6 +365,11 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
             <button type="submit" className={styles.primaryButton}>{pilot.pending ? 'Lanjutkan pembayaran' : 'Uji pembayaran LMS'}</button>
           </form>}
       </section>}
+      {view === 'billing' && planChangeNotice === 'cancelled' && (
+        <p className={styles.inlineNotice} role="status">
+          Jadwal turun paket dibatalkan. Langganan Anda tetap menggunakan paket Pro.
+        </p>
+      )}
       {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel canonical={canonical} billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden="true" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href={href('/hub/store#stock-packages')}>Lihat paket Webzoka Business</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden="true" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}
       {view === 'support' && <>
         <section className={styles.supportGrid}>

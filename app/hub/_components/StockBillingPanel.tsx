@@ -9,6 +9,7 @@ import { HUB_PUBLIC_HOST, publicHubHref } from '@/lib/hub-navigation'
 import { formatStockBillingDate, stockInvoiceDetailRows, stockInvoiceDisplay } from '@/lib/stock-invoice-display'
 import styles from './stock-billing.module.css'
 import { refreshStockInvoiceAction } from '../checkout/stock/actions'
+import { cancelStockDowngradeAction } from '../account/actions'
 import { StockActivationStatus } from './StockActivationStatus'
 import { AutoStockLaunch } from './AutoStockLaunch'
 
@@ -19,19 +20,37 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
   if (billing.status !== 'ready') return null
   if (billing.workspaces.length > 1) return <section className={styles.panel}><p>Hubungi bantuan untuk memeriksa kepemilikan usaha sebelum melanjutkan.</p><a className={styles.secondary} href={href('/hub/account?view=support')}>Hubungi bantuan</a></section>
   return <section className={styles.section} aria-label={systemsOnly ? 'Akses Webzoka Business' : 'Langganan Webzoka Business'}>
-    {billing.workspaces.length === 0 ? <div className={styles.panel}><h2>Mulai langganan Webzoka Business</h2><p>Pilih paket dan tambahkan usaha sebelum membayar.</p><Link className={styles.primary} href={href('/hub/store#stock-packages')}>Pilih paket</Link></div> : billing.workspaces.map(workspace => {
+    {billing.workspaces.length === 0 ? <div className={styles.panel}><h2>Mulai langganan Webzoka Business</h2><p>Pilih paket dan tambahkan usaha sebelum membayar.</p><Link className={styles.primary} href={href('/hub/account?view=products')}>Pilih paket</Link></div> : billing.workspaces.map(workspace => {
       const offer = APPROVED_OFFERS.find(item => item.id === workspace.subscription?.planId && item.platform === 'stock')
+      const scheduledOffer = workspace.subscription?.scheduledPlanId
+        ? APPROVED_OFFERS.find(item => item.id === workspace.subscription?.scheduledPlanId && item.platform === 'stock') ?? null
+        : null
       const membership = workspace.accessProtocol === 'membership'
       const entryPath = membership ? '/api/auth/stock-membership/selection/start' : '/api/auth/e1/start'
       const paid = workspace.invoices.find(invoice => invoice.status === 'paid')
       const outstanding = workspace.invoices.some(invoice => ['unpaid', 'awaiting_payment'].includes(invoice.status))
       const canEnter = workspace.activation === 'active' && (!membership || STOCK_MEMBERSHIP_RUNTIME_ENABLED)
+      const preferredRenewalOffer = scheduledOffer ?? offer
       return <article id={`stock-${workspace.companyId}`} key={workspace.companyId} className={styles.panel}>
         <div className={styles.title}><div><h2>{workspace.companyName}</h2><p>Webzoka Business{offer ? ` · ${offer.name}` : ''}</p></div><span className={styles.status}>{states[workspace.activation]}</span></div>
         {workspace.activation === 'pending' && <><p className={styles.notice} role="status">Pembayaran berhasil. Kami sedang mengaktifkan Webzoka Business untuk usaha Anda. Anda tidak perlu membayar lagi.</p>
           {paid ? <StockActivationStatus key={paid.id} invoiceId={paid.id} className={styles.primary} />
             : <a href={href('/hub/account?view=support')}>Hubungi bantuan</a>}</>}
         {workspace.subscription?.expiresAt && <p>Masa langganan hingga {formatStockBillingDate(workspace.subscription.expiresAt)}.</p>}
+        {!systemsOnly && workspace.activation === 'active' && scheduledOffer && (
+          <div className={styles.scheduledNotice} role="status">
+            <p>
+              <strong>Dijadwalkan turun ke {scheduledOffer.name}</strong>
+              {workspace.subscription?.expiresAt ? ` setelah ${formatStockBillingDate(workspace.subscription.expiresAt)}` : ''}.
+              {' '}Paket {offer?.name ?? 'Pro'} tetap aktif hingga periode berakhir.
+            </p>
+            <form action={cancelStockDowngradeAction}>
+              <input type="hidden" name="company" value={workspace.companyId} />
+              <input type="hidden" name="returnView" value="billing" />
+              <button className={styles.secondary} type="submit">Batalkan jadwal</button>
+            </form>
+          </div>
+        )}
         <div className={styles.actions}>
           {canEnter ? (
             autoLaunch && systemsOnly && billing.workspaces.length === 1 ? (
@@ -49,10 +68,21 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
                 <button className={styles.primary}>Buka Webzoka Business</button>
               </form>
             )
-          ) : !outstanding && ['not_started', 'suspended'].includes(workspace.activation) && <Link className={styles.primary} href={offer ? stockCheckoutPath(offer.id, workspace.companyId) : href('/hub/store#stock-packages')}>{offer ? 'Periksa langganan' : 'Pilih paket'}</Link>}
+          ) : !outstanding && ['not_started', 'suspended'].includes(workspace.activation) && (
+            <Link className={styles.primary} href={preferredRenewalOffer ? stockCheckoutPath(preferredRenewalOffer.id, workspace.companyId) : href('/hub/account?view=products')}>
+              {workspace.activation === 'suspended' && preferredRenewalOffer
+                ? `Perpanjang dengan ${preferredRenewalOffer.name}`
+                : offer ? 'Periksa langganan' : 'Pilih paket'}
+            </Link>
+          )}
+          {!systemsOnly && workspace.activation === 'active' && (
+            <Link className={styles.secondary} href={href('/hub/account?view=products')} prefetch={false}>
+              Ubah paket
+            </Link>
+          )}
           {!systemsOnly && membership && workspace.hasPaidContract && offer && workspace.activation === 'suspended' &&
             workspace.subscription?.expiresAt &&
-            APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== offer.id).map(item =>
+            APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== preferredRenewalOffer?.id).map(item =>
               <Link key={item.id} className={styles.secondary} href={stockCheckoutPath(item.id, workspace.companyId)}>Perpanjang dengan {item.name}</Link>)}
           {systemsOnly && <a className={outstanding && !canEnter && workspace.activation !== 'pending' ? styles.primary : styles.invoiceAction}
             href={href('/hub/account?view=billing')}>Lihat tagihan</a>}
