@@ -7,6 +7,11 @@ import { createClient } from '@/lib/supabase/server'
 import { approveWebzokaAuthorization, denyWebzokaAuthorization } from './actions'
 import styles from '../../hub/hub.module.css'
 
+export const metadata = {
+  title: 'Hubungkan Aplikasi | Webzoka Customer Hub',
+  robots: { index: false, follow: false },
+}
+
 type ConsentDetails = {
   authorization_id: string
   redirect_uri: string
@@ -21,12 +26,24 @@ const SCOPE_COPY: Record<string, string> = {
   profile: 'Bagikan informasi profil dasar',
 }
 
+const KNOWN_APP_HOSTS: Record<string, { name: string; host: string }> = {
+  'cnfeitzrylgeewoyzgta.supabase.co': { name: 'Webzoka Business', host: 'business.webzoka.com' },
+}
+
 function destinationHost(value: string) {
   try {
     return new URL(value).hostname
   } catch {
     return 'sistem Webzoka'
   }
+}
+
+function displayApp(clientName: string, redirectUri: string) {
+  const rawHost = destinationHost(redirectUri)
+  const known = KNOWN_APP_HOSTS[rawHost]
+  if (known) return known
+  if (/webzoka\s+stock/i.test(clientName)) return { name: 'Webzoka Business', host: rawHost }
+  return { name: clientName, host: rawHost }
 }
 
 function ConsentError() {
@@ -83,6 +100,7 @@ export default async function OAuthConsentPage({
   }
 
   const scopes = details.scope.split(' ').filter(Boolean)
+  const app = displayApp(details.client.name, details.redirect_uri)
 
   return (
     <main className={styles.oauthPage}>
@@ -105,20 +123,20 @@ export default async function OAuthConsentPage({
         </div>
 
         <p className={styles.eyebrow}>Webzoka SSO</p>
-        <h1 id="oauth-title">Hubungkan {details.client.name}</h1>
+        <h1 id="oauth-title">Hubungkan {app.name}</h1>
         <p className={styles.oauthIntro}>
           Lanjutkan sebagai <strong>{details.user.email}</strong>. Kata sandi Anda tetap di
-          Customer Hub dan tidak dibagikan ke Stock.
+          Customer Hub dan tidak dibagikan ke {app.name}.
         </p>
 
         <div className={styles.oauthPermissionBox}>
           <div>
             <span>Aplikasi</span>
-            <strong>{details.client.name}</strong>
+            <strong>{app.name}</strong>
           </div>
           <div>
             <span>Tujuan</span>
-            <strong translate="no">{destinationHost(details.redirect_uri)}</strong>
+            <strong translate="no">{app.host}</strong>
           </div>
           <ul>
             {scopes.map((scope) => (
@@ -133,7 +151,7 @@ export default async function OAuthConsentPage({
         {previewMode ? (
           <div className={styles.oauthActions}>
             <Link className={styles.oauthPrimaryButton} href="/hub/systems" prefetch={false}>
-              Lanjut ke Webzoka Business <ArrowRight aria-hidden="true" />
+              Lanjut ke {app.name} <ArrowRight aria-hidden="true" />
             </Link>
             <Link className={styles.oauthSecondaryButton} href="/hub/systems" prefetch={false}>
               Batal
@@ -144,7 +162,7 @@ export default async function OAuthConsentPage({
             <form action={approveWebzokaAuthorization}>
               <input type="hidden" name="authorization_id" value={details.authorization_id} />
               <button className={styles.oauthPrimaryButton} type="submit">
-                Lanjut ke Webzoka Business <ArrowRight aria-hidden="true" />
+                Lanjut ke {app.name} <ArrowRight aria-hidden="true" />
               </button>
             </form>
             <form action={denyWebzokaAuthorization}>
@@ -155,7 +173,7 @@ export default async function OAuthConsentPage({
         )}
 
         <p className={styles.oauthFootnote}>
-          Stock tetap memakai peran dan hak akses bisnis yang sudah tersimpan.
+          {app.name} tetap memakai peran dan hak akses bisnis yang sudah tersimpan.
         </p>
       </section>
     </main>
