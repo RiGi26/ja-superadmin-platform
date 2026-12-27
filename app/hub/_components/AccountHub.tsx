@@ -12,8 +12,9 @@ import type { StockBillingAccount } from '@/lib/stock-self-payment'
 import { HUB_PUBLIC_HOST, publicHubHref } from '@/lib/hub-navigation'
 import { StockBillingPanel } from './StockBillingPanel'
 import { AutoStockLaunch } from './AutoStockLaunch'
+import { StockCatalogContent, type StockStoreQuote } from './StockStoreFront'
 
-export type AccountHubView = 'home' | 'systems' | 'billing' | 'support'
+export type AccountHubView = 'home' | 'systems' | 'products' | 'billing' | 'support'
 
 const INVOICE_STATUS_LABEL: Record<string, string> = {
   paid: 'Lunas',
@@ -50,12 +51,12 @@ function invoiceStatusTone(status: string) {
   return ''
 }
 
-export function AccountHub({ pilot, account, view, billing = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
+export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
   const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)
   const items: HubNavigationItem[] = [
     { id: 'home', label: 'Beranda', href: href('/hub/account'), icon: 'home' },
     { id: 'systems', label: 'Aplikasi Saya', href: href('/hub/account?view=systems'), icon: 'systems' },
-    { id: 'store', label: 'Produk', href: href('/hub/store'), icon: 'store' },
+    { id: 'store', label: 'Produk', href: href('/hub/account?view=products'), icon: 'store' },
     { id: 'billing', label: 'Tagihan & Langganan', href: href('/hub/account?view=billing'), icon: 'billing' },
     { id: 'support', label: 'Bantuan', href: href('/hub/account?view=support'), icon: 'support' },
   ]
@@ -121,6 +122,15 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
               ? { label: 'Belum terdaftar', tone: '' }
               : { label: 'Perlu pemeriksaan', tone: '' }
   const recentInvoices = paidWorkspace?.invoices.slice(0, 5) ?? []
+  const activePlanId = paidWorkspace?.activation === 'active'
+    ? (paidWorkspace.subscription?.planId ?? null)
+    : null
+  const pendingPlanId = paidWorkspace?.activation === 'pending'
+    ? (paidWorkspace.subscription?.planId ?? paidWorkspace.invoices.find((inv) => inv.status === 'paid')?.planId ?? null)
+    : null
+  const navCurrent = view === 'products' ? 'store' : view
+  const productsHref = href('/hub/account?view=products')
+  const billingHref = href('/hub/account?view=billing')
   const launchWorkspace =
     autoLaunchStock && view === 'systems' && billing?.status === 'ready' && billing.workspaces.length === 1
       ? billing.workspaces[0]
@@ -148,8 +158,8 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
   }
   return <div className={styles.hubShell}>
     <a className={styles.skipLink} href="#hub-main">Lewati ke konten utama</a>
-    <HubNavigation workspaceName={ready ? title : 'Usaha saya'} workspaceHref={systems} label="Customer Hub" home={href('/hub/account')} items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />
-    <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === view)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>
+    <HubNavigation workspaceName={ready ? title : 'Usaha saya'} workspaceHref={systems} label="Customer Hub" home={href('/hub/account')} items={items} current={navCurrent} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />
+    <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === navCurrent)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>
     <main className={styles.hubMain} id="hub-main" tabIndex={-1}><div className={styles.contentWrap}>
       {view === 'home' ? (
         <header className={styles.consoleHeader}>
@@ -170,9 +180,9 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
         </header>
       ) : (
         <header className={styles.pageHeading}>
-          <p className={styles.eyebrow}>{view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p>
-          <h1>{view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Bantuan'}</h1>
-          <p>{view === 'systems' ? 'Buka aplikasi atau periksa status aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>
+          <p className={styles.eyebrow}>{view === 'systems' ? 'Akses' : view === 'products' ? 'Katalog' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p>
+          <h1>{view === 'systems' ? 'Aplikasi Saya' : view === 'products' ? 'Produk & Paket' : view === 'billing' ? 'Tagihan dan langganan' : 'Bantuan'}</h1>
+          <p>{view === 'systems' ? 'Buka aplikasi atau periksa status aktivasi.' : view === 'products' ? 'Lihat paket yang aktif saat ini dan pilihan produk Webzoka.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>
         </header>
       )}
       {view === 'home' && canLinkGoogle(account.email) && (
@@ -221,7 +231,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
                     </div>
                   </div>
                   <div className={styles.consoleRowEnd}>
-                    <Link className={styles.textLink} href={href('/hub/store')} prefetch={false}>Jelajahi produk<ArrowRight aria-hidden="true" /></Link>
+                    <Link className={styles.textLink} href={productsHref} prefetch={false}>Jelajahi produk<ArrowRight aria-hidden="true" /></Link>
                   </div>
                 </div>
               </div>
@@ -299,6 +309,16 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
             </section>
           </aside>
         </div>
+      )}
+      {view === 'products' && (
+        <StockCatalogContent
+          embedded
+          quote={storeQuote}
+          activePlanId={activePlanId}
+          pendingPlanId={pendingPlanId}
+          systemsHref={systems}
+          billingHref={billingHref}
+        />
       )}
       {view === 'systems' && lms && (
         <section className={styles.workspaceCard} aria-label="Akses LMS">

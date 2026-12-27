@@ -205,6 +205,14 @@
 .featuredPlan {
   border-top: 3px solid var(--ink);
 }
+.activePlan {
+  border-color: #b7d7c2;
+  border-top: 3px solid #1f5139;
+}
+.pendingPlan {
+  border-color: #bfd6ec;
+  border-top: 3px solid #1e4d7b;
+}
 .planTop {
   display: flex;
   align-items: center;
@@ -226,6 +234,35 @@
   background: #f4f4f5;
   border: 1px solid var(--line);
   color: var(--ink);
+  white-space: nowrap;
+}
+.activeTag {
+  background: #eff6f1;
+  border-color: #d4e8db;
+  color: #1f5139;
+}
+.pendingTag {
+  background: #f0f6fc;
+  border-color: #d2e2f3;
+  color: #1e4d7b;
+}
+.embeddedRoot {
+  color: #09090b;
+  font: 16px/1.6 var(--hub-font), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.embeddedRoot * { box-sizing: border-box; }
+.embeddedRoot h2, .embeddedRoot h3 {
+  margin: 0;
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
+}
+.embeddedRoot p { margin: 0; }
+.embeddedRoot a { text-decoration: none; }
+.embeddedRoot svg { width: 19px; height: 19px; flex: none; }
+.embeddedRoot a:focus-visible,
+.embeddedRoot button:focus-visible,
+.embeddedRoot summary:focus-visible {
+  outline: 2px solid #005bb8;
+  outline-offset: 3px;
 }
 .plan h3 {
   font-size: 22px;
