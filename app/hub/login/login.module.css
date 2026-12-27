@@ -147,21 +147,21 @@
 .storyContext { display: flex; align-items: center; gap: 9px; color: var(--light-ink); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 20px; }
 .storyContext span { width: 6px; height: 6px; border-radius: 50%; background: var(--light-ink); }
 .storyTitle { font-size: 32px; line-height: 1.18; letter-spacing: -0.025em; font-weight: 600; margin: 0 0 14px; }
-.storyIntro { font-size: 14px; line-height: 1.65; color: var(--light-ink); margin: 0; max-width: 350px; }
+.storyIntro { font-size: 15px; line-height: 1.65; color: var(--light-ink); margin: 0; max-width: 350px; }
 .hubMap { margin: 26px 0 24px; padding: 20px 16px 18px; border: 1px solid #27272a; border-radius: 8px; background: var(--navy-panel); }
-.mapAccount { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: #fafafa; }
+.mapAccount { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #fafafa; }
 .mapAccount svg { width: 18px; height: 18px; color: var(--light-blue); }
 .mapStructure { position: relative; padding-top: 32px; }
 .mapConnectors { position: absolute; inset: 0 0 auto; width: 100%; height: 32px; overflow: visible; }
 .mapConnectors path { fill: none; stroke: #52525b; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.mapDestinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 11px; text-align: center; color: #e4e4e7; }
+.mapDestinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px; text-align: center; color: #e4e4e7; }
 .mapDestinations span { background: #27272a; border-radius: 6px; padding: 9px 4px; }
 .benefits { padding: 0; margin: 0; list-style: none; display: grid; gap: 19px; }
 .benefits li { display: flex; gap: 13px; align-items: flex-start; }
 .benefits svg { color: var(--light-blue); margin-top: 2px; width: 20px; height: 20px; }
-.benefits strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 3px; }
-.benefits p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--light-ink); }
-.footer { max-width: 1088px; display: flex; justify-content: space-between; gap: 15px; margin: 22px auto 0; color: var(--muted); font-size: 12px; }
+.benefits strong { display: block; font-size: 14.5px; font-weight: 600; margin-bottom: 3px; }
+.benefits p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--light-ink); }
+.footer { max-width: 1088px; display: flex; justify-content: space-between; gap: 15px; margin: 22px auto 0; color: var(--muted); font-size: 12.5px; }
 .footer a { color: var(--muted); display: inline-flex; align-items: center; min-height: 44px; }
 .footer p { margin: 0; display: flex; align-items: center; min-height: 44px; }
 .spinIcon { animation: spin 800ms linear infinite; }
@@ -195,7 +195,7 @@
   .intro { margin-top: 12px; margin-bottom: 25px; font-size: 14px; }
   .context { margin-bottom: 13px; }
   .storyPanel { padding: 25px 23px; }
-  .footer { font-size: 11px; }
+  .footer { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { transition: none !important; animation: none !important; }
@@ -388,7 +388,7 @@
 .handoffTitle { margin: 0; font-family: var(--hub-heading-font), var(--hub-font), sans-serif; font-size: 19px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; color: #09090b; }
 .handoffSubtitle { margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: #52525b; }
 .handoffFallback { margin-top: 20px; }
-.handoffEmailLink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; font-size: 13px; font-weight: 600; color: #52525b; text-decoration: none; border-radius: 8px; }
+.handoffEmailLink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; font-size: 14px; font-weight: 600; color: #52525b; text-decoration: none; border-radius: 8px; }
 .handoffEmailLink:hover { color: #09090b; text-decoration: underline; }
 .handoffEmailLink:focus-visible { outline: 3px solid #0070f3; outline-offset: 2px; }
 @keyframes handoffSpin { to { transform: rotate(360deg); } }

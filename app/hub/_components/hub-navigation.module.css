@@ -3,7 +3,7 @@
 .content{min-height:100dvh;display:flex;flex-direction:column;padding:28px 22px max(20px,env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:8px;min-height:50px;text-decoration:none;color:var(--ink);width:max-content;max-width:100%}
 .brand img{width:44px;height:44px;object-fit:contain;flex:none}.brand span{font-size:50px;font-weight:800;letter-spacing:-2.4px;line-height:1}
-.content .label{margin:33px 13px 13px;color:var(--muted);font-size:10px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
+.content .label{margin:33px 13px 13px;color:var(--muted);font-size:12px;letter-spacing:.08em;font-weight:600;text-transform:uppercase}
 .nav{display:grid;gap:5px}.nav a{display:flex;align-items:center;gap:13px;min-height:50px;padding:11px 13px;border:1px solid transparent;border-radius:10px;color:var(--muted);font-size:14px;font-weight:550;line-height:1.5;text-decoration:none;transition:background .15s,color .15s}
 .nav svg{width:20px;height:20px;flex:none}.nav a:hover{background:#f4f4f5;color:var(--ink)}.nav a[aria-current=page]{color:var(--blue);background:#eff6ff;border-color:#dbeafe;font-weight:650}
 .footer{margin-top:auto;padding-top:30px}.footer> :first-child{border-top:1px solid var(--line);padding-top:18px}
@@ -24,7 +24,7 @@
 .content .brand { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .content .brand img, .mobile .brand img { width: 111px; height: 24px; }
 .content .brand span, .mobile .brand span {
-  font: 600 11px/1.5 var(--hub-font), sans-serif;
+  font: 600 12px/1.4 var(--hub-font), sans-serif;
   letter-spacing: normal;
   color: #09090b;
   background: #fafafa;
@@ -43,7 +43,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .workspace > span {
@@ -56,6 +56,6 @@
   font-weight: 600;
   font-size: 12px;
 }
-.workspace small { display: block; color: var(--muted); font-weight: 400; }
-.nav a { min-height: 42px; font-size: 14px; border-radius: 6px; }
+.workspace small { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.nav a { min-height: 44px; font-size: 15px; border-radius: 6px; }
 .nav a[aria-current=page] { background: #f4f4f5; color: #09090b; border-color: #e4e4e7; font-weight: 600; }

@@ -1,8 +1,8 @@
 .page .formPanel { padding-top: 43px; padding-bottom: 32px; }
 .page .intro { margin-bottom: 23px; }
 .page .field + .field { margin-top: 0; }
-.passwordHelp { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.terms { display: flex; gap: 11px; align-items: flex-start; min-height: 44px; padding: 4px 0 9px; margin: 0; cursor: pointer; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.passwordHelp { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.terms { display: flex; gap: 11px; align-items: flex-start; min-height: 44px; padding: 4px 0 9px; margin: 0; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .terms input { accent-color: var(--blue); width: 18px; height: 18px; flex: none; margin: 2px 0; }
 .terms span { flex: 1; }
 .page .loginLink { margin-top: 24px; padding-top: 13px; }
@@ -26,12 +26,12 @@
 .stepNumber { width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; flex: none; border: 1px solid #3f3f46; border-radius: 6px; font-family: var(--hub-heading-font), var(--hub-font), sans-serif; font-size: 12px; color: #d4d4d8; font-weight: 600; background: #18181b; }
 .journey li:first-child .stepNumber { background: #fafafa; border-color: #fafafa; color: #09090b; }
 .stepCopy { padding-top: 4px; }
-.stepCopy strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.stepCopy p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--light-ink); }
+.stepCopy strong { display: block; font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
+.stepCopy p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--light-ink); }
 .planNote { display: flex; gap: 12px; border: 1px solid #27272a; border-radius: 8px; background: #18181b; padding: 16px 18px; margin-top: 2px; color: #fff; }
 .planNote svg { width: 19px; height: 19px; color: #a1a1aa; margin-top: 2px; }
-.planNote strong { font-size: 14px; font-weight: 600; display: block; margin-bottom: 7px; }
-.planNote p { font-size: 13px; line-height: 1.75; margin: 0; color: var(--light-ink); }
+.planNote strong { font-size: 14.5px; font-weight: 600; display: block; margin-bottom: 6px; }
+.planNote p { font-size: 14px; line-height: 1.65; margin: 0; color: var(--light-ink); }
 @media (max-width: 760px) {
   .page .formPanel { padding: 32px 28px 25px; }
   .journey, .planNote { display: none; }
