@@ -110,7 +110,7 @@ export default async function HubLoginPage({
             ) : null}
             {query.message === 'google_failed' ? (
               <p className={styles.formError} role="alert">
-                Kami belum dapat menghubungkan akun Google Anda. Coba lagi.
+                Kami belum dapat menghubungkan akun Google Anda. Jika email ini sudah terdaftar memakai kata sandi, silakan masuk dengan email dan kata sandi di bawah.
               </p>
             ) : null}
             {query.message === 'google_session' ? (

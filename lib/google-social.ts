@@ -236,7 +236,8 @@ export async function completeGoogleSocial(request: NextRequest) {
   const flow = readGoogleSocialFlow(request, id)
   const failure = (sessionConflict: boolean) => NextResponse.redirect(GOOGLE_SOCIAL_ORIGIN +
     (flow?.linkUserId ? '/hub/account?googleLink=failed' : (sessionConflict ? '/login?message=google_session' : '/login?message=google_failed') +
-      (flow && (flow.next.startsWith('/hub/account?view=') || flow.next.startsWith('/hub/checkout/stock'))
+      (flow && (flow.next.startsWith('/hub/account?view=') || flow.next.startsWith('/hub/checkout/stock') ||
+        flow.next.startsWith('/oauth/consent?authorization_id='))
         ? '&next=' + encodeURIComponent(flow.next) : '')), 303)
   if (request.method !== 'GET' || url.href.length > 6144 || !flow) {
     return new NextResponse('Sign-in request denied.', { status: 400, headers: privateHeaders })
