@@ -115,8 +115,10 @@ function buildStockOperatorInviteEmail(input: {
             <td style="padding:20px 24px 18px;border-bottom:1px solid #e2e8f0;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
-                  <td width="44" valign="middle" style="padding-right:12px;">
-                    <img src="${WEBZOKA_LOGO_URL}" width="40" height="40" alt="Webzoka" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:10px;">
+                  <td width="48" valign="middle" style="padding-right:12px;">
+                    <div style="width:44px;height:44px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:4px;box-sizing:border-box;">
+                      <img src="${WEBZOKA_LOGO_URL}" width="34" height="34" alt="Webzoka" style="display:block;width:34px;height:34px;border:0;outline:none;text-decoration:none;border-radius:6px;">
+                    </div>
                   </td>
                   <td valign="middle">
                     <div style="font-size:16px;font-weight:700;line-height:1.2;color:#0d1d39;">Webzoka</div>
@@ -263,8 +265,9 @@ export async function inviteStockOperator(input: unknown): Promise<StockOperator
       linkHref: link.href,
     })
     const body = {
-      from: process.env.RESEND_FROM_EMAIL ?? 'Webzoka <noreply@webzoka.com>',
+      from: process.env.RESEND_FROM_EMAIL ?? 'Webzoka Business <noreply@webzoka.com>',
       to: message.recipient,
+      replyTo: 'hello@webzoka.com',
       subject: `Undangan tim Webzoka Business untuk ${message.companyName}`,
       html: rendered.html,
       text: rendered.text,
