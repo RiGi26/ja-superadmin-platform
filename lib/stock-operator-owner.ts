@@ -70,7 +70,7 @@ export async function readStockOperatorOwnerView(companyId: unknown): Promise<St
   } catch { return null }
 }
 
-const WEBZOKA_LOGO_URL = 'https://hub.webzoka.com/webzoka-mark.png'
+const WEBZOKA_LOGO_URL = 'https://hub.webzoka.com/webzoka-email-logo.png'
 const ROLE_LABELS = {
   admin: 'Admin operasional',
   staff: 'Staf',
@@ -90,7 +90,7 @@ function buildStockOperatorInviteEmail(input: {
   const expires = escape(input.expires)
   const href = escape(input.linkHref)
   const preheader = escape(
-    `Undangan bergabung ke tim ${input.companyName} sebagai ${roleLabel} di Webzoka Business.`
+    `Masuk sebagai ${roleLabel} di ${input.companyName} melalui Webzoka Business. Berlaku hingga ${input.expires} WIB.`
   )
 
   const html = `<!doctype html>
@@ -98,88 +98,114 @@ function buildStockOperatorInviteEmail(input: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
-  <title>Undangan Webzoka Business untuk ${company}</title>
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>Gabung tim ${company}</title>
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    a[x-apple-data-detectors], #MessageViewBody a, .no-link a, u + .body .no-link a {
+      color: inherit !important;
+      text-decoration: none !important;
+      font-size: inherit !important;
+      font-family: inherit !important;
+      font-weight: inherit !important;
+      line-height: inherit !important;
+    }
+    u + .body .gmail-blend-screen { background: #000000; mix-blend-mode: screen; display: block; }
+    u + .body .gmail-blend-difference { background: #000000; mix-blend-mode: difference; display: block; }
+    @media (prefers-color-scheme: dark) {
+      .email-bg { background-color: #0b1120 !important; }
+      .email-card { background-color: #111827 !important; border-color: #1f2937 !important; }
+      .email-divider { border-color: #1f2937 !important; }
+      .email-detail { background-color: #0f172a !important; border-color: #1f2937 !important; }
+      .email-ink { color: #f8fafc !important; }
+      .email-muted { color: #cbd5e1 !important; }
+      .email-subtle { color: #94a3b8 !important; }
+      .email-accent { color: #60a5fa !important; }
+    }
+    @media only screen and (max-width: 480px) {
+      .outer-pad { padding: 14px 10px !important; }
+      .header-pad { padding: 18px 20px 16px !important; }
+      .body-pad { padding: 20px 20px 22px !important; }
+      .detail-pad { padding: 12px 14px !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:0;background-color:#f5f7fb;color:#10213f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<body class="body email-bg" style="margin:0;padding:0;background-color:#f4f6fa;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheader}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f7fb;margin:0;padding:0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-bg" style="background-color:#f4f6fa;margin:0;padding:0;">
     <tr>
-      <td align="center" style="padding:28px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;border-collapse:separate;border-spacing:0;overflow:hidden;">
+      <td align="center" class="outer-pad" style="padding:28px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" style="max-width:520px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;border-collapse:separate;border-spacing:0;overflow:hidden;">
           <tr>
-            <td style="height:4px;background-color:#1769e0;border-radius:15px 15px 0 0;font-size:0;line-height:0;">&nbsp;</td>
-          </tr>
-          <tr>
-            <td style="padding:20px 24px 18px;border-bottom:1px solid #e2e8f0;">
+            <td class="header-pad email-divider" style="padding:20px 24px 18px;border-bottom:1px solid #e2e8f0;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
-                  <td width="48" valign="middle" style="padding-right:12px;">
-                    <div style="width:44px;height:44px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:4px;box-sizing:border-box;">
-                      <img src="${WEBZOKA_LOGO_URL}" width="34" height="34" alt="Webzoka" style="display:block;width:34px;height:34px;border:0;outline:none;text-decoration:none;border-radius:6px;">
-                    </div>
+                  <td width="52" valign="middle" style="padding-right:12px;">
+                    <img src="${WEBZOKA_LOGO_URL}" width="40" height="40" alt="Webzoka" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:9px;">
                   </td>
                   <td valign="middle">
-                    <div style="font-size:16px;font-weight:700;line-height:1.2;color:#0d1d39;">Webzoka</div>
-                    <div style="font-size:12px;font-weight:500;line-height:1.3;color:#475569;margin-top:2px;">Business</div>
+                    <div class="email-ink" style="font-size:16px;font-weight:700;line-height:1.2;color:#0d1d39;">Webzoka</div>
+                    <div class="email-muted" style="font-size:12px;font-weight:500;line-height:1.3;color:#475569;margin-top:2px;">Business</div>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:24px 24px 22px;">
-              <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1769e0;">Undangan Tim</p>
-              <h1 style="margin:0 0 12px;font-size:23px;font-weight:700;line-height:1.25;color:#10213f;">Anda diundang ke ${company}</h1>
-              <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#475569;">Pemilik usaha mengundang Anda bergabung ke ruang kerja Webzoka Business. Gunakan akun Webzoka dengan email <strong style="color:#10213f;">${recipient}</strong> untuk menerima undangan ini.</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;border-spacing:0;margin:0 0 22px;">
+            <td class="body-pad" style="padding:24px 24px 24px;">
+              <p class="email-accent" style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#1769e0;">Undangan tim</p>
+              <h1 class="email-ink" style="margin:0 0 12px;font-size:22px;font-weight:700;line-height:1.28;color:#0f172a;">Anda diundang ke ${company}</h1>
+              <p class="email-muted" style="margin:0 0 20px;font-size:15px;line-height:1.58;color:#475569;">Pemilik usaha mengundang Anda bergabung di Webzoka Business. Gunakan email <span class="no-link email-ink" style="font-weight:600;color:#0f172a;text-decoration:none;">${recipient}</span> saat masuk atau mendaftar.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-detail" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;border-spacing:0;margin:0 0 22px;">
                 <tr>
-                  <td style="padding:14px 16px;">
+                  <td class="detail-pad" style="padding:14px 16px;">
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;line-height:1.5;">
                       <tr>
-                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Usaha</td>
-                        <td valign="top" style="padding:4px 0;font-weight:700;color:#10213f;">${company}</td>
+                        <td width="68" valign="top" class="email-muted" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Usaha</td>
+                        <td valign="top" class="email-ink" style="padding:4px 0;font-weight:700;color:#0f172a;">${company}</td>
                       </tr>
                       <tr>
-                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Peran</td>
-                        <td valign="top" style="padding:4px 0;font-weight:700;color:#10213f;">${roleLabel}</td>
+                        <td width="68" valign="top" class="email-muted" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Peran</td>
+                        <td valign="top" class="email-ink" style="padding:4px 0;font-weight:700;color:#0f172a;">${roleLabel}</td>
                       </tr>
                       <tr>
-                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Email</td>
-                        <td valign="top" style="padding:4px 0;color:#10213f;overflow-wrap:anywhere;">${recipient}</td>
+                        <td width="68" valign="top" class="email-muted" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Email</td>
+                        <td valign="top" class="no-link email-ink" style="padding:4px 0;color:#0f172a;overflow-wrap:anywhere;">${recipient}</td>
                       </tr>
                       <tr>
-                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Berlaku</td>
-                        <td valign="top" style="padding:4px 0;font-weight:600;color:#10213f;">Hingga ${expires} WIB</td>
+                        <td width="68" valign="top" class="email-muted" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Berlaku</td>
+                        <td valign="top" class="email-ink" style="padding:4px 0;font-weight:600;color:#0f172a;">Hingga ${expires} WIB</td>
                       </tr>
                     </table>
                   </td>
                 </tr>
               </table>
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
                 <tr>
-                  <td align="center" style="border-radius:10px;background-color:#1769e0;">
-                    <a href="${href}" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:10px;">Terima undangan Business</a>
+                  <td align="center" style="border-radius:10px;background-color:#1769e0;background-image:linear-gradient(#1769e0,#1769e0);">
+                    <a href="${href}" style="display:block;width:100%;box-sizing:border-box;padding:14px 20px;font-size:15px;font-weight:700;line-height:1.25;color:#ffffff;text-decoration:none;border-radius:10px;background-color:#1769e0;background-image:linear-gradient(#1769e0,#1769e0);text-align:center;">
+                      <span class="gmail-blend-screen"><span class="gmail-blend-difference">Terima undangan Business</span></span>
+                    </a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#475569;">Saat membuka tautan, masuk atau daftar menggunakan email di atas lalu verifikasi email Anda sebelum melanjutkan.</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e2e8f0;">
+              <p class="email-muted" style="margin:0 0 20px;font-size:13px;line-height:1.58;color:#475569;">Verifikasi email Anda setelah membuka tautan agar akses tim langsung aktif.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-divider" style="border-top:1px solid #e2e8f0;">
                 <tr>
-                  <td style="padding-top:16px;font-size:13px;line-height:1.6;color:#526277;">
-                    Pemilik usaha tetap mengelola langganan dan tagihan. Jika Anda tidak mengenal usaha ini, abaikan email ini.
+                  <td class="email-subtle" style="padding-top:16px;font-size:13px;line-height:1.58;color:#475569;">
+                    Langganan dan tagihan tetap dikelola pemilik usaha. Abaikan email ini jika Anda tidak mengenal ${company}.
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
         </table>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;width:100%;">
           <tr>
-            <td align="center" style="padding:18px 12px 4px;font-size:12px;line-height:1.6;color:#526277;">
-              Dikirim oleh Webzoka Business atas permintaan pemilik usaha ${company}.<br>
-              Webzoka tidak pernah meminta kata sandi melalui email.
+            <td align="center" class="email-subtle" style="padding:16px 12px 4px;font-size:12px;line-height:1.6;color:#475569;">
+              Webzoka Business tidak pernah meminta kata sandi melalui email.<br>
+              Butuh bantuan? Hubungi <span class="no-link" style="color:inherit;text-decoration:none;">hello@webzoka.com</span>.
             </td>
           </tr>
         </table>
@@ -190,7 +216,7 @@ function buildStockOperatorInviteEmail(input: {
 </html>`
 
   const text = [
-    `Undangan tim Webzoka Business untuk ${input.companyName}`,
+    `Gabung tim ${input.companyName} di Webzoka Business`,
     '',
     `Pemilik usaha mengundang Anda bergabung sebagai ${roleLabel}.`,
     `Email penerima: ${input.recipient}`,
@@ -199,8 +225,9 @@ function buildStockOperatorInviteEmail(input: {
     'Buka tautan berikut untuk menerima undangan:',
     input.linkHref,
     '',
-    'Masuk atau daftar dengan alamat email di atas lalu verifikasi email sebelum melanjutkan.',
-    'Pemilik usaha tetap mengelola langganan dan tagihan. Abaikan email ini jika Anda tidak mengenal usaha tersebut.',
+    'Masuk atau daftar dengan email di atas lalu verifikasi email sebelum melanjutkan.',
+    'Langganan dan tagihan tetap dikelola pemilik usaha. Abaikan email ini jika Anda tidak mengenal usaha tersebut.',
+    'Butuh bantuan? Hubungi hello@webzoka.com.',
   ].join('\n')
 
   return { html, text }
@@ -255,8 +282,9 @@ export async function inviteStockOperator(input: unknown): Promise<StockOperator
     if (message.status === 'sent') return 'sent'
     const link = new URL('/invite/stock', ACTIVE_STOCK_ORIGIN)
     link.hash = new URLSearchParams({ inviteId: message.inviteId, secret: capability }).toString()
-    const expires = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric',
+    const expires = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric',
       hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(message.expiresAt))
+      .replace(' pukul ', ', ')
     const rendered = buildStockOperatorInviteEmail({
       companyName: message.companyName,
       recipient: message.recipient,
@@ -268,7 +296,7 @@ export async function inviteStockOperator(input: unknown): Promise<StockOperator
       from: process.env.RESEND_FROM_EMAIL ?? 'Webzoka Business <hello@webzoka.com>',
       to: message.recipient,
       replyTo: 'hello@webzoka.com',
-      subject: `Undangan tim Webzoka Business untuk ${message.companyName}`,
+      subject: `Gabung tim ${message.companyName}`,
       html: rendered.html,
       text: rendered.text,
     }
