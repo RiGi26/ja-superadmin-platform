@@ -72,14 +72,17 @@ export function HubSignupForm({ verificationFailed = false, next = null, googleE
   }
 
   if (state.status === 'success') return (
-    <div className={signup.success} role="status" aria-live="polite">
-      <div className={signup.successIcon}><MailCheck aria-hidden="true" /></div>
-      <h1 id="signup-title" ref={successRef} tabIndex={-1}>Periksa email Anda</h1>
-      <p>{state.message}</p>
-      <div className={signup.emailGuide}><p>Gunakan browser yang sama dengan saat mendaftar. Setelah email terverifikasi, masuk untuk melanjutkan.</p></div>
-      <Link className={styles.primaryButton} href={`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Masuk setelah verifikasi</Link>
-      <a className={signup.link} href={`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Gunakan email lain</a>
-    </div>
+    <>
+      <p className={styles.context}><MailCheck aria-hidden="true" /> Verifikasi akun Webzoka</p>
+      <div className={signup.success} role="status" aria-live="polite">
+        <div className={signup.successIcon}><MailCheck aria-hidden="true" /></div>
+        <h1 id="signup-title" ref={successRef} tabIndex={-1}>Periksa email Anda</h1>
+        <p>{state.message}</p>
+        <div className={signup.emailGuide}><p>Gunakan browser yang sama dengan saat mendaftar. Setelah email terverifikasi, masuk untuk melanjutkan.</p></div>
+        <Link className={styles.primaryButton} href={`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Masuk setelah verifikasi</Link>
+        <a className={signup.link} href={`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Gunakan email lain</a>
+      </div>
+    </>
   )
 
   return (

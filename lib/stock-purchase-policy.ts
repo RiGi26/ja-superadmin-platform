@@ -42,13 +42,27 @@ const checkoutNotices = new Set([
   'workspace_denied', 'workspace_unconfirmed', 'workspace_reserved',
 ])
 
+function safeOAuthConsentPath(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null
+  try {
+    const url = new URL(value, 'https://hub.webzoka.com')
+    if (url.origin !== 'https://hub.webzoka.com' || url.pathname !== '/oauth/consent' || url.hash) return null
+    const keys = [...url.searchParams.keys()]
+    if (keys.length !== 1 || keys[0] !== 'authorization_id') return null
+    const authorizationId = url.searchParams.get('authorization_id')?.trim() ?? ''
+    if (!authorizationId || authorizationId.length > 512) return null
+    const query = new URLSearchParams({ authorization_id: authorizationId })
+    return `/oauth/consent?${query.toString()}`
+  } catch { return null }
+}
+
 /** A continuation contains selectors only. Known display notices are discarded. */
 export function safeRegistrationReturn(value: unknown): string | null {
   if (typeof value === 'string' && [
     '/hub/stock/entry', '/hub/account?view=systems', '/hub/account?view=systems&launch=stock',
     '/hub/account?view=billing', '/hub/account?view=support',
   ].includes(value)) return value
-  return safeStockCheckoutPath(value)
+  return safeStockCheckoutPath(value) ?? safeOAuthConsentPath(value)
 }
 
 export function safeStockCheckoutPath(value: unknown): string | null {
