@@ -9,7 +9,7 @@
 // ============================================================
 
 const PORTAL_DASHBOARD_URLS: Record<string, string> = {
-  stock: 'https://stock.webzoka.com/dashboard',
+  stock: 'https://business.webzoka.com/dashboard',
   lms: 'https://lms.webzoka.com/admin',
   pharmacy: 'https://pharmacy.webzoka.com/dashboard',
   rental: 'https://rent.webzoka.com/admin',
@@ -25,16 +25,16 @@ export function portalDashboardUrl(platform: string | null | undefined): string 
 
 function stockPortalOrigin() {
   const configured = process.env.WEBZOKA_STOCK_PORTAL_URL
-  if (!configured) return 'https://stock.webzoka.com'
+  if (!configured) return 'https://business.webzoka.com'
 
   try {
     const url = new URL(configured)
     if (url.protocol !== 'https:' && url.hostname !== 'localhost') {
-      return 'https://stock.webzoka.com'
+      return 'https://business.webzoka.com'
     }
     return url.origin
   } catch {
-    return 'https://stock.webzoka.com'
+    return 'https://business.webzoka.com'
   }
 }
 

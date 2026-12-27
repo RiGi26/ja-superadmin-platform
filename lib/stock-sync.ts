@@ -24,7 +24,7 @@ const CORE_TO_STOCK_TIER: Record<string, 'starter' | 'growth' | 'pro'> = {
 }
 
 function stockBaseUrl(): string {
-  return process.env.STOCK_URL?.trim().replace(/\/+$/, '') || 'https://stock.webzoka.com'
+  return process.env.STOCK_URL?.trim().replace(/\/+$/, '') || 'https://business.webzoka.com'
 }
 
 export async function syncStockTenant(tenantId: string, event = 'core_sync'): Promise<void> {

@@ -3,7 +3,7 @@
  */
 export const ACTIVE_CORE_ORIGIN = 'https://hub.webzoka.com'
 export const ACTIVE_CORE_REALM = 'https://mcvekinhgcqygfddyifs.supabase.co'
-export const ACTIVE_STOCK_ORIGIN = 'https://stock.webzoka.com'
+export const ACTIVE_STOCK_ORIGIN = 'https://business.webzoka.com'
 export const ACTIVE_STOCK_REALM = 'https://cnfeitzrylgeewoyzgta.supabase.co'
 export const ACTIVE_STOCK_CLIENT_ID = '75cda9f3-bc01-4415-979f-3d0d899229a4'
 export const ACTIVE_REQUEST_MAX_MS = 5_000

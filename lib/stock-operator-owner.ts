@@ -70,6 +70,140 @@ export async function readStockOperatorOwnerView(companyId: unknown): Promise<St
   } catch { return null }
 }
 
+const WEBZOKA_LOGO_URL = 'https://hub.webzoka.com/webzoka-mark.png'
+const ROLE_LABELS = {
+  admin: 'Admin operasional',
+  staff: 'Staf',
+  produksi: 'Produksi',
+} as const
+
+function buildStockOperatorInviteEmail(input: {
+  companyName: string
+  recipient: string
+  role: keyof typeof ROLE_LABELS
+  expires: string
+  linkHref: string
+}) {
+  const company = escape(input.companyName)
+  const recipient = escape(input.recipient)
+  const roleLabel = ROLE_LABELS[input.role]
+  const expires = escape(input.expires)
+  const href = escape(input.linkHref)
+  const preheader = escape(
+    `Undangan bergabung ke tim ${input.companyName} sebagai ${roleLabel} di Webzoka Business.`
+  )
+
+  const html = `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Undangan Webzoka Business untuk ${company}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f5f7fb;color:#10213f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${preheader}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f7fb;margin:0;padding:0;">
+    <tr>
+      <td align="center" style="padding:28px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;border-collapse:separate;border-spacing:0;overflow:hidden;">
+          <tr>
+            <td style="height:4px;background-color:#1769e0;border-radius:15px 15px 0 0;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:20px 24px 18px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tr>
+                  <td width="44" valign="middle" style="padding-right:12px;">
+                    <img src="${WEBZOKA_LOGO_URL}" width="40" height="40" alt="Webzoka" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:10px;">
+                  </td>
+                  <td valign="middle">
+                    <div style="font-size:16px;font-weight:700;line-height:1.2;color:#0d1d39;">Webzoka</div>
+                    <div style="font-size:12px;font-weight:500;line-height:1.3;color:#475569;margin-top:2px;">Business</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 24px 22px;">
+              <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1769e0;">Undangan Tim</p>
+              <h1 style="margin:0 0 12px;font-size:23px;font-weight:700;line-height:1.25;color:#10213f;">Anda diundang ke ${company}</h1>
+              <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#475569;">Pemilik usaha mengundang Anda bergabung ke ruang kerja Webzoka Business. Gunakan akun Webzoka dengan email <strong style="color:#10213f;">${recipient}</strong> untuk menerima undangan ini.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;border-spacing:0;margin:0 0 22px;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;line-height:1.5;">
+                      <tr>
+                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Usaha</td>
+                        <td valign="top" style="padding:4px 0;font-weight:700;color:#10213f;">${company}</td>
+                      </tr>
+                      <tr>
+                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Peran</td>
+                        <td valign="top" style="padding:4px 0;font-weight:700;color:#10213f;">${roleLabel}</td>
+                      </tr>
+                      <tr>
+                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Email</td>
+                        <td valign="top" style="padding:4px 0;color:#10213f;overflow-wrap:anywhere;">${recipient}</td>
+                      </tr>
+                      <tr>
+                        <td width="92" valign="top" style="padding:4px 8px 4px 0;color:#475569;white-space:nowrap;">Berlaku</td>
+                        <td valign="top" style="padding:4px 0;font-weight:600;color:#10213f;">Hingga ${expires} WIB</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+                <tr>
+                  <td align="center" style="border-radius:10px;background-color:#1769e0;">
+                    <a href="${href}" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:10px;">Terima undangan Business</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#475569;">Saat membuka tautan, masuk atau daftar menggunakan email di atas lalu verifikasi email Anda sebelum melanjutkan.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e2e8f0;">
+                <tr>
+                  <td style="padding-top:16px;font-size:13px;line-height:1.6;color:#526277;">
+                    Pemilik usaha tetap mengelola langganan dan tagihan. Jika Anda tidak mengenal usaha ini, abaikan email ini.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;">
+          <tr>
+            <td align="center" style="padding:18px 12px 4px;font-size:12px;line-height:1.6;color:#526277;">
+              Dikirim oleh Webzoka Business atas permintaan pemilik usaha ${company}.<br>
+              Webzoka tidak pernah meminta kata sandi melalui email.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+  const text = [
+    `Undangan tim Webzoka Business untuk ${input.companyName}`,
+    '',
+    `Pemilik usaha mengundang Anda bergabung sebagai ${roleLabel}.`,
+    `Email penerima: ${input.recipient}`,
+    `Berlaku hingga: ${input.expires} WIB`,
+    '',
+    'Buka tautan berikut untuk menerima undangan:',
+    input.linkHref,
+    '',
+    'Masuk atau daftar dengan alamat email di atas lalu verifikasi email sebelum melanjutkan.',
+    'Pemilik usaha tetap mengelola langganan dan tagihan. Abaikan email ini jika Anda tidak mengenal usaha tersebut.',
+  ].join('\n')
+
+  return { html, text }
+}
+
 /** A replay derives the same capability from the existing key and exact command.
  * Only its digest reaches the database. Provider idempotency binds the frozen
  * recipient, Company name, role, deadline, and invitation ID to one email.
@@ -119,20 +253,21 @@ export async function inviteStockOperator(input: unknown): Promise<StockOperator
     if (message.status === 'sent') return 'sent'
     const link = new URL('/invite/stock', ACTIVE_STOCK_ORIGIN)
     link.hash = new URLSearchParams({ inviteId: message.inviteId, secret: capability }).toString()
-    const roles = { admin: 'Admin operasional', staff: 'Staf', produksi: 'Produksi' }
     const expires = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric',
       hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(message.expiresAt))
+    const rendered = buildStockOperatorInviteEmail({
+      companyName: message.companyName,
+      recipient: message.recipient,
+      role: message.role,
+      expires,
+      linkHref: link.href,
+    })
     const body = {
       from: process.env.RESEND_FROM_EMAIL ?? 'Webzoka <noreply@webzoka.com>',
       to: message.recipient,
-      subject: `Undangan Stock untuk ${message.companyName}`,
-      html: `<div style="font:16px/1.6 Arial,sans-serif;color:#10213f;max-width:560px;margin:auto;padding:24px">
-<h1 style="font-size:24px">Undangan tim Stock</h1>
-<p>Pemilik usaha <strong>${escape(message.companyName)}</strong> mengundang Anda sebagai <strong>${roles[message.role]}</strong>.</p>
-<p>Masuk atau daftar dengan alamat email yang menerima undangan ini. Verifikasi email sebelum melanjutkan.</p>
-<p><a href="${escape(link.href)}" style="display:inline-block;background:#175dcc;color:white;padding:12px 18px;border-radius:8px;text-decoration:none">Terima undangan Stock</a></p>
-<p>Undangan berlaku sampai ${escape(expires)} WIB. Pemilik usaha mengelola langganan dan tagihan.</p>
-<p>Jika Anda tidak mengenal usaha ini, abaikan email ini.</p></div>`,
+      subject: `Undangan tim Webzoka Business untuk ${message.companyName}`,
+      html: rendered.html,
+      text: rendered.text,
     }
     const options = { idempotencyKey: 'stock-operator-invite/' + message.inviteId, signal: AbortSignal.timeout(5000) }
     const delivery = await new Resend(apiKey).emails.send(body, options)

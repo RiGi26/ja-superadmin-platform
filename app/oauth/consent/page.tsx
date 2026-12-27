@@ -60,7 +60,7 @@ export default async function OAuthConsentPage({
   if (previewMode) {
     details = {
       authorization_id: 'preview-authorization',
-      redirect_uri: 'https://stock.webzoka.com/auth/callback',
+      redirect_uri: 'https://business.webzoka.com/auth/callback',
       client: { name: 'Webzoka Business' },
       user: { email: 'pelanggan@webzoka.com' },
       scope: 'openid email profile',

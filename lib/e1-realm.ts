@@ -5,4 +5,4 @@
 export const CORE_E1_ORIGIN = 'https://mcvekinhgcqygfddyifs.supabase.co' as const
 export const STOCK_E1_ORIGIN = 'https://cnfeitzrylgeewoyzgta.supabase.co' as const
 export const CORE_E1_APP_ORIGIN = 'https://hub.webzoka.com' as const
-export const STOCK_E1_APP_ORIGIN = 'https://stock.webzoka.com' as const
+export const STOCK_E1_APP_ORIGIN = 'https://business.webzoka.com' as const
