@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { canLinkGoogle, GOOGLE_SOCIAL_PATH } from '@/lib/google-social'
 import Link from 'next/link'
-import { BadgeCheck, Box, Building2, Check, LayoutGrid, LogOut, MessageCircle, ReceiptText } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Building2, Check, HelpCircle, LayoutGrid, LogOut, MessageCircle, ReceiptText, Store } from 'lucide-react'
 import { STOCK_E1_APP_ORIGIN } from '@/lib/e1-realm'
 import { STOCK_MEMBERSHIP_RUNTIME_ENABLED } from '@/lib/stock-membership-protocol'
 import type { HubAccount } from '@/lib/hub-account'
@@ -14,6 +14,41 @@ import { StockBillingPanel } from './StockBillingPanel'
 import { AutoStockLaunch } from './AutoStockLaunch'
 
 export type AccountHubView = 'home' | 'systems' | 'billing' | 'support'
+
+const INVOICE_STATUS_LABEL: Record<string, string> = {
+  paid: 'Lunas',
+  unpaid: 'Belum dibayar',
+  awaiting_payment: 'Menunggu pembayaran',
+  failed: 'Gagal',
+  expired: 'Kedaluwarsa',
+}
+
+function formatRupiahSafe(value: unknown) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '-'
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+function formatDateSafe(value: unknown) {
+  if (typeof value !== 'string' || !value) return '-'
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return '-'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(parsed)
+}
+
+function invoiceStatusTone(status: string) {
+  if (status === 'paid') return styles.status_paid
+  if (status === 'unpaid' || status === 'awaiting_payment') return styles.status_awaiting_payment
+  if (status === 'failed' || status === 'expired') return styles.status_failed
+  return ''
+}
 
 export function AccountHub({ pilot, account, view, billing = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
   const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)
@@ -72,6 +107,20 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
     return { href: systems, label: 'Periksa akses', title: 'Belum bisa membuka aplikasi?', detail: 'Periksa akun yang Anda gunakan atau hubungi bantuan.' }
   }
   const action = nextAction()
+  const statusSummary = multiple
+    ? { label: 'Perlu verifikasi', tone: styles.status_awaiting_payment }
+    : paidWorkspace?.activation === 'active'
+      ? { label: 'Aktif', tone: styles.status_active }
+      : paidWorkspace?.activation === 'pending'
+        ? { label: 'Menunggu aktivasi', tone: styles.status_trial }
+        : unpaid
+          ? { label: 'Belum dibayar', tone: styles.status_awaiting_payment }
+          : ready
+            ? { label: 'Belum aktif', tone: '' }
+            : canCreate
+              ? { label: 'Belum terdaftar', tone: '' }
+              : { label: 'Perlu pemeriksaan', tone: '' }
+  const recentInvoices = paidWorkspace?.invoices.slice(0, 5) ?? []
   const launchWorkspace =
     autoLaunchStock && view === 'systems' && billing?.status === 'ready' && billing.workspaces.length === 1
       ? billing.workspaces[0]
@@ -102,41 +151,155 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
     <HubNavigation workspaceName={ready ? title : 'Usaha saya'} workspaceHref={systems} label="Customer Hub" home={href('/hub/account')} items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type="submit"><LogOut aria-hidden="true" />Keluar</button></form></div>} />
     <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === view)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>
     <main className={styles.hubMain} id="hub-main" tabIndex={-1}><div className={styles.contentWrap}>
-      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Bantuan'}</h1><p>{view === 'home' ? 'Kelola aplikasi dan langganan Anda.' : view === 'systems' ? 'Buka aplikasi atau periksa status aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden="true" />Email terverifikasi</p>}</header>
+      {view === 'home' ? (
+        <header className={styles.consoleHeader}>
+          <div className={styles.consoleHeaderMain}>
+            <div className={styles.consoleTitleRow}>
+              <h1>{ready && !multiple ? title : account.name ? account.name : 'Customer Hub'}</h1>
+              <span className={`${styles.statusPill} ${statusSummary.tone}`}>{statusSummary.label}</span>
+            </div>
+            <p className={styles.consoleMeta}>
+              <span className={styles.consoleMetaItem}><BadgeCheck aria-hidden="true" />Email terverifikasi</span>
+              {ready && !multiple && <span className={styles.consoleMetaItem}><Check aria-hidden="true" />Pemilik usaha</span>}
+              {account.email ? <span className={styles.consoleMetaEmail}>{account.email}</span> : null}
+            </p>
+          </div>
+          <div className={styles.consoleHeaderAction}>
+            <Link className={styles.primaryButton} href={action.href} prefetch={false}>{action.label}<ArrowRight aria-hidden="true" /></Link>
+          </div>
+        </header>
+      ) : (
+        <header className={styles.pageHeading}>
+          <p className={styles.eyebrow}>{view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p>
+          <h1>{view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Bantuan'}</h1>
+          <p>{view === 'systems' ? 'Buka aplikasi atau periksa status aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>
+        </header>
+      )}
       {view === 'home' && canLinkGoogle(account.email) && (
-        <section className={styles.workspaceCard} aria-labelledby="google-link-title">
-          <h2 id="google-link-title">Masuk dengan Google</h2>
-          {account.googleLinked ? <p>Akun Google sudah tertaut.</p> : (
-            <form method="post" action={GOOGLE_SOCIAL_PATH + '/link'}>
-              <input type="hidden" name="next" value="/hub/account" />
-              <button className={styles.secondaryButton} type="submit">Hubungkan akun Google</button>
-            </form>
-          )}
-          {googleLinkFailed && !account.googleLinked && <p role="alert">Google belum tertaut. Coba lagi.</p>}
+        <section className={styles.consolePanel} style={{ marginBottom: 18 }} aria-labelledby="google-link-title">
+          <div className={styles.consolePanelHead}>
+            <h2 id="google-link-title">Masuk dengan Google</h2>
+          </div>
+          <div className={styles.consolePanelBody}>
+            {account.googleLinked ? <p className={styles.muted}>Akun Google sudah tertaut.</p> : (
+              <form method="post" action={GOOGLE_SOCIAL_PATH + '/link'}>
+                <input type="hidden" name="next" value="/hub/account" />
+                <button className={styles.secondaryButton} type="submit">Hubungkan akun Google</button>
+              </form>
+            )}
+            {googleLinkFailed && !account.googleLinked && <p role="alert" className={styles.muted}>Google belum tertaut. Coba lagi.</p>}
+          </div>
         </section>
       )}
-      {view === 'home' && <>
-        <div className={styles.overviewGrid}>
-          <article className={styles.workspaceCard}>
-            <div className={styles.workspaceHeading}>
-              <span className={styles.systemMark}><Building2 aria-hidden="true" /></span>
-              <div><p className={styles.sectionKicker}>Usaha Anda</p><h2>{homeTitle}</h2></div>
-            </div>
-            <p className={styles.muted}>{homeDescription}</p>
-            {ready && !multiple && <p className={styles.verified}><Check aria-hidden="true" />Pemilik usaha</p>}
-            <div className={styles.buttonRow}>
-              <Link className={styles.primaryButton} href={action.href} prefetch={false}>{action.label}</Link>
-              <Link className={styles.secondaryButton} href={help} prefetch={false}>Bantuan akun</Link>
-            </div>
-          </article>
-          <aside className={styles.nextCard}>
-            <span className={styles.systemMark}><Box aria-hidden="true" /></span>
-            <p className={styles.sectionKicker}>Langkah berikutnya</p>
-            <h2>{action.title}</h2><p>{action.detail}</p>
+      {view === 'home' && (
+        <div className={styles.consoleGrid}>
+          <div className={styles.consolePrimary}>
+            <section className={styles.consolePanel} aria-labelledby="console-apps-title">
+              <div className={styles.consolePanelHead}>
+                <h2 id="console-apps-title">Aplikasi &amp; Usaha</h2>
+                <Link className={styles.consoleHeadLink} href={systems} prefetch={false}>Lihat detail</Link>
+              </div>
+              <div className={styles.consoleList}>
+                <div className={styles.consoleRow}>
+                  <div className={styles.consoleRowIdentity}>
+                    <span className={styles.systemMark}><Building2 aria-hidden="true" /></span>
+                    <div className={styles.consoleRowText}>
+                      <strong>{ready && !multiple ? 'Webzoka Business' : homeTitle}</strong>
+                      <small>{ready && !multiple ? `${title} · ${homeDescription}` : homeDescription}</small>
+                    </div>
+                  </div>
+                  <div className={styles.consoleRowEnd}>
+                    <span className={`${styles.statusPill} ${statusSummary.tone}`}>{statusSummary.label}</span>
+                  </div>
+                </div>
+                <div className={styles.consoleRow}>
+                  <div className={styles.consoleRowIdentity}>
+                    <span className={styles.systemMark}><Store aria-hidden="true" /></span>
+                    <div className={styles.consoleRowText}>
+                      <strong>Produk Webzoka lainnya</strong>
+                      <small>{lms && lms !== 'unavailable' ? 'Status akses Webzoka LMS tersedia di Aplikasi Saya.' : 'Jelajahi katalog layanan Webzoka sesuai kebutuhan bisnis.'}</small>
+                    </div>
+                  </div>
+                  <div className={styles.consoleRowEnd}>
+                    <Link className={styles.textLink} href={href('/hub/store')} prefetch={false}>Jelajahi produk<ArrowRight aria-hidden="true" /></Link>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.consolePanel} aria-labelledby="console-invoices-title">
+              <div className={styles.consolePanelHead}>
+                <h2 id="console-invoices-title">Tagihan Terbaru</h2>
+                <Link className={styles.consoleHeadLink} href={href('/hub/account?view=billing')} prefetch={false}>Semua tagihan</Link>
+              </div>
+              {recentInvoices.length > 0 ? (
+                <div className={styles.consoleList}>
+                  {recentInvoices.map((inv, idx) => (
+                    <div className={styles.consoleInvoiceRow} key={typeof inv.id === 'string' && inv.id ? inv.id : `inv-${idx}`}>
+                      <div className={styles.consoleInvoiceMain}>
+                        <strong>{formatDateSafe(inv.paidAt ?? inv.createdAt)}</strong>
+                        <small>{typeof inv.id === 'string' && inv.id ? `INV-${inv.id.slice(0, 8).toUpperCase()}` : 'Transaksi langganan'}</small>
+                      </div>
+                      <span className={`${styles.statusPill} ${invoiceStatusTone(inv.status)}`}>{INVOICE_STATUS_LABEL[inv.status] ?? inv.status}</span>
+                      <span className={styles.consoleAmount}>{formatRupiahSafe(inv.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className={styles.consoleEmptyRow}>
+                  <ReceiptText aria-hidden="true" />
+                  <span>{paidWorkspace ? 'Belum ada transaksi untuk usaha ini.' : 'Riwayat tagihan tampil setelah usaha dan paket terhubung.'}</span>
+                </div>
+              )}
+            </section>
+          </div>
+
+          <aside className={styles.consoleRail} aria-label="Ringkasan dan langkah berikutnya">
+            <section className={`${styles.consolePanel} ${styles.consoleCallout}`}>
+              <p className={styles.consoleKicker}>Langkah berikutnya</p>
+              <h3>{action.title}</h3>
+              <p>{action.detail}</p>
+              <Link className={styles.textLink} href={action.href} prefetch={false}>{action.label}<ArrowRight aria-hidden="true" /></Link>
+            </section>
+
+            <section className={styles.consolePanel} aria-labelledby="console-summary-title">
+              <div className={styles.consolePanelHead}>
+                <h2 id="console-summary-title">Ringkasan Akun</h2>
+              </div>
+              <dl className={styles.consoleKv}>
+                <div>
+                  <dt>Usaha</dt>
+                  <dd>{ready && !multiple ? title : multiple ? 'Perlu verifikasi' : 'Belum terdaftar'}</dd>
+                </div>
+                <div>
+                  <dt>Peran</dt>
+                  <dd>{ready && !multiple ? 'Pemilik usaha' : 'Akun pelanggan'}</dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{statusSummary.label}</dd>
+                </div>
+                {paidWorkspace?.subscription?.expiresAt ? (
+                  <div>
+                    <dt>Berlaku hingga</dt>
+                    <dd>{formatDateSafe(paidWorkspace.subscription.expiresAt)}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+
+            <section className={styles.consolePanel} aria-labelledby="console-help-title">
+              <div className={styles.consolePanelHead}>
+                <h2 id="console-help-title">Bantuan</h2>
+              </div>
+              <div className={styles.consoleHelpLinks}>
+                <Link href={help} prefetch={false}><MessageCircle aria-hidden="true" /><span>Hubungi tim Webzoka</span><ArrowRight aria-hidden="true" /></Link>
+                <Link href={href('/hub/faq')} prefetch={false}><HelpCircle aria-hidden="true" /><span>FAQ Webzoka</span><ArrowRight aria-hidden="true" /></Link>
+              </div>
+            </section>
           </aside>
         </div>
-        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><Link className={styles.actionRow} href={systems} prefetch={false}><LayoutGrid aria-hidden="true" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></Link><Link className={styles.actionRow} href={href('/hub/account?view=billing')} prefetch={false}><ReceiptText aria-hidden="true" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></Link><Link className={styles.actionRow} href={help} prefetch={false}><MessageCircle aria-hidden="true" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></Link></div></section>
-      </>}
+      )}
       {view === 'systems' && lms && (
         <section className={styles.workspaceCard} aria-label="Akses LMS">
           <h2>Webzoka LMS</h2>
@@ -184,7 +347,7 @@ export function AccountHub({ pilot, account, view, billing = null, lms = null, g
           <p>Gunakan email pemilik usaha yang digunakan saat membeli paket.</p>
         </section>
       </>}
-      <p className={styles.guideNote}><Link className={styles.textLink} href={href('/hub/faq')}>FAQ Webzoka</Link></p>
+      {view !== 'home' && <p className={styles.guideNote}><Link className={styles.textLink} href={href('/hub/faq')}>FAQ Webzoka</Link></p>}
     </div></main>
   </div>
 }

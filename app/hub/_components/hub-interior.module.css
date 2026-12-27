@@ -44,3 +44,273 @@
 .launchHubLink:focus-visible { outline: 2px solid #005bb8; outline-offset: 2px; }
 @keyframes launchSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .launchSpinner { animation: none; } }
+
+/* Console 8/4 enterprise layout (AccountHub view === 'home') */
+.consoleHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.consoleHeaderMain { min-width: 0; }
+.consoleTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.consoleTitleRow h1 {
+  font-size: clamp(24px, 2.8vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.consoleMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px !important;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.consoleMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.consoleMetaItem svg { width: 15px; height: 15px; color: #1f5139; }
+.consoleMetaEmail { overflow-wrap: anywhere; }
+.consoleHeaderAction { flex: none; }
+
+.consoleGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.consolePrimary,
+.consoleRail {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.consolePanel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 0;
+}
+.consolePanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #fcfcfd;
+}
+.consolePanelHead h2 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+}
+.consoleHeadLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+.consoleHeadLink:hover { text-decoration: underline; }
+.consolePanelBody { padding: 16px 18px; }
+
+.consoleList { display: grid; }
+.consoleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-top: 1px solid #f4f4f5;
+}
+.consoleRow:first-child { border-top: 0; }
+.consoleRowIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.consoleRowText { min-width: 0; }
+.consoleRowText strong {
+  display: block;
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.consoleRowText small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.consoleRowEnd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.consoleInvoiceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border-top: 1px solid #f4f4f5;
+}
+.consoleInvoiceRow:first-child { border-top: 0; }
+.consoleInvoiceMain { min-width: 0; }
+.consoleInvoiceMain strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.consoleInvoiceMain small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.consoleAmount {
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.consoleEmptyRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.consoleEmptyRow svg { width: 17px; height: 17px; color: var(--muted); }
+
+.consoleCallout {
+  border-left: 3px solid #09090b;
+  padding: 18px 20px;
+}
+.consoleKicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 6px !important;
+}
+.consoleCallout h3 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+  color: var(--ink);
+  margin: 0 0 6px !important;
+}
+.consoleCallout > p:not(.consoleKicker) {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0 0 8px !important;
+}
+
+.consoleKv {
+  margin: 0;
+  padding: 4px 18px 8px;
+}
+.consoleKv > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid #f4f4f5;
+  font-size: 14px;
+}
+.consoleKv > div:first-child { border-top: 0; }
+.consoleKv dt { color: var(--muted); flex: none; }
+.consoleKv dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.consoleHelpLinks { display: grid; }
+.consoleHelpLinks a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-top: 1px solid #f4f4f5;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: background 150ms ease;
+}
+.consoleHelpLinks a:first-child { border-top: 0; }
+.consoleHelpLinks a:hover { background: #fafafa; }
+.consoleHelpLinks a svg:first-child { width: 17px; height: 17px; color: var(--muted); }
+.consoleHelpLinks a span { flex: 1; }
+.consoleHelpLinks a svg:last-child { width: 15px; height: 15px; color: var(--muted); }
+
+@media (max-width: 960px) {
+  .consoleGrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .consoleHeader {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+  .consoleHeaderAction .primaryButton { width: 100%; }
+  .consoleRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .consoleRowEnd {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .consoleRowEnd .secondaryButton { width: 100%; }
+  .consoleInvoiceRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .consoleAmount { grid-column: 1 / -1; justify-self: start; }
+  .consoleHeadLink { min-height: 44px; }
+}
+
