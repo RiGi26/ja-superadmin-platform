@@ -4,16 +4,23 @@
   --hub-ink: #09090b;
   --hub-muted: #52525b;
   --hub-line: #e4e4e7;
-  --hub-blue: #0070f3;
-  --hub-blue-dark: #005bb8;
-  --hub-navy: #09090b;
-  --hub-soft-blue: #eff6ff;
+  --hub-blue: #005bb8;
+  --hub-blue-dark: #004494;
+  --hub-navy: #111113;
+  --hub-soft-blue: #f4f4f5;
   min-height: 100dvh;
   overflow-x: hidden;
   background: var(--hub-bg);
   color: var(--hub-ink);
   color-scheme: light;
-  font-family: var(--hub-font), var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--hub-font), system-ui, -apple-system, sans-serif;
+}
+
+.publicHubShell h1,
+.publicHubShell h2,
+.publicHubShell h3,
+.publicHubShell h4 {
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
 }
 
 .publicHubShell a,

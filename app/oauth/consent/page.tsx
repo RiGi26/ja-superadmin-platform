@@ -1,11 +1,24 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { Libre_Franklin, Source_Sans_3 } from 'next/font/google'
 import { redirect } from 'next/navigation'
 import { ArrowRight, Check, ShieldCheck, Warehouse } from 'lucide-react'
 import { normalizeAuthorizationId } from '@/lib/hub-return-path'
 import { createClient } from '@/lib/supabase/server'
 import { approveWebzokaAuthorization, denyWebzokaAuthorization } from './actions'
 import styles from '../../hub/hub.module.css'
+
+const libreFranklin = Libre_Franklin({
+  subsets: ['latin'],
+  variable: '--hub-heading-font',
+  display: 'swap',
+})
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--hub-font',
+  display: 'swap',
+})
+const fontVars = `${libreFranklin.variable} ${sourceSans.variable}`
 
 export const metadata = {
   title: 'Hubungkan Aplikasi | Webzoka Customer Hub',
@@ -48,7 +61,7 @@ function displayApp(clientName: string, redirectUri: string) {
 
 function ConsentError() {
   return (
-    <main className={styles.oauthPage}>
+    <main className={`${fontVars} ${styles.oauthPage}`}>
       <section className={styles.oauthCard}>
         <span className={styles.oauthMark}><ShieldCheck aria-hidden="true" /></span>
         <p className={styles.eyebrow}>Webzoka SSO</p>
@@ -103,7 +116,7 @@ export default async function OAuthConsentPage({
   const app = displayApp(details.client.name, details.redirect_uri)
 
   return (
-    <main className={styles.oauthPage}>
+    <main className={`${fontVars} ${styles.oauthPage}`}>
       <section className={styles.oauthCard} aria-labelledby="oauth-title">
         <Link
           className={styles.oauthBrand}

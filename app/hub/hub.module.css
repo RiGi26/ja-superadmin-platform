@@ -5,31 +5,46 @@
   --hub-ink: #09090b;
   --hub-muted: #52525b;
   --hub-line: #e4e4e7;
-  --hub-blue: #0070f3;
-  --hub-blue-dark: #005bb8;
-  --hub-navy: #09090b;
-  --hub-soft-blue: #eff6ff;
+  --hub-blue: #005bb8;
+  --hub-blue-dark: #004494;
+  --hub-navy: #111113;
+  --hub-soft-blue: #f4f4f5;
   color: var(--hub-ink);
   color-scheme: light;
-  font-family: var(--hub-font), var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--hub-font), system-ui, -apple-system, sans-serif;
+}
+
+.loginPage h1,
+.loginPage h2,
+.loginPage h3,
+.oauthPage h1,
+.oauthPage h2,
+.oauthPage h3 {
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
 }
 
 .hubShell {
-  --hub-bg: #f5f7fb;
+  --hub-bg: #fafafa;
   --hub-surface: #ffffff;
-  --hub-ink: #10213f;
-  --hub-muted: #65748b;
-  --hub-line: #e2e8f0;
-  --hub-blue: #1769e0;
-  --hub-blue-dark: #0d4fb5;
-  --hub-navy: #0d1d39;
-  --hub-soft-blue: #eaf2ff;
+  --hub-ink: #09090b;
+  --hub-muted: #52525b;
+  --hub-line: #e4e4e7;
+  --hub-blue: #005bb8;
+  --hub-blue-dark: #004494;
+  --hub-navy: #111113;
+  --hub-soft-blue: #f4f4f5;
   color: var(--hub-ink);
   color-scheme: light;
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--hub-font), system-ui, -apple-system, sans-serif;
   min-height: 100dvh;
   overflow-x: hidden;
   background: var(--hub-bg);
+}
+
+.hubShell h1,
+.hubShell h2,
+.hubShell h3 {
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
 }
 
 .hubShell a,
@@ -1339,7 +1354,7 @@
 }
 
 .eyebrowLight {
-  color: #65a7ff;
+  color: #a1a1aa;
 }
 
 .previewNotice,
@@ -2288,20 +2303,15 @@
   min-height: 100dvh;
   flex-direction: column;
   overflow: hidden;
-  padding: 42px 56px;
-  background:
-    radial-gradient(ellipse at top right, rgba(0, 112, 243, 0.16), transparent 62%),
-    linear-gradient(165deg, #09090b, #18181b 68%, #09090b);
+  padding: 42px 52px;
+  background: #111113;
+  border-right: 1px solid #27272a;
   color: #fff;
 }
 
 .loginStory::before,
 .loginStory::after {
-  position: absolute;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
-  content: '';
-  pointer-events: none;
+  content: none;
 }
 
 .loginStory::before {
@@ -2349,26 +2359,26 @@
 }
 
 .loginStoryBody h1 {
-  margin: 12px 0 18px;
-  color: #fff;
-  font-size: clamp(36px, 4.2vw, 58px);
-  font-weight: 760;
-  letter-spacing: -0.055em;
-  line-height: 1.03;
+  margin: 12px 0 16px;
+  color: #fafafa;
+  font-size: clamp(32px, 3.6vw, 46px);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
 }
 
 .loginStoryBody > p:not(.eyebrowLight) {
-  max-width: 470px;
+  max-width: 440px;
   margin: 0;
-  color: #b5c5db;
+  color: #a1a1aa;
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.65;
 }
 
 .loginBenefits {
   display: grid;
   gap: 13px;
-  margin: 30px 0 0;
+  margin: 28px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -2377,14 +2387,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #d4deeb;
-  font-size: 13px;
+  color: #d4d4d8;
+  font-size: 14px;
 }
 
 .loginBenefits svg {
-  width: 18px;
-  height: 18px;
-  color: #65a7ff;
+  width: 17px;
+  height: 17px;
+  color: #a1a1aa;
 }
 
 .loginStoryFoot {
@@ -2446,11 +2456,12 @@
 }
 
 .loginCard h2 {
-  margin: 9px 0 8px;
+  margin: 8px 0 8px;
   color: var(--hub-ink);
-  font-size: 32px;
-  font-weight: 750;
-  letter-spacing: -0.045em;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
 .loginIntro,
@@ -2642,16 +2653,14 @@
   min-height: 100dvh;
   place-items: center;
   overflow-x: hidden;
-  background:
-    radial-gradient(ellipse at top right, rgba(0, 112, 243, 0.06), transparent 52%),
-    var(--hub-bg);
+  background: var(--hub-bg);
   padding: max(32px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
 }
 
 .oauthCard {
   width: min(500px, 100%);
   border: 1px solid var(--hub-line);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--hub-surface);
   padding: 32px;
   box-shadow: 0 16px 40px rgba(9, 9, 11, 0.06);

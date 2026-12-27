@@ -38,10 +38,10 @@
   align-items: center;
   gap: 11px;
   margin-top: 24px;
-  padding: 12px;
+  padding: 11px 12px;
   background: #fafafa;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--ink);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -50,10 +50,12 @@
   flex: none;
   background: #09090b;
   color: white;
-  padding: 8px;
-  border-radius: 8px;
-  font-weight: 700;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-family: var(--hub-heading-font), var(--hub-font), sans-serif;
+  font-weight: 600;
+  font-size: 12px;
 }
-.workspace small { display: block; color: var(--muted); font-weight: 500; }
-.nav a { min-height: 44px; font-size: 14px; border-radius: 10px; }
-.nav a[aria-current=page] { background: #eff6ff; color: #0070f3; border-color: transparent; }
+.workspace small { display: block; color: var(--muted); font-weight: 400; }
+.nav a { min-height: 42px; font-size: 14px; border-radius: 6px; }
+.nav a[aria-current=page] { background: #f4f4f5; color: #09090b; border-color: #e4e4e7; font-weight: 600; }

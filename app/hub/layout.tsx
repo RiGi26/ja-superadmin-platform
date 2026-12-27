@@ -1,7 +1,16 @@
-import { Plus_Jakarta_Sans } from 'next/font/google'
+import { Libre_Franklin, Source_Sans_3 } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--hub-font' })
+const libreFranklin = Libre_Franklin({
+  subsets: ['latin'],
+  variable: '--hub-heading-font',
+  display: 'swap',
+})
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--hub-font',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'Customer Hub | Webzoka',
@@ -15,5 +24,9 @@ export const viewport: Viewport = {
 }
 
 export default function HubLayout({ children }: { children: React.ReactNode }) {
-  return <div lang="id" className={jakarta.variable}>{children}</div>
+  return (
+    <div lang="id" className={`${libreFranklin.variable} ${sourceSans.variable}`}>
+      {children}
+    </div>
+  )
 }
