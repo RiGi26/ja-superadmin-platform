@@ -59,8 +59,8 @@ export function PublicExploreNav() {
     <>
       <aside className={styles.publicSidebar} aria-label="Navigasi Jelajahi Webzoka">
         <Link className={styles.publicBrand} href={PUBLIC_STORE_URL} aria-label="Webzoka Store">
-          <Image src="/logo-rocket.png" alt="" width={38} height={35} priority unoptimized />
-          <span translate="no"><strong>webzoka</strong><small>Customer Hub</small></span>
+          <Image src="/webzoka-v2.png" alt="Webzoka" width={111} height={24} priority unoptimized />
+          <small>Customer Hub</small>
         </Link>
         <p className={styles.publicSidebarEyebrow}>Jelajahi Webzoka</p>
         <nav className={styles.publicNav} aria-label="Menu publik">
@@ -76,8 +76,7 @@ export function PublicExploreNav() {
 
       <header className={styles.publicMobileTopbar}>
         <Link className={styles.publicMobileBrand} href={PUBLIC_STORE_URL} aria-label="Webzoka Store">
-          <Image src="/logo-rocket.png" alt="" width={32} height={30} priority unoptimized />
-          <span translate="no">webzoka</span>
+          <Image src="/webzoka-v2.png" alt="Webzoka" width={96} height={21} priority unoptimized />
         </Link>
         <div className={styles.publicMobileActions}>
           <Link className={styles.publicMobileHubLink} href="/hub/login">Customer Hub</Link>

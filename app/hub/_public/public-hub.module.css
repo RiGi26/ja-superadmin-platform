@@ -1,19 +1,19 @@
 .publicHubShell {
-  --hub-bg: #f5f7fb;
+  --hub-bg: #fafafa;
   --hub-surface: #ffffff;
-  --hub-ink: #10213f;
-  --hub-muted: #65748b;
-  --hub-line: #e2e8f0;
-  --hub-blue: #1769e0;
-  --hub-blue-dark: #0d4fb5;
-  --hub-navy: #0d1d39;
-  --hub-soft-blue: #eaf2ff;
+  --hub-ink: #09090b;
+  --hub-muted: #52525b;
+  --hub-line: #e4e4e7;
+  --hub-blue: #0070f3;
+  --hub-blue-dark: #005bb8;
+  --hub-navy: #09090b;
+  --hub-soft-blue: #eff6ff;
   min-height: 100dvh;
   overflow-x: hidden;
   background: var(--hub-bg);
   color: var(--hub-ink);
   color-scheme: light;
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--hub-font), var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
 
 .publicHubShell a,
@@ -56,11 +56,21 @@
   padding: 30px 16px 24px;
 }
 
-.publicBrand,
+.publicBrand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--hub-ink);
+  text-decoration: none;
+}
+
 .publicMobileBrand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
+  min-height: 44px;
   color: var(--hub-ink);
   text-decoration: none;
 }
@@ -70,23 +80,27 @@
   object-fit: contain;
 }
 
-.publicBrand > span {
-  display: grid;
-  gap: 2px;
+.publicBrand img {
+  width: 111px;
+  height: 24px;
 }
 
-.publicBrand strong {
-  font-size: 21px;
-  font-weight: 780;
-  letter-spacing: -0.04em;
+.publicMobileBrand img {
+  width: 96px;
+  height: 21px;
 }
 
 .publicBrand small {
-  color: #8794a8;
+  color: #52525b;
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  padding: 2px 8px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .publicSidebarEyebrow,

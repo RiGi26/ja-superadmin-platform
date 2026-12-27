@@ -22,7 +22,7 @@ function SubmitButton() {
   )
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ loginHref = '/hub/login' }: { loginHref?: string }) {
   const [state, action] = useActionState(requestHubPasswordReset, initialState)
 
   return (
@@ -53,7 +53,7 @@ export function ForgotPasswordForm() {
       ) : null}
 
       <SubmitButton />
-      <Link className={styles.loginBackLink} href="/hub/login">
+      <Link className={styles.loginBackLink} href={loginHref}>
         <ArrowLeft aria-hidden="true" /> Kembali ke halaman masuk
       </Link>
     </form>

@@ -1,4 +1,6 @@
 import Image from 'next/image'
+import { headers } from 'next/headers'
+import { publicHubHref } from '@/lib/hub-navigation'
 import { HubAuthStory } from '../_components/HubAuthStory'
 import { ForgotPasswordForm } from './ForgotPasswordForm'
 import styles from '../hub.module.css'
@@ -14,7 +16,8 @@ export default async function ForgotPasswordPage({
 }: {
   searchParams: Promise<{ error?: string }>
 }) {
-  const query = await searchParams
+  const [query, requestHeaders] = await Promise.all([searchParams, headers()])
+  const loginHref = publicHubHref('/hub/login', requestHeaders.get('host'))
 
   return (
     <main className={styles.loginPage}>
@@ -38,7 +41,7 @@ export default async function ForgotPasswordPage({
               Tautan sudah tidak berlaku. Minta tautan baru di bawah ini.
             </p>
           ) : null}
-          <ForgotPasswordForm />
+          <ForgotPasswordForm loginHref={loginHref} />
         </div>
       </section>
     </main>

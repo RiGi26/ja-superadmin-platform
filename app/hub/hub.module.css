@@ -2517,6 +2517,16 @@
   width: 100%;
   min-height: 50px;
   margin-top: 5px;
+  border: 1px solid #09090b;
+  border-radius: 10px;
+  background: #09090b;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.14);
+}
+
+.loginForm .primaryButton:hover:not(:disabled) {
+  border-color: #27272a;
+  background: #27272a;
 }
 
 .formError {
