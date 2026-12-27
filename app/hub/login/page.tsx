@@ -13,6 +13,12 @@ import { GoogleSocialEntry } from './GoogleSocialEntry'
 import { GOOGLE_SOCIAL_RUNTIME_ENABLED } from '@/lib/google-social-release'
 import styles from './login.module.css'
 
+export const metadata = {
+  title: 'Masuk | Webzoka Customer Hub',
+  referrer: 'strict-origin' as const,
+  robots: { index: false, follow: false },
+}
+
 export default async function HubLoginPage({
   searchParams,
 }: {
@@ -81,8 +87,7 @@ export default async function HubLoginPage({
       <a className={styles.skipLink} href="#hub-login">Langsung ke formulir masuk</a>
       <header className={styles.header}>
         <a className={styles.brand} href="https://www.webzoka.com" aria-label="Beranda Webzoka">
-          <Image src="/logo-rocket.png" alt="" width={44} height={44} priority unoptimized />
-          <span className={styles.wordmark} translate="no">webzoka</span>
+          <Image src="/webzoka-v2.png" alt="Webzoka" width={111} height={24} priority unoptimized />
         </a>
         <nav aria-label="Navigasi publik">
           <Link className={styles.storeLink} href={href('/hub/store')}>

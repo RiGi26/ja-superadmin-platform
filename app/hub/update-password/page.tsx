@@ -5,6 +5,12 @@ import { HubAuthStory } from '../_components/HubAuthStory'
 import { UpdatePasswordForm } from './UpdatePasswordForm'
 import styles from '../hub.module.css'
 
+export const metadata = {
+  title: 'Atur Kata Sandi Baru | Webzoka Customer Hub',
+  referrer: 'strict-origin' as const,
+  robots: { index: false, follow: false },
+}
+
 export default async function UpdatePasswordPage({
   searchParams,
 }: {
@@ -24,7 +30,7 @@ export default async function UpdatePasswordPage({
       <section className={styles.loginPanel}>
         <div className={styles.loginCard}>
           <div className={styles.mobileLoginBrand}>
-            <Image src="/logo-rocket.png" alt="" width={38} height={35} priority unoptimized />
+            <Image src="/webzoka-mark.png" alt="" width={34} height={34} priority unoptimized />
             <span translate="no">webzoka</span>
           </div>
           <p className={styles.eyebrow}>Keamanan akun</p>

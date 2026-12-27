@@ -111,7 +111,7 @@ export default async function OAuthConsentPage({
           aria-label="Webzoka Customer Hub"
           prefetch={false}
         >
-          <Image src="/logo-rocket.png" alt="" width={38} height={35} priority unoptimized />
+          <Image src="/webzoka-mark.png" alt="" width={34} height={34} priority unoptimized />
           <span translate="no">webzoka</span>
         </Link>
 

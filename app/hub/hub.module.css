@@ -1,6 +1,20 @@
-.hubShell,
 .loginPage,
 .oauthPage {
+  --hub-bg: #fafafa;
+  --hub-surface: #ffffff;
+  --hub-ink: #09090b;
+  --hub-muted: #52525b;
+  --hub-line: #e4e4e7;
+  --hub-blue: #0070f3;
+  --hub-blue-dark: #005bb8;
+  --hub-navy: #09090b;
+  --hub-soft-blue: #eff6ff;
+  color: var(--hub-ink);
+  color-scheme: light;
+  font-family: var(--hub-font), var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+.hubShell {
   --hub-bg: #f5f7fb;
   --hub-surface: #ffffff;
   --hub-ink: #10213f;
@@ -13,9 +27,6 @@
   color: var(--hub-ink);
   color-scheme: light;
   font-family: var(--font-geist-sans), Arial, sans-serif;
-}
-
-.hubShell {
   min-height: 100dvh;
   overflow-x: hidden;
   background: var(--hub-bg);
@@ -2278,14 +2289,16 @@
   flex-direction: column;
   overflow: hidden;
   padding: 42px 56px;
-  background: var(--hub-navy);
+  background:
+    radial-gradient(ellipse at top right, rgba(0, 112, 243, 0.16), transparent 62%),
+    linear-gradient(165deg, #09090b, #18181b 68%, #09090b);
   color: #fff;
 }
 
 .loginStory::before,
 .loginStory::after {
   position: absolute;
-  border: 1px solid rgba(88, 158, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 50%;
   content: '';
   pointer-events: none;
@@ -2309,6 +2322,22 @@
   position: relative;
   z-index: 1;
   color: #fff;
+}
+
+.loginBrandPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 6px 12px;
+}
+
+.loginBrandPill img {
+  width: 96px;
+  height: 21px;
+  object-fit: contain;
 }
 
 .loginStoryBody {
@@ -2604,19 +2633,18 @@
   place-items: center;
   overflow-x: hidden;
   background:
-    radial-gradient(circle at 100% 0%, rgba(23, 105, 224, 0.14), transparent 34%),
-    radial-gradient(circle at 0% 100%, rgba(52, 211, 153, 0.1), transparent 32%),
+    radial-gradient(ellipse at top right, rgba(0, 112, 243, 0.06), transparent 52%),
     var(--hub-bg);
   padding: max(32px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
 }
 
 .oauthCard {
-  width: min(520px, 100%);
-  border: 1px solid rgba(15, 35, 67, 0.08);
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.96);
+  width: min(500px, 100%);
+  border: 1px solid var(--hub-line);
+  border-radius: 16px;
+  background: var(--hub-surface);
   padding: 32px;
-  box-shadow: 0 24px 80px rgba(13, 29, 57, 0.12);
+  box-shadow: 0 16px 40px rgba(9, 9, 11, 0.06);
 }
 
 .oauthCard h1 {
@@ -2681,14 +2709,15 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border: 1px solid #dce7f6;
-  border-radius: 15px;
-  background: var(--hub-soft-blue);
-  color: var(--hub-blue);
+  border: 1px solid var(--hub-line);
+  border-radius: 12px;
+  background: #fafafa;
+  color: var(--hub-ink);
 }
 
 .oauthConnection span:last-child {
-  background: var(--hub-navy);
+  border-color: #09090b;
+  background: #09090b;
   color: #fff;
 }
 
@@ -2701,7 +2730,7 @@
 .oauthConnection i {
   width: 52px;
   height: 1px;
-  background: linear-gradient(90deg, #bad2f5, #7da9e8);
+  background: linear-gradient(90deg, #e4e4e7, #09090b);
 }
 
 .oauthIntro {
@@ -2720,9 +2749,9 @@
   gap: 16px;
   margin-top: 24px;
   border: 1px solid var(--hub-line);
-  border-radius: 18px;
-  background: #f8fafc;
-  padding: 20px;
+  border-radius: 12px;
+  background: #fafafa;
+  padding: 18px 20px;
 }
 
 .oauthPermissionBox > div {
@@ -2785,30 +2814,30 @@
 .oauthPrimaryButton,
 .oauthSecondaryButton {
   display: inline-flex;
-  min-height: 50px;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 12px 18px;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .oauthPrimaryButton {
-  border: 1px solid var(--hub-blue);
-  background: var(--hub-blue);
+  border: 1px solid #09090b;
+  background: #09090b;
   color: #fff;
-  box-shadow: 0 10px 24px rgba(23, 105, 224, 0.24);
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.14);
 }
 
 .oauthPrimaryButton:hover {
-  border-color: var(--hub-blue-dark);
-  background: var(--hub-blue-dark);
-  transform: translateY(-1px);
+  border-color: #27272a;
+  background: #27272a;
 }
 
 .oauthPrimaryButton svg {
@@ -2817,9 +2846,9 @@
 }
 
 .oauthSecondaryButton {
-  border: 1px solid #ccd7e5;
+  border: 1px solid var(--hub-line);
   background: #fff;
-  color: #40536d;
+  color: var(--hub-ink);
 }
 
 .oauthSecondaryButton:hover {

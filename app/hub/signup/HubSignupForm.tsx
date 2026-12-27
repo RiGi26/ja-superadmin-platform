@@ -14,9 +14,21 @@ type Turnstile = { render: (element: HTMLElement, options: { sitekey: string; si
 const initial: HubRegistrationState = { status: 'idle', message: null }
 type FieldName = 'name' | 'email' | 'password' | 'password_confirmation'
 
-export function HubSignupForm({ verificationFailed = false, next = null, googleEnabled = false }: {
-  verificationFailed?: boolean; next?: string | null; googleEnabled?: boolean
+export function HubSignupForm({
+  verificationFailed = false,
+  next = null,
+  googleEnabled = false,
+  loginHref,
+  signupHref,
+}: {
+  verificationFailed?: boolean
+  next?: string | null
+  googleEnabled?: boolean
+  loginHref?: string
+  signupHref?: string
 }) {
+  const loginUrl = loginHref ?? `/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`
+  const signupUrl = signupHref ?? `/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`
   const [state, action, pending] = useActionState(signupToHub, initial)
   const captcha = useRef<HTMLDivElement>(null)
   const widget = useRef<string | null>(null)
@@ -79,8 +91,8 @@ export function HubSignupForm({ verificationFailed = false, next = null, googleE
         <h1 id="signup-title" ref={successRef} tabIndex={-1}>Periksa email Anda</h1>
         <p>{state.message}</p>
         <div className={signup.emailGuide}><p>Gunakan browser yang sama dengan saat mendaftar. Setelah email terverifikasi, masuk untuk melanjutkan.</p></div>
-        <Link className={styles.primaryButton} href={`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Masuk setelah verifikasi</Link>
-        <a className={signup.link} href={`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Gunakan email lain</a>
+        <Link className={styles.primaryButton} href={loginUrl}>Masuk setelah verifikasi</Link>
+        <a className={signup.link} href={signupUrl}>Gunakan email lain</a>
       </div>
     </>
   )
@@ -123,7 +135,7 @@ export function HubSignupForm({ verificationFailed = false, next = null, googleE
       {(state.status === 'error' || verificationFailed) && <p ref={errorRef} tabIndex={-1} className={styles.formError} role="alert">{state.message ?? 'Tautan verifikasi tidak valid, sudah digunakan, atau dibuka di browser lain. Daftar kembali dengan email yang sama untuk meminta tautan baru.'}</p>}
       <button className={`${styles.primaryButton} ${signup.submitButton}`} type="submit" disabled={pending} aria-busy={pending}>{pending && <LoaderCircle className={styles.spinIcon} aria-hidden="true" />}{pending ? 'Memproses pendaftaran…' : 'Buat akun Webzoka'}</button>
     </form>
-      <p className={`${styles.signup} ${signup.loginLink}`}>Sudah punya akun? <Link href={`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Masuk</Link></p>
+      <p className={`${styles.signup} ${signup.loginLink}`}>Sudah punya akun? <Link href={loginUrl}>Masuk</Link></p>
     </>
   )
 }

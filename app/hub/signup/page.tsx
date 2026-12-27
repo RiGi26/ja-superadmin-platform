@@ -27,15 +27,20 @@ export default async function HubSignupPage({ searchParams }: { searchParams: Pr
       <a className={styles.skipLink} href="#signup-name">Langsung ke formulir pendaftaran</a>
       <header className={`${styles.header} ${signup.header}`}>
         <a className={`${styles.brand} ${signup.brand}`} href="https://www.webzoka.com" aria-label="Beranda Webzoka">
-          <Image src="/logo-rocket.png" alt="" width={44} height={44} priority unoptimized />
-          <span className={`${styles.wordmark} ${signup.wordmark}`} translate="no">webzoka</span>
+          <Image src="/webzoka-v2.png" alt="Webzoka" width={111} height={24} priority unoptimized />
         </a>
         <nav aria-label="Navigasi publik"><Link className={`${styles.storeLink} ${signup.storeLink}`} href={href('/hub/store')}>Jelajahi produk</Link></nav>
       </header>
       <main className={styles.main}>
         <div className={styles.layout}>
           <section className={`${styles.formPanel} ${signup.formPanel}`} aria-labelledby="signup-title">
-            <HubSignupForm verificationFailed={query.error === 'verification_failed'} next={next} googleEnabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} />
+            <HubSignupForm
+              verificationFailed={query.error === 'verification_failed'}
+              next={next}
+              googleEnabled={GOOGLE_SOCIAL_RUNTIME_ENABLED}
+              loginHref={href(`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`)}
+              signupHref={href(`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`)}
+            />
           </section>
           <aside className={styles.storyPanel} aria-labelledby="signup-story-title">
             <p className={styles.storyContext}><span aria-hidden="true" />Ruang pelanggan Webzoka</p>

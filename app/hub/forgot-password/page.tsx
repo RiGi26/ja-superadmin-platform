@@ -3,6 +3,12 @@ import { HubAuthStory } from '../_components/HubAuthStory'
 import { ForgotPasswordForm } from './ForgotPasswordForm'
 import styles from '../hub.module.css'
 
+export const metadata = {
+  title: 'Lupa Kata Sandi | Webzoka Customer Hub',
+  referrer: 'strict-origin' as const,
+  robots: { index: false, follow: false },
+}
+
 export default async function ForgotPasswordPage({
   searchParams,
 }: {
@@ -19,7 +25,7 @@ export default async function ForgotPasswordPage({
       <section className={styles.loginPanel}>
         <div className={styles.loginCard}>
           <div className={styles.mobileLoginBrand}>
-            <Image src="/logo-rocket.png" alt="" width={38} height={35} priority unoptimized />
+            <Image src="/webzoka-mark.png" alt="" width={34} height={34} priority unoptimized />
             <span translate="no">webzoka</span>
           </div>
           <p className={styles.eyebrow}>Keamanan akun</p>

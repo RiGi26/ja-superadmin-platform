@@ -11,9 +11,10 @@ export function HubAuthStory({
 }) {
   return (
     <section className={styles.loginStory} aria-label="Tentang Webzoka Customer Hub">
-      <a className={styles.loginBrand} href="https://www.webzoka.com">
-        <Image src="/logo-rocket.png" alt="" width={42} height={38} priority unoptimized />
-        <span translate="no">webzoka</span>
+      <a className={styles.loginBrand} href="https://www.webzoka.com" aria-label="Beranda Webzoka">
+        <span className={styles.loginBrandPill}>
+          <Image src="/webzoka-v2.png" alt="Webzoka" width={111} height={24} priority unoptimized />
+        </span>
       </a>
       <div className={styles.loginStoryBody}>
         <p className={styles.eyebrowLight}>Customer Hub</p>
@@ -25,7 +26,7 @@ export function HubAuthStory({
           <li><MessagesSquare aria-hidden="true" /> Bantuan Webzoka dalam satu jalur</li>
         </ul>
       </div>
-      <p className={styles.loginStoryFoot}>Part of Japan Arena Corp</p>
+      <p className={styles.loginStoryFoot}>© {new Date().getFullYear()} Webzoka</p>
     </section>
   )
 }
