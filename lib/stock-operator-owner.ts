@@ -265,7 +265,7 @@ export async function inviteStockOperator(input: unknown): Promise<StockOperator
       linkHref: link.href,
     })
     const body = {
-      from: process.env.RESEND_FROM_EMAIL ?? 'Webzoka Business <noreply@webzoka.com>',
+      from: process.env.RESEND_FROM_EMAIL ?? 'Webzoka Business <hello@webzoka.com>',
       to: message.recipient,
       replyTo: 'hello@webzoka.com',
       subject: `Undangan tim Webzoka Business untuk ${message.companyName}`,
