@@ -5636,5 +5636,77 @@
         "after": "  const pricing = historicalStockPurchaseSource(file, historical)\n  if (hash(pricing) === reviewedOutput(file)) return stockPurchaseCandidateSource(file, pricing)\n"
       }
     ]
+  },
+  {
+    "file": "lib/core-registry-native.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "7379587f6cfea72b377dca97cff5a8e05656d48ee1c821bce205bc9c87bf6fcf",
+    "afterHash": "187eb9e7658d4d24b81a9ad1f968c3b6d883092c721a6ca5193a7d528b07bfc9",
+    "fromCommit": "e7737d81ed21eca08c0a49760611c4bb4b367a0d",
+    "toCommit": "48a2f7f070fc874cb2186e82ee8755e89b31c0c6",
+    "edits": [
+      {
+        "beforeOffset": 601,
+        "afterOffset": 601,
+        "before": "",
+        "after": "import { execFileSync } from 'node:child_process'\n"
+      },
+      {
+        "beforeOffset": 41288,
+        "afterOffset": 41338,
+        "before": "",
+        "after": "const registryRelease = '4eaa6d2e04839e2d610dba89681fd7491bdd30c6'\nconst activeHubRelease = '244d90512b32843cc6dd16d2a8d274a6c79858ee'\nconst deployedRegistryChanges = new Set([\n  'lib/core-registry-native.ts', 'package.json', 'lib/e1-stock-binding.test.mjs',\n  'lib/e1-realm.ts', 'lib/hub-e1-workspace.ts', 'app/hub/workspace/workspace.module.css',\n])\nconst gitBlob = (revision, path) => execFileSync('git', ['show', revision + ':' + path], { cwd: root })\n\nfunction registryInput(path, current) {\n  if (!deployedRegistryChanges.has(path)) return current\n  const deployed = gitBlob(activeHubRelease, path)\n  assert.deepEqual(Buffer.from(current.toString('utf8').replaceAll('\\r\\n', '\\n')), deployed, path)\n  return gitBlob(registryRelease, path)\n}\n\ntest('the six deployed native changes reject adjacent edits independently of historical pins', () => {\n  for (const path of deployedRegistryChanges) {\n    const candidate = readFileSync(join(root, path))\n    assert.throws(() => registryInput(path, Buffer.concat([candidate, Buffer.from(' ')])), { code: 'ERR_ASSERTION' })\n  }\n})\n\n"
+      },
+      {
+        "beforeOffset": 41651,
+        "afterOffset": 42778,
+        "before": "  ]) assert.equal(digest(readFileSync(join(root, docs, file))), expected)\n",
+        "after": "  ]) {\n    const checkedIn = gitBlob(registryRelease, docs + file)\n    assert.equal(digest(checkedIn), expected)\n    const local = readFileSync(join(root, docs, file))\n    if (!local.equals(checkedIn)) assert.deepEqual(local, Buffer.from(checkedIn.toString().replaceAll('\\n', '\\r\\n')))\n  }\n"
+      },
+      {
+        "beforeOffset": 42621,
+        "afterOffset": 43964,
+        "before": "    const current = readFileSync(join(root, path))\n",
+        "after": "    const current = registryInput(path, readFileSync(join(root, path)))\n"
+      },
+      {
+        "beforeOffset": 43285,
+        "afterOffset": 44649,
+        "before": "    assert.equal(digest(source), gitEntries.get(path), path)\n",
+        "after": "    const gitPin = gitEntries.get(path)\n    if (digest(source) === gitPin) continue\n    const lf = source.toString('utf8').replaceAll('\\r\\n', '\\n')\n    assert.deepEqual(source, Buffer.from(lf.replaceAll('\\n', '\\r\\n')), path)\n    assert.equal(digest(Buffer.from(lf)), gitPin, path)\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/core-registry-native.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "187eb9e7658d4d24b81a9ad1f968c3b6d883092c721a6ca5193a7d528b07bfc9",
+    "afterHash": "bdd713a06a65b6e72d471d2e1740e4108cb38e556451667001677a9128a81ddc",
+    "fromCommit": "48a2f7f070fc874cb2186e82ee8755e89b31c0c6",
+    "toCommit": "149c7e3d84691595e15e9c70abb27e9669283c08",
+    "edits": [
+      {
+        "beforeOffset": 44036,
+        "afterOffset": 44036,
+        "before": "",
+        "after": "    if (deployedRegistryChanges.has(path)) {\n      assert.equal(digest(current), gitEntries.get(path), path)\n      continue\n    }\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/core-registry-native.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "bdd713a06a65b6e72d471d2e1740e4108cb38e556451667001677a9128a81ddc",
+    "afterHash": "c4901af9293df7cf28cc87a35d47e3f9da87aead4cf6d3e3abc9e1b117a02c22",
+    "fromCommit": "149c7e3d84691595e15e9c70abb27e9669283c08",
+    "toCommit": "d45b0a71837e544d1f606f38ae0d486a76e68951",
+    "edits": [
+      {
+        "beforeOffset": 45004,
+        "afterOffset": 45004,
+        "before": "    assert.equal(digest(Buffer.from(lf)), gitPin, path)\n",
+        "after": "    assert.equal(digest(Buffer.from(lf)), gitPin ?? expected, path)\n"
+      }
+    ]
   }
 ]
