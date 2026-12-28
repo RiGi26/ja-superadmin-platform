@@ -3604,5 +3604,2037 @@
         "after": "Satu akun untuk semua akses"
       }
     ]
+  },
+  {
+    "file": "app/api/cron/subscription-lifecycle/route.ts",
+    "profile": "runtime",
+    "beforeHash": "bea59068dda7341ddf368712efd792d2ba23524e11dad6a262a9f8528cb66d41",
+    "afterHash": "68620b124627b53b8f563e997359dce697a7cb5a2b74564a969cd4287c730e29",
+    "fromCommit": "7adbfda79c0e494528c1ae02c5b820c0f3ab072f",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 50,
+        "afterOffset": 50,
+        "before": "import { addDays } from 'date-fns'\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 473,
+        "afterOffset": 438,
+        "before": "",
+        "after": "import { reconcileStockAuthorityEvents } from '@/lib/stock-authority-delivery'\nimport { managedStockBilling } from '@/lib/stock-billing-authority'\n"
+      },
+      {
+        "beforeOffset": 1038,
+        "afterOffset": 1150,
+        "before": " *  3. active lewat current_period_end → past_due + grace (GRACE_DAYS).\n",
+        "after": " *  3. active lewat current_period_end → past_due + 7 hari grace.\n"
+      },
+      {
+        "beforeOffset": 1478,
+        "afterOffset": 1584,
+        "before": "const GRACE_DAYS = 7\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 1561,
+        "afterOffset": 1646,
+        "before": "type TenantRel = { name: string | null; email: string | null }\n",
+        "after": "type TenantRel = { name: string | null; email: string | null; platform: string }\n"
+      },
+      {
+        "beforeOffset": 1690,
+        "afterOffset": 1793,
+        "before": "  plan_id: string | null\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 2200,
+        "afterOffset": 2278,
+        "before": "",
+        "after": "  after(() => reconcileStockAuthorityEvents())\n"
+      },
+      {
+        "beforeOffset": 2259,
+        "afterOffset": 2384,
+        "before": "  const nowIso = now.toISOString()\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 2377,
+        "afterOffset": 2467,
+        "before": "      'id, tenant_id, status, plan_id, trial_ends_at, current_period_end, grace_period_ends_at, tenants(name, email)',\n",
+        "after": "      'id, tenant_id, status, trial_ends_at, current_period_end, grace_period_ends_at, tenants(name, email, platform)',\n"
+      },
+      {
+        "beforeOffset": 2502,
+        "afterOffset": 2593,
+        "before": "    .in('status', ['active', 'trial', 'past_due'])\n  if (error) return NextResponse.json({ error: error.message }, { status: 500 })\n",
+        "after": "    .in('status', ['active', 'trial', 'trialing', 'past_due'])\n  if (error) {\n    // A schema/relationship mismatch in a fresh pair is not transient; report a\n    // skip so the schedule does not retry-storm, and keep real failures at 500.\n    if (['PGRST205', 'PGRST200', '42P01', '42703'].includes(error.code ?? '')) {\n      return NextResponse.json({ ok: true, checked: 0, skipped: 'subscriptions_unavailable' })\n    }\n    return NextResponse.json({ error: error.message }, { status: 500 })\n  }\n"
+      },
+      {
+        "beforeOffset": 2843,
+        "afterOffset": 3300,
+        "before": "",
+        "after": "  let transitionErrors = 0\n"
+      },
+      {
+        "beforeOffset": 2990,
+        "afterOffset": 3474,
+        "before": "    const endIso = s.status === 'trial' ? s.trial_ends_at : s.current_period_end\n",
+        "after": "    const trial = s.status === 'trial' || s.status === 'trialing'\n    const endIso = trial ? s.trial_ends_at : s.current_period_end\n"
+      },
+      {
+        "beforeOffset": 3193,
+        "afterOffset": 3728,
+        "before": "    if ((s.status === 'active' || s.status === 'trial') && end && end > now && tenant?.email) {\n",
+        "after": "    if ((s.status === 'active' || trial) && endIso && end && end > now && tenant?.email) {\n"
+      },
+      {
+        "beforeOffset": 3413,
+        "afterOffset": 3943,
+        "before": "        const { data: sent } = await db\n",
+        "after": "        const { data: sent, error: reminderError } = await db\n"
+      },
+      {
+        "beforeOffset": 3604,
+        "afterOffset": 4156,
+        "before": "          .eq('payload->>period_end', endIso as string)\n",
+        "after": "          .eq('payload->>period_end', endIso)\n"
+      },
+      {
+        "beforeOffset": 3717,
+        "afterOffset": 4259,
+        "before": "",
+        "after": "          .limit(1)\n"
+      },
+      {
+        "beforeOffset": 3742,
+        "afterOffset": 4304,
+        "before": "        if (!sent) {\n          const ok = await sendReminderEmail(tenant.email, tenant.name, s.tenant_id, daysLeft, end)\n",
+        "after": "        if (!reminderError && !sent) {\n          const ok = await sendReminderEmail(tenant.email, tenant.name, tenant.platform, s.tenant_id, daysLeft, end)\n"
+      },
+      {
+        "beforeOffset": 4157,
+        "afterOffset": 4754,
+        "before": "    // 2. trial lewat trial_ends_at → past_due + grace. NULL = data rusak / tenant\n    //    demo → jangan diproses diam-diam, log supaya kelihatan.\n    if (s.status === 'trial') {\n      if (!s.trial_ends_at) {\n        console.warn('[cron/lifecycle] trial tanpa trial_ends_at, dilewati:', s.tenant_id)\n      } else if (new Date(s.trial_ends_at) < now) {\n        const graceEnds = addDays(now, GRACE_DAYS).toISOString()\n        await db\n          .from('tenant_subscriptions')\n          .update({ status: 'past_due', grace_period_ends_at: graceEnds, updated_at: nowIso })\n          .eq('id', s.id)\n        pastDue++\n        events.push({\n          tenant_id: s.tenant_id,\n          event_type: 'subscription_past_due',\n          payload: { reason: 'trial_expired', trial_ends_at: s.trial_ends_at, grace_period_ends_at: graceEnds },\n        })\n        after(() => syncTenantPortal(s.tenant_id, 'subscription_past_due'))\n      }\n",
+        "after": "    if (trial && !end) console.warn('[cron/lifecycle] trial without an expiry:', s.tenant_id)\n    const dueAt = s.status === 'past_due' ? s.grace_period_ends_at : endIso\n    if (!dueAt || !(Date.parse(dueAt) <= now.getTime())) continue\n\n    // Core rechecks the current row under a lock shared with the payment writer.\n    const transition = await db.rpc('advance_subscription_lifecycle', { p_subscription_id: s.id })\n    if (transition.error || ![null, 'subscription_past_due', 'suspended'].includes(transition.data)) {\n      transitionErrors++\n      console.error('[cron/lifecycle] transition unavailable:', transition.error?.code)\n      continue\n"
+      },
+      {
+        "beforeOffset": 5089,
+        "afterOffset": 5409,
+        "before": "    // 3. active lewat periode → past_due + grace.\n    else if (s.status === 'active' && s.current_period_end && new Date(s.current_period_end) < now) {\n      const graceEnds = addDays(now, GRACE_DAYS).toISOString()\n      await db\n        .from('tenant_subscriptions')\n        .update({ status: 'past_due', grace_period_ends_at: graceEnds, updated_at: nowIso })\n        .eq('id', s.id)\n      pastDue++\n      events.push({\n        tenant_id: s.tenant_id,\n        event_type: 'subscription_past_due',\n        payload: { current_period_end: s.current_period_end, grace_period_ends_at: graceEnds },\n      })\n      after(() => syncTenantPortal(s.tenant_id, 'subscription_past_due'))\n    }\n    // 4. past_due lewat grace → suspended (status terminal; tak diproses lagi).\n    else if (\n      s.status === 'past_due' &&\n      s.grace_period_ends_at &&\n      new Date(s.grace_period_ends_at) < now\n    ) {\n      await db\n        .from('tenant_subscriptions')\n        .update({ status: 'suspended', updated_at: nowIso })\n        .eq('id', s.id)\n      await db\n        .from('tenants')\n        .update({ status: 'suspended', suspended_at: nowIso, updated_at: nowIso })\n        .eq('id', s.tenant_id)\n      suspended++\n      events.push({\n        tenant_id: s.tenant_id,\n        event_type: 'suspended',\n        payload: { reason: 'grace_elapsed', grace_period_ends_at: s.grace_period_ends_at },\n      })\n      after(() => syncTenantPortal(s.tenant_id, 'suspended'))\n    }\n",
+        "after": "    const event = transition.data\n    if (event === null) continue\n    if (event === 'subscription_past_due') pastDue++\n    else suspended++\n    after(() => syncTenantPortal(s.tenant_id, event))\n"
+      },
+      {
+        "beforeOffset": 6743,
+        "afterOffset": 5797,
+        "before": "  return NextResponse.json({ checked: subs.length, reminders, past_due: pastDue, suspended })\n",
+        "after": "  return NextResponse.json({ checked: subs.length, reminders, past_due: pastDue, suspended, transition_errors: transitionErrors },\n    { status: transitionErrors ? 503 : 200 })\n"
+      },
+      {
+        "beforeOffset": 6914,
+        "afterOffset": 6051,
+        "before": "",
+        "after": "  platform: string,\n"
+      },
+      {
+        "beforeOffset": 7026,
+        "afterOffset": 6183,
+        "before": "    let payUrl = `${base}/billing/langganan`\n    try {\n      payUrl += `?token=${encodeURIComponent(signBillingToken(tenantId))}`\n    } catch {\n      // BILLING_LINK_SECRET belum di-set → kirim tanpa tautan langsung.\n      payUrl = ''\n",
+        "after": "    const useHubBilling = platform === 'stock' && await managedStockBilling(tenantId) !== 'legacy'\n    let payUrl = `${base}/hub/account?view=billing`\n    if (!useHubBilling) {\n      try {\n        payUrl = `${base}/billing/langganan?token=${encodeURIComponent(signBillingToken(tenantId))}`\n      } catch { payUrl = '' }\n"
+      },
+      {
+        "beforeOffset": 7775,
+        "afterOffset": 7017,
+        "before": "    await resend.emails.send({\n",
+        "after": "    const { error } = await resend.emails.send({\n"
+      },
+      {
+        "beforeOffset": 8472,
+        "afterOffset": 7732,
+        "before": "    })\n",
+        "after": "    }, useHubBilling ? { idempotencyKey: `subscription-reminder/${tenantId}/${end.toISOString()}/${daysLeft}` } : undefined)\n    if (error) return false\n"
+      }
+    ]
+  },
+  {
+    "file": "app/billing/langganan/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "6e7ca9fd2d463a1aa1a017c43b8400cad40e0c92b7b1fbb3e221ad84471d87ee",
+    "afterHash": "26f1c3f0134e76b49ffbd2bf6777d1451311a7c8cec9b23cf3dea123c8782b7a",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 938,
+        "afterOffset": 938,
+        "before": "  stock: 'Portal Operasi (Stock)',\n",
+        "after": "  stock: 'Webzoka Business',\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/_components/AccountHub.tsx",
+    "profile": "runtime",
+    "beforeHash": "c38e99988739fa8e66aec709b9dd17ef60e687c9e2b3450337df6ed1dba4ca37",
+    "afterHash": "91e0857b3681c882ee66e28425229c879271297b487129ae8d43f31245934c55",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 0,
+        "afterOffset": 0,
+        "before": "",
+        "after": "import { randomUUID } from 'node:crypto'\n"
+      },
+      {
+        "beforeOffset": 101,
+        "afterOffset": 142,
+        "before": "import { BadgeCheck, Box, Building2, Check, LayoutGrid, LogOut, MessageCircle, ReceiptText } from 'lucide-react'\n",
+        "after": "import { ArrowRight, BadgeCheck, Building2, Check, HelpCircle, LayoutGrid, LogOut, MessageCircle, ReceiptText, Store } from 'lucide-react'\nimport { STOCK_E1_APP_ORIGIN } from '@/lib/e1-realm'\nimport { STOCK_MEMBERSHIP_RUNTIME_ENABLED } from '@/lib/stock-membership-protocol'\n"
+      },
+      {
+        "beforeOffset": 507,
+        "afterOffset": 710,
+        "before": "",
+        "after": "import { HUB_PUBLIC_HOST, publicHubHref } from '@/lib/hub-navigation'\n"
+      },
+      {
+        "beforeOffset": 563,
+        "afterOffset": 836,
+        "before": "import type { StockOperatorWorkspaceList } from '@/lib/stock-operator-workspaces'\nimport { StockOperatorWorkspacesPanel } from './StockOperatorWorkspacesPanel'\n",
+        "after": "import { AutoStockLaunch } from './AutoStockLaunch'\nimport { StockCatalogContent, type StockPlanContext, type StockStoreQuote } from './StockStoreFront'\nimport { STOCK_BASIC_PLAN_ID } from '@/lib/stock-purchase-policy'\n"
+      },
+      {
+        "beforeOffset": 724,
+        "afterOffset": 1056,
+        "before": "export type AccountHubView = 'home' | 'systems' | 'billing' | 'support'\nconst items: HubNavigationItem[] = [\n  { id: 'home', label: 'Beranda', href: '/hub/account', icon: 'home' },\n  { id: 'systems', label: 'Aplikasi Saya', href: '/hub/account?view=systems', icon: 'systems' },\n  { id: 'store', label: 'Produk', href: '/hub/store', icon: 'store' },\n  { id: 'billing', label: 'Tagihan', href: '/hub/account?view=billing', icon: 'billing' },\n  { id: 'support', label: 'Bantuan', href: '/hub/account?view=support', icon: 'support' },\n]\n",
+        "after": "export type AccountHubView = 'home' | 'systems' | 'products' | 'billing' | 'support'\n"
+      },
+      {
+        "beforeOffset": 1258,
+        "afterOffset": 1142,
+        "before": "export function AccountHub({ account, view, billing = null, operatorWorkspaces = null, googleLinkFailed = false }: { account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; operatorWorkspaces?: StockOperatorWorkspaceList | null; googleLinkFailed?: boolean }) {\n  const hasOperatorWorkspaces = operatorWorkspaces?.status === 'ready' && operatorWorkspaces.workspaces.length > 0\n  const systemsAccessReady = account.accessReady && billing?.status === 'ready' && operatorWorkspaces?.status !== 'unavailable'\n",
+        "after": "const INVOICE_STATUS_LABEL: Record<string, string> = {\n  paid: 'Lunas',\n  unpaid: 'Belum dibayar',\n  awaiting_payment: 'Menunggu pembayaran',\n  failed: 'Gagal',\n  expired: 'Kedaluwarsa',\n}\n\nfunction formatRupiahSafe(value: unknown) {\n  if (typeof value !== 'number' || !Number.isFinite(value)) return '-'\n  return new Intl.NumberFormat('id-ID', {\n    style: 'currency',\n    currency: 'IDR',\n    maximumFractionDigits: 0,\n  }).format(value)\n}\n\nfunction formatDateSafe(value: unknown) {\n  if (typeof value !== 'string' || !value) return '-'\n  const parsed = new Date(value)\n  if (Number.isNaN(parsed.getTime())) return '-'\n  return new Intl.DateTimeFormat('id-ID', {\n    day: 'numeric',\n    month: 'short',\n    year: 'numeric',\n  }).format(parsed)\n}\n\nfunction invoiceStatusTone(status: string) {\n  if (status === 'paid') return styles.status_paid\n  if (status === 'unpaid' || status === 'awaiting_payment') return styles.status_awaiting_payment\n  if (status === 'failed' || status === 'expired') return styles.status_failed\n  return ''\n}\n\nexport function AccountHub({ pilot, account, view, billing = null, storeQuote = null, planChangeNotice = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; planChangeNotice?: string | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {\n  const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)\n  const items: HubNavigationItem[] = [\n    { id: 'home', label: 'Beranda', href: href('/hub/account'), icon: 'home' },\n    { id: 'systems', label: 'Aplikasi Saya', href: href('/hub/account?view=systems'), icon: 'systems' },\n    { id: 'store', label: 'Produk', href: href('/hub/account?view=products'), icon: 'store' },\n    { id: 'billing', label: 'Tagihan & Langganan', href: href('/hub/account?view=billing'), icon: 'billing' },\n    { id: 'support', label: 'Bantuan', href: href('/hub/account?view=support'), icon: 'support' },\n  ]\n  const systemsAccessReady = account.accessReady && billing?.status === 'ready'\n"
+      },
+      {
+        "beforeOffset": 2251,
+        "afterOffset": 3898,
+        "before": "  const title = ownedStock.length > 1 ? 'Usaha Anda'\n",
+        "after": "  const title = ownedStock.length > 1 ? 'Data usaha'\n"
+      },
+      {
+        "beforeOffset": 2465,
+        "afterOffset": 4112,
+        "before": "  const help = '/hub/account?view=support'\n",
+        "after": "  const help = href('/hub/account?view=support')\n"
+      },
+      {
+        "beforeOffset": 2736,
+        "afterOffset": 4389,
+        "before": "    ? `${ownedStock.length} usaha tersedia. Pilih usaha di Aplikasi Saya.`\n",
+        "after": "    ? 'Hubungi bantuan untuk memeriksa kepemilikan usaha.'\n"
+      },
+      {
+        "beforeOffset": 2856,
+        "afterOffset": 4493,
+        "before": "    ? 'Webzoka Stock aktif untuk usaha ini.'\n",
+        "after": "    ? 'Webzoka Business aktif untuk usaha ini.'\n"
+      },
+      {
+        "beforeOffset": 2947,
+        "afterOffset": 4587,
+        "before": "      ? 'Pembayaran diterima. Aktivasi Webzoka Stock sedang diproses.'\n",
+        "after": "      ? 'Pembayaran diterima. Aktivasi Webzoka Business sedang diproses.'\n"
+      },
+      {
+        "beforeOffset": 3032,
+        "afterOffset": 4675,
+        "before": "    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Stock belum aktif. Periksa statusnya di Aplikasi Saya.' : 'Usaha sudah terdaftar. Stock belum aktif.'\n",
+        "after": "    ? legacyWorkspace?.stockStatus === 'quarantined' ? 'Webzoka Business belum aktif. Periksa statusnya di Aplikasi Saya.' : 'Usaha sudah terdaftar. Webzoka Business belum aktif.'\n"
+      },
+      {
+        "beforeOffset": 3266,
+        "afterOffset": 4931,
+        "before": "  const multiple = ownedStock.length > 1 || (ready && hasOperatorWorkspaces) ||\n    (operatorWorkspaces?.workspaces.length ?? 0) > 1\n",
+        "after": "  const multiple = ownedStock.length > 1\n"
+      },
+      {
+        "beforeOffset": 3508,
+        "afterOffset": 5081,
+        "before": "  const canCreate = !ready && !hasOperatorWorkspaces && account.accessReady && operatorWorkspaces?.status !== 'unavailable' && account.workspace.status === 'empty'\n  const homeTitle = multiple ? 'Pilih usaha' : ready ? title : hasOperatorWorkspaces\n    ? operatorWorkspaces.workspaces[0].companyName : canCreate ? 'Tambahkan usaha Anda' : 'Periksa akses Anda'\n  const homeDescription = multiple ? 'Pilih usaha untuk melihat aplikasi yang tersedia.' : ready ? workspaceDescription\n    : hasOperatorWorkspaces ? 'Anda memiliki akses sebagai anggota tim.'\n      : canCreate ? workspaceDescription : 'Daftar usaha belum dapat dimuat.'\n  const systems = '/hub/account?view=systems'\n",
+        "after": "  const canCreate = !ready && account.accessReady && account.workspace.status === 'empty'\n  const homeTitle = ready ? title : canCreate ? 'Tambahkan usaha Anda' : 'Periksa akses Anda'\n  const homeDescription = ready || canCreate ? workspaceDescription : 'Data usaha belum dapat dimuat.'\n  const systems = href('/hub/account?view=systems')\n"
+      },
+      {
+        "beforeOffset": 4211,
+        "afterOffset": 5446,
+        "before": "    if (multiple) return {\n      href: systems, label: 'Pilih usaha', title: 'Akses aplikasi', detail: 'Pilih nama usaha yang ingin Anda kelola.',\n    }\n",
+        "after": "    if (multiple) return { href: help, label: 'Hubungi bantuan', title: 'Periksa data usaha', detail: 'Kami perlu memastikan kepemilikan usaha Anda.' }\n"
+      },
+      {
+        "beforeOffset": 4610,
+        "afterOffset": 5844,
+        "before": "      href: '/hub/account?view=billing', label: 'Lihat tagihan', title: 'Tagihan belum dibayar', detail: 'Periksa rincian tagihan sebelum melanjutkan pembayaran.',\n",
+        "after": "      href: href('/hub/account?view=billing'), label: 'Lihat tagihan', title: 'Tagihan belum dibayar', detail: 'Periksa rincian tagihan sebelum melanjutkan pembayaran.',\n"
+      },
+      {
+        "beforeOffset": 4780,
+        "afterOffset": 6020,
+        "before": "    if (hasOperatorWorkspaces || paidWorkspace?.activation === 'active') return {\n      href: systems, label: 'Aplikasi Saya', title: 'Mulai bekerja', detail: 'Pilih Buka Stock di halaman Aplikasi Saya.',\n",
+        "after": "    if (paidWorkspace?.activation === 'active') return {\n      href: systems, label: 'Aplikasi Saya', title: 'Mulai bekerja', detail: 'Pilih Buka Webzoka Business di halaman Aplikasi Saya.',\n"
+      },
+      {
+        "beforeOffset": 5015,
+        "afterOffset": 6241,
+        "before": "      href: systems, label: 'Lihat aplikasi', title: 'Akses Stock', detail: 'Periksa status aplikasi dan pilihan paket untuk usaha Anda.',\n",
+        "after": "      href: systems, label: 'Lihat aplikasi', title: 'Akses Webzoka Business', detail: 'Periksa status aplikasi dan pilihan paket untuk usaha Anda.',\n"
+      },
+      {
+        "beforeOffset": 5188,
+        "afterOffset": 6425,
+        "before": "      href: '/hub/workspace', label: 'Tambahkan usaha', title: 'Diundang ke sebuah tim?', detail: 'Masuk dengan email yang menerima undangan. Anda tidak perlu membuat usaha baru.',\n",
+        "after": "      href: href('/hub/workspace'), label: 'Tambahkan usaha', title: 'Daftarkan usaha Anda', detail: 'Isi nama usaha sebelum memilih paket.',\n"
+      },
+      {
+        "beforeOffset": 5565,
+        "afterOffset": 6763,
+        "before": "",
+        "after": "  const statusSummary = multiple\n    ? { label: 'Perlu verifikasi', tone: styles.status_awaiting_payment }\n    : paidWorkspace?.activation === 'active'\n      ? { label: 'Aktif', tone: styles.status_active }\n      : paidWorkspace?.activation === 'pending'\n        ? { label: 'Menunggu aktivasi', tone: styles.status_trial }\n        : unpaid\n          ? { label: 'Belum dibayar', tone: styles.status_awaiting_payment }\n          : ready\n            ? { label: 'Belum aktif', tone: '' }\n            : canCreate\n              ? { label: 'Belum terdaftar', tone: '' }\n              : { label: 'Perlu pemeriksaan', tone: '' }\n  const recentInvoices = paidWorkspace?.invoices.slice(0, 5) ?? []\n  const activePlanId = paidWorkspace?.activation === 'active'\n    ? (paidWorkspace.subscription?.planId ?? null)\n    : null\n  const pendingPlanId = paidWorkspace?.activation === 'pending'\n    ? (paidWorkspace.subscription?.planId ?? paidWorkspace.invoices.find((inv) => inv.status === 'paid')?.planId ?? null)\n    : null\n  const planContext: StockPlanContext | null = !multiple && paidWorkspace\n    ? {\n        companyId: paidWorkspace.companyId,\n        companyName: paidWorkspace.companyName,\n        activation: paidWorkspace.activation,\n        currentPlanId: paidWorkspace.subscription?.planId ?? paidWorkspace.invoices.find((inv) => inv.status === 'paid')?.planId ?? null,\n        expiresAt: paidWorkspace.subscription?.expiresAt ?? null,\n        scheduledPlanId: paidWorkspace.subscription?.scheduledPlanId ?? null,\n        activeSeatsUsed: typeof paidWorkspace.activeSeatsUsed === 'number' ? paidWorkspace.activeSeatsUsed : null,\n        hasOpenInvoice: Boolean(unpaid),\n      }\n    : null\n  const navCurrent = view === 'products' ? 'store' : view\n  const productsHref = href('/hub/account?view=products')\n  const billingHref = href('/hub/account?view=billing')\n  const launchWorkspace =\n    autoLaunchStock && view === 'systems' && billing?.status === 'ready' && billing.workspaces.length === 1\n      ? billing.workspaces[0]\n      : null\n  const launchMembership = launchWorkspace?.accessProtocol === 'membership'\n  const canAutoLaunchStock = Boolean(\n    launchWorkspace &&\n    launchWorkspace.activation === 'active' &&\n    (!launchMembership || STOCK_MEMBERSHIP_RUNTIME_ENABLED),\n  )\n  if (canAutoLaunchStock && launchWorkspace) {\n    const entryPath = launchMembership ? '/api/auth/stock-membership/selection/start' : '/api/auth/e1/start'\n    return (\n      <AutoStockLaunch\n        fullScreen\n        action={`${STOCK_E1_APP_ORIGIN}${entryPath}`}\n        companyId={launchWorkspace.companyId}\n        reservationId={launchWorkspace.reservationId}\n        commandId={randomUUID()}\n        companyName={launchWorkspace.companyName}\n        buttonClassName={styles.primaryButton}\n        hubHref={systems}\n      />\n    )\n  }\n"
+      },
+      {
+        "beforeOffset": 5687,
+        "afterOffset": 9708,
+        "before": "    <HubNavigation label=\"Customer Hub\" home=\"/hub/account\" items={items} current={view} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type=\"submit\"><LogOut aria-hidden=\"true\" />Keluar</button></form></div>} />\n    <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === view)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>\n",
+        "after": "    <HubNavigation workspaceName={ready ? title : 'Usaha saya'} workspaceHref={systems} label=\"Customer Hub\" home={href('/hub/account')} items={items} current={navCurrent} footer={<div><div className={styles.sidebarAccount}><span className={styles.avatar}>{initials}</span><span><strong>{account.name || 'Akun Webzoka'}</strong><small>{account.email}</small></span></div><form action={logoutHubAccount}><button className={styles.logoutButton} type=\"submit\"><LogOut aria-hidden=\"true\" />Keluar</button></form></div>} />\n    <header className={styles.topbar}><p>Customer Hub <strong>{items.find(item => item.id === navCurrent)?.label}</strong></p><span className={styles.avatar}>{initials}</span></header>\n"
+      },
+      {
+        "beforeOffset": 6404,
+        "afterOffset": 10514,
+        "before": "      <header className={styles.pageHeading}><p className={styles.eyebrow}>{view === 'home' ? 'Customer Hub' : view === 'systems' ? 'Akses' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p><h1>{view === 'home' ? `Selamat datang${account.name ? `, ${account.name}` : ' kembali'}.` : view === 'systems' ? 'Aplikasi Saya' : view === 'billing' ? 'Tagihan dan langganan' : 'Kami siap membantu.'}</h1><p>{view === 'home' ? 'Kelola aplikasi, tim, dan langganan Anda.' : view === 'systems' ? 'Pilih usaha untuk membuka aplikasi atau memeriksa aktivasi.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>{view === 'home' && <p className={styles.verified}><BadgeCheck aria-hidden=\"true\" />Email terverifikasi</p>}</header>\n",
+        "after": "      {view === 'home' ? (\n        <header className={styles.consoleHeader}>\n          <div className={styles.consoleHeaderMain}>\n            <div className={styles.consoleTitleRow}>\n              <h1>{ready && !multiple ? title : account.name ? account.name : 'Customer Hub'}</h1>\n              <span className={`${styles.statusPill} ${statusSummary.tone}`}>{statusSummary.label}</span>\n            </div>\n            <p className={styles.consoleMeta}>\n              <span className={styles.consoleMetaItem}><BadgeCheck aria-hidden=\"true\" />Email terverifikasi</span>\n              {ready && !multiple && <span className={styles.consoleMetaItem}><Check aria-hidden=\"true\" />Pemilik usaha</span>}\n              {account.email ? <span className={styles.consoleMetaEmail}>{account.email}</span> : null}\n            </p>\n          </div>\n          <div className={styles.consoleHeaderAction}>\n            <a className={styles.primaryButton} href={action.href}>{action.label}<ArrowRight aria-hidden=\"true\" /></a>\n          </div>\n        </header>\n      ) : (\n        <header className={styles.pageHeading}>\n          <p className={styles.eyebrow}>{view === 'systems' ? 'Akses' : view === 'products' ? 'Katalog' : view === 'billing' ? 'Langganan' : 'Bantuan'}</p>\n          <h1>{view === 'systems' ? 'Aplikasi Saya' : view === 'products' ? 'Produk & Paket' : view === 'billing' ? 'Tagihan dan langganan' : 'Bantuan'}</h1>\n          <p>{view === 'systems' ? 'Buka aplikasi atau periksa status aktivasi.' : view === 'products' ? 'Lihat paket yang aktif saat ini dan pilihan produk Webzoka.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>\n        </header>\n      )}\n"
+      },
+      {
+        "beforeOffset": 7287,
+        "afterOffset": 12344,
+        "before": "        <section className={styles.workspaceCard} aria-labelledby=\"google-link-title\">\n          <h2 id=\"google-link-title\">Masuk dengan Google</h2>\n          {account.googleLinked ? <p>Akun Google sudah tertaut.</p> : (\n            <form method=\"post\" action={GOOGLE_SOCIAL_PATH + '/link'}>\n              <input type=\"hidden\" name=\"next\" value=\"/hub/account\" />\n              <button className={styles.secondaryButton} type=\"submit\">Hubungkan akun Google</button>\n            </form>\n          )}\n          {googleLinkFailed && !account.googleLinked && <p role=\"alert\">Google belum tertaut. Coba lagi.</p>}\n",
+        "after": "        <section className={styles.consolePanel} style={{ marginBottom: 18 }} aria-labelledby=\"google-link-title\">\n          <div className={styles.consolePanelHead}>\n            <h2 id=\"google-link-title\">Masuk dengan Google</h2>\n          </div>\n          <div className={styles.consolePanelBody}>\n            {account.googleLinked ? <p className={styles.muted}>Akun Google sudah tertaut.</p> : (\n              <form method=\"post\" action={GOOGLE_SOCIAL_PATH + '/link'}>\n                <input type=\"hidden\" name=\"next\" value=\"/hub/account\" />\n                <button className={styles.secondaryButton} type=\"submit\">Hubungkan akun Google</button>\n              </form>\n            )}\n            {googleLinkFailed && !account.googleLinked && <p role=\"alert\" className={styles.muted}>Google belum tertaut. Coba lagi.</p>}\n          </div>\n"
+      },
+      {
+        "beforeOffset": 7923,
+        "afterOffset": 13212,
+        "before": "      {view === 'home' && <>\n        <div className={styles.overviewGrid}>\n          <article className={styles.workspaceCard}>\n            <div className={styles.workspaceHeading}>\n              <span className={styles.systemMark}><Building2 aria-hidden=\"true\" /></span>\n              <div><p className={styles.sectionKicker}>Usaha Anda</p><h2>{homeTitle}</h2></div>\n            </div>\n            <p className={styles.muted}>{homeDescription}</p>\n            {ready && !multiple && <p className={styles.verified}><Check aria-hidden=\"true\" />Pemilik usaha</p>}\n            <div className={styles.buttonRow}>\n              <a className={styles.primaryButton} href={action.href}>{action.label}</a>\n              <a className={styles.secondaryButton} href={help}>Bantuan akun</a>\n            </div>\n          </article>\n          <aside className={styles.nextCard}>\n            <span className={styles.systemMark}><Box aria-hidden=\"true\" /></span>\n            <p className={styles.sectionKicker}>Langkah berikutnya</p>\n            <h2>{action.title}</h2><p>{action.detail}</p>\n",
+        "after": "      {view === 'home' && (\n        <div className={styles.consoleGrid}>\n          <div className={styles.consolePrimary}>\n            <section className={styles.consolePanel} aria-labelledby=\"console-apps-title\">\n              <div className={styles.consolePanelHead}>\n                <h2 id=\"console-apps-title\">Aplikasi &amp; Usaha</h2>\n                <a className={styles.consoleHeadLink} href={systems}>Lihat detail</a>\n              </div>\n              <div className={styles.consoleList}>\n                <div className={styles.consoleRow}>\n                  <div className={styles.consoleRowIdentity}>\n                    <span className={styles.systemMark}><Building2 aria-hidden=\"true\" /></span>\n                    <div className={styles.consoleRowText}>\n                      <strong>{ready && !multiple ? 'Webzoka Business' : homeTitle}</strong>\n                      <small>{ready && !multiple ? `${title} · ${homeDescription}` : homeDescription}</small>\n                    </div>\n                  </div>\n                  <div className={styles.consoleRowEnd}>\n                    <span className={`${styles.statusPill} ${statusSummary.tone}`}>{statusSummary.label}</span>\n                  </div>\n                </div>\n                <div className={styles.consoleRow}>\n                  <div className={styles.consoleRowIdentity}>\n                    <span className={styles.systemMark}><Store aria-hidden=\"true\" /></span>\n                    <div className={styles.consoleRowText}>\n                      <strong>Produk Webzoka lainnya</strong>\n                      <small>{lms && lms !== 'unavailable' ? 'Status akses Webzoka LMS tersedia di Aplikasi Saya.' : 'Jelajahi katalog layanan Webzoka sesuai kebutuhan bisnis.'}</small>\n                    </div>\n                  </div>\n                  <div className={styles.consoleRowEnd}>\n                    <a className={styles.textLink} href={productsHref}>Jelajahi produk<ArrowRight aria-hidden=\"true\" /></a>\n                  </div>\n                </div>\n              </div>\n            </section>\n\n            <section className={styles.consolePanel} aria-labelledby=\"console-invoices-title\">\n              <div className={styles.consolePanelHead}>\n                <h2 id=\"console-invoices-title\">Tagihan Terbaru</h2>\n                <a className={styles.consoleHeadLink} href={href('/hub/account?view=billing')}>Semua tagihan</a>\n              </div>\n              {recentInvoices.length > 0 ? (\n                <div className={styles.consoleList}>\n                  {recentInvoices.map((inv, idx) => (\n                    <div className={styles.consoleInvoiceRow} key={typeof inv.id === 'string' && inv.id ? inv.id : `inv-${idx}`}>\n                      <div className={styles.consoleInvoiceMain}>\n                        <strong>{formatDateSafe(inv.paidAt ?? inv.createdAt)}</strong>\n                        <small>{typeof inv.id === 'string' && inv.id ? `INV-${inv.id.slice(0, 8).toUpperCase()}` : 'Transaksi langganan'}</small>\n                      </div>\n                      <span className={`${styles.statusPill} ${invoiceStatusTone(inv.status)}`}>{INVOICE_STATUS_LABEL[inv.status] ?? inv.status}</span>\n                      <span className={styles.consoleAmount}>{formatRupiahSafe(inv.amount)}</span>\n                    </div>\n                  ))}\n                </div>\n              ) : (\n                <div className={styles.consoleEmptyRow}>\n                  <ReceiptText aria-hidden=\"true\" />\n                  <span>{paidWorkspace ? 'Belum ada transaksi untuk usaha ini.' : 'Riwayat tagihan tampil setelah usaha dan paket terhubung.'}</span>\n                </div>\n              )}\n            </section>\n          </div>\n\n          <aside className={styles.consoleRail} aria-label=\"Ringkasan dan langkah berikutnya\">\n            <section className={`${styles.consolePanel} ${styles.consoleCallout}`}>\n              <p className={styles.consoleKicker}>Langkah berikutnya</p>\n              <h3>{action.title}</h3>\n              <p>{action.detail}</p>\n              <a className={styles.textLink} href={action.href}>{action.label}<ArrowRight aria-hidden=\"true\" /></a>\n            </section>\n\n            <section className={styles.consolePanel} aria-labelledby=\"console-summary-title\">\n              <div className={styles.consolePanelHead}>\n                <h2 id=\"console-summary-title\">Ringkasan Akun</h2>\n              </div>\n              <dl className={styles.consoleKv}>\n                <div>\n                  <dt>Usaha</dt>\n                  <dd>{ready && !multiple ? title : multiple ? 'Perlu verifikasi' : 'Belum terdaftar'}</dd>\n                </div>\n                <div>\n                  <dt>Peran</dt>\n                  <dd>{ready && !multiple ? 'Pemilik usaha' : 'Akun pelanggan'}</dd>\n                </div>\n                <div>\n                  <dt>Status</dt>\n                  <dd>{statusSummary.label}</dd>\n                </div>\n                {paidWorkspace?.subscription?.expiresAt ? (\n                  <div>\n                    <dt>Berlaku hingga</dt>\n                    <dd>{formatDateSafe(paidWorkspace.subscription.expiresAt)}</dd>\n                  </div>\n                ) : null}\n                {paidWorkspace?.activation === 'active' && paidWorkspace.subscription?.scheduledPlanId === STOCK_BASIC_PLAN_ID ? (\n                  <div>\n                    <dt>Jadwal paket</dt>\n                    <dd>Turun ke Basic</dd>\n                  </div>\n                ) : null}\n              </dl>\n            </section>\n\n            <section className={styles.consolePanel} aria-labelledby=\"console-help-title\">\n              <div className={styles.consolePanelHead}>\n                <h2 id=\"console-help-title\">Bantuan</h2>\n              </div>\n              <div className={styles.consoleHelpLinks}>\n                <a href={help}><MessageCircle aria-hidden=\"true\" /><span>Hubungi tim Webzoka</span><ArrowRight aria-hidden=\"true\" /></a>\n                <Link href={href('/hub/faq')} prefetch={false}><HelpCircle aria-hidden=\"true\" /><span>FAQ Webzoka</span><ArrowRight aria-hidden=\"true\" /></Link>\n              </div>\n            </section>\n"
+      },
+      {
+        "beforeOffset": 9032,
+        "afterOffset": 19426,
+        "before": "        <section className={styles.sectionBlock}><div className={styles.sectionTitleRow}><h2>Akses cepat</h2></div><div className={styles.actionGrid}><a className={styles.actionRow} href=\"/hub/account?view=systems\"><LayoutGrid aria-hidden=\"true\" /><span><strong>Aplikasi Saya</strong><small>Buka aplikasi dan periksa akses</small></span></a><a className={styles.actionRow} href=\"/hub/account?view=billing\"><ReceiptText aria-hidden=\"true\" /><span><strong>Tagihan dan langganan</strong><small>Lihat paket dan riwayat pembayaran</small></span></a><a className={styles.actionRow} href={help}><MessageCircle aria-hidden=\"true\" /><span><strong>Bantuan Webzoka</strong><small>Bantuan akses dan akun</small></span></a></div></section>\n      </>}\n      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel billing={billing} systemsOnly /> : hasOperatorWorkspaces || operatorWorkspaces?.status === 'unavailable' ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden=\"true\" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href=\"/hub/store\">Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}\n      {view === 'systems' && <StockOperatorWorkspacesPanel list={operatorWorkspaces} />}\n      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden=\"true\" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href=\"/hub/store#stock-packages\">Lihat paket Stock</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden=\"true\" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}\n",
+        "after": "      )}\n      {view === 'products' && (\n        <StockCatalogContent\n          embedded\n          quote={storeQuote}\n          activePlanId={activePlanId}\n          pendingPlanId={pendingPlanId}\n          planContext={planContext}\n          planChangeNotice={planChangeNotice}\n          systemsHref={systems}\n          billingHref={billingHref}\n        />\n      )}\n      {view === 'systems' && lms && (\n        <section className={styles.workspaceCard} aria-label=\"Akses LMS\">\n          <h2>Webzoka LMS</h2>\n          {lms === 'expired' ? <>\n            <p><strong>Langganan Berakhir</strong></p>\n            <p className={styles.muted}>Hubungi tim Webzoka lewat WhatsApp untuk memperpanjang akses LMS.</p>\n            <a className={styles.primaryButton} href=\"https://wa.me/6281296917963?text=Halo%20Webzoka%2C%20saya%20ingin%20memperpanjang%20langganan%20LMS.\" target=\"_blank\" rel=\"noopener noreferrer\">Perpanjang<span className={styles.srOnly}> lewat WhatsApp, membuka tab baru</span></a>\n          </> : lms === 'unavailable' ? <p role=\"status\">Akses LMS belum dapat diperiksa. Muat ulang halaman ini.</p> :\n            <form method=\"post\" action={lms === 'pilot' ? '/api/lms/pilot' : 'https://lms.webzoka.com/api/auth/owner/start'}>\n              <input type=\"hidden\" name=\"binding\" value={lms} />\n              <button className={styles.primaryButton} type=\"submit\">Buka LMS</button>\n            </form>}\n        </section>\n      )}\n      {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel canonical={canonical} billing={billing} systemsOnly autoLaunch={autoLaunchStock} /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden=\"true\" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href={href('/hub/store')}>Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}\n      {view === 'billing' && pilot && <section className={styles.workspaceCard}>\n        <h2>LMS {pilot.plan.name} · Rp{pilot.plan.price.toLocaleString('id-ID')}</h2>\n        <p className={styles.muted}>Pembayaran dalam tahap uji coba. Setelah berhasil, buka LMS dari Aplikasi Saya selama masa akses uji.</p>\n        {pilot.paid ? <strong>Pembayaran uji coba berhasil.</strong> :\n          <form method=\"post\" action=\"/api/lms/checkout\" className={styles.buttonRow}>\n            <input type=\"hidden\" name=\"plan\" value={pilot.plan.id} />\n            <button type=\"submit\" className={styles.primaryButton}>{pilot.pending ? 'Lanjutkan pembayaran' : 'Uji pembayaran LMS'}</button>\n          </form>}\n      </section>}\n      {view === 'billing' && planChangeNotice === 'cancelled' && (\n        <p className={styles.inlineNotice} role=\"status\">\n          Jadwal turun paket dibatalkan. Langganan Anda tetap menggunakan paket Pro.\n        </p>\n      )}\n      {view === 'billing' && (billing?.status === 'ready' ? <StockBillingPanel canonical={canonical} billing={billing} /> : <><section className={styles.workspaceCard}><div className={styles.workspaceHeading}><span className={styles.systemMark}><ReceiptText aria-hidden=\"true\" /></span><h2>Akses tagihan belum tersedia</h2></div><p className={styles.muted}>Pastikan Anda masuk dengan akun pemilik usaha. Jika Anda sudah menggunakan akun tersebut, coba lagi nanti.</p><div className={styles.buttonRow}><Link className={styles.primaryButton} href={href('/hub/store#stock-packages')}>Lihat paket Webzoka Business</Link><a className={styles.secondaryButton} href={help}>Bantuan akses tagihan</a></div></section><section className={styles.sectionBlock}><h2>Riwayat tagihan</h2><div className={styles.inlineNotice}><ReceiptText aria-hidden=\"true\" /><span>Riwayat belum dapat ditampilkan untuk akun ini. Hubungi bantuan bila Anda memerlukan pemeriksaan.</span></div></section></>)}\n"
+      },
+      {
+        "beforeOffset": 12251,
+        "afterOffset": 24238,
+        "before": "            <a className={styles.textLink} href=\"/hub/account?view=systems\">Lihat akses aplikasi</a>\n",
+        "after": "            <a className={styles.textLink} href={systems}>Lihat akses aplikasi</a>\n"
+      },
+      {
+        "beforeOffset": 12757,
+        "afterOffset": 24726,
+        "before": "          <p>Pastikan Anda masuk dengan email yang menerima undangan atau digunakan saat membeli paket.</p>\n",
+        "after": "          <p>Gunakan email pemilik usaha yang digunakan saat membeli paket.</p>\n"
+      },
+      {
+        "beforeOffset": 12895,
+        "afterOffset": 24836,
+        "before": "      <p className={styles.guideNote}><Link className={styles.textLink} href=\"/hub/faq\">FAQ Webzoka</Link></p>\n",
+        "after": "      {view !== 'home' && <p className={styles.guideNote}><Link className={styles.textLink} href={href('/hub/faq')}>FAQ Webzoka</Link></p>}\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/(public)/store/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "96e97032cac5ee2bfdf5784262182b41d96f9e832675ad2bcf7b5ef0a76fdd35",
+    "afterHash": "d2508323a11f8f1e3b957099d8cd5df7740f53ff05a47304f924d12dbbc2e0bb",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 37,
+        "afterOffset": 37,
+        "before": "import { StoreShowcase } from '../../_components/StoreShowcase'\nimport { readStockPurchaseOffers } from '@/lib/stock-self-payment'\n",
+        "after": "import { APPROVED_OFFERS } from '@/lib/plan-catalog'\nimport { managedSandboxEnabled } from '@/lib/stock-managed-sandbox'\nimport { StockStoreFront, type StockPlanContext, type StockStoreQuote } from '../../_components/StockStoreFront'\nimport { readStockBillingAccount, readStockPurchaseOffers } from '@/lib/stock-self-payment'\n"
+      },
+      {
+        "beforeOffset": 205,
+        "afterOffset": 400,
+        "before": "  title: 'Webzoka Store | Customer Hub',\n  description: 'Jelajahi fitur, paket, dan trial 14 hari Webzoka Stock untuk pesanan, persediaan, dan produksi.',\n",
+        "after": "  title: 'Produk & Paket | Webzoka Customer Hub',\n  description: 'Bandingkan paket bulanan Webzoka Business dan informasi Webzoka LMS.',\n"
+      },
+      {
+        "beforeOffset": 403,
+        "afterOffset": 580,
+        "before": "",
+        "after": "function publicDisplayQuote(): StockStoreQuote | null {\n  const managed = managedSandboxEnabled()\n  if (!managed) return null\n  const plans = APPROVED_OFFERS\n    .filter((offer) => offer.platform === 'stock')\n    .sort((a, b) => a.price - b.price)\n    .map((offer) => ({\n      id: offer.id,\n      tierDisplayName: offer.name,\n      publicTier: offer.publicTier,\n      priceMonthly: offer.price,\n      features: offer.features,\n    }))\n  if (plans.length !== 2) return null\n  return { salesEnabled: false, sandbox: true, loginRequired: true, plans }\n}\n\n"
+      },
+      {
+        "beforeOffset": 447,
+        "afterOffset": 1176,
+        "before": "  const quote = await readStockPurchaseOffers()\n  return <StoreShowcase quote={quote} />\n",
+        "after": "  const [liveQuote, billing] = await Promise.all([\n    readStockPurchaseOffers(),\n    readStockBillingAccount().catch(() => ({ status: 'unavailable' as const, workspaces: [] as [] })),\n  ])\n  const quote = liveQuote ?? publicDisplayQuote()\n  const owned = billing.status === 'ready' && billing.workspaces.length === 1 ? billing.workspaces[0] : null\n  const activePlanId = owned?.activation === 'active' ? (owned.subscription?.planId ?? null) : null\n  const pendingPlanId = owned?.activation === 'pending'\n    ? (owned.subscription?.planId ?? owned.invoices.find((inv) => inv.status === 'paid')?.planId ?? null)\n    : null\n  const planContext: StockPlanContext | null = owned\n    ? {\n        companyId: owned.companyId,\n        companyName: owned.companyName,\n        activation: owned.activation,\n        currentPlanId: owned.subscription?.planId ?? owned.invoices.find((inv) => inv.status === 'paid')?.planId ?? null,\n        expiresAt: owned.subscription?.expiresAt ?? null,\n        scheduledPlanId: owned.subscription?.scheduledPlanId ?? null,\n        activeSeatsUsed: typeof owned.activeSeatsUsed === 'number' ? owned.activeSeatsUsed : null,\n        hasOpenInvoice: owned.invoices.some((inv) => inv.status === 'unpaid' || inv.status === 'awaiting_payment'),\n      }\n    : null\n  return <StockStoreFront quote={quote} activePlanId={activePlanId} pendingPlanId={pendingPlanId} planContext={planContext} />\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/account/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "7c108a55b65764fcfc7896551d5fad701aaa5eebebcbcda4716840fa2d286165",
+    "afterHash": "80a98a2191b51f3805df9e6753f39d2efad9523687ac690bfe139b880da3a157",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 0,
+        "afterOffset": 0,
+        "before": "import { getHubAccount } from '@/lib/hub-account'\n",
+        "after": "import { headers } from 'next/headers'\nimport { BASIC_PRO_RELEASE_AUTHORIZED, LMS_OFFERS } from '@/lib/plan-catalog'\nimport { readHubAccountPageData } from '@/lib/hub-read-account'\nimport { readStockPurchaseOffers } from '@/lib/stock-self-payment'\nimport { HUB_PUBLIC_HOST, hubRequestHostname } from '@/lib/hub-navigation'\n"
+      },
+      {
+        "beforeOffset": 126,
+        "afterOffset": 399,
+        "before": "import { readStockBillingAccount } from '@/lib/stock-self-payment'\nimport { readStockOperatorWorkspaces } from '@/lib/stock-operator-workspaces'\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 524,
+        "afterOffset": 652,
+        "before": "  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[] }>\n",
+        "after": "  searchParams: Promise<{ view?: string | string[]; googleLink?: string | string[]; launch?: string | string[]; planChange?: string | string[] }>\n"
+      },
+      {
+        "beforeOffset": 615,
+        "afterOffset": 803,
+        "before": "  const query = await searchParams\n",
+        "after": "  const [query, requestHeaders] = await Promise.all([searchParams, headers()])\n  const canonical = hubRequestHostname('', requestHeaders.get('host')) === HUB_PUBLIC_HOST\n"
+      },
+      {
+        "beforeOffset": 719,
+        "afterOffset": 1042,
+        "before": "  const view: AccountHubView = ['systems', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'\n  const [account, billing, operatorWorkspaces] = await Promise.all([\n    getHubAccount(), view === 'support' ? Promise.resolve(null) : readStockBillingAccount(),\n    view === 'systems' || view === 'home' ? readStockOperatorWorkspaces() : Promise.resolve(null),\n",
+        "after": "  const view: AccountHubView = ['systems', 'products', 'billing', 'support'].includes(requested) ? requested as AccountHubView : 'home'\n  const autoLaunchStock = view === 'systems' && query.launch === 'stock'\n  const planChangeNotice = typeof query.planChange === 'string' ? query.planChange : null\n  const showPilot = view === 'billing' && BASIC_PRO_RELEASE_AUTHORIZED &&\n    process.env.LMS_DUITKU_SANDBOX === 'true' && process.env.LMS_OWNER_SSO_ENABLED === 'true'\n  const loadPilotOffer = view === 'billing' && process.env.BILLING_SANDBOX_UAT_ENABLED === 'true' &&\n    process.env.LMS_DUITKU_SANDBOX !== 'true'\n  const [{ account, billing, lms }, pilot, storeQuote] = await Promise.all([\n    readHubAccountPageData(view),\n    loadPilotOffer ? import('@/lib/lms-payment-pilot').then(module => module.paymentOffer()) : Promise.resolve(null),\n    view === 'products' ? readStockPurchaseOffers() : Promise.resolve(null),\n"
+      },
+      {
+        "beforeOffset": 1109,
+        "afterOffset": 1967,
+        "before": "  // The billing panel already lists the owner's managed workspaces; hide the\n  // duplicate operator card for the same company.\n  const visibleOperatorWorkspaces = operatorWorkspaces?.status === 'ready' && billing?.status === 'ready'\n    ? { status: 'ready' as const, workspaces: operatorWorkspaces.workspaces.filter(workspace =>\n        !billing.workspaces.some(owned => owned.companyId === workspace.companyId)) }\n    : operatorWorkspaces\n  return <AccountHub account={account} view={view} billing={billing} operatorWorkspaces={visibleOperatorWorkspaces} googleLinkFailed={query.googleLink === 'failed'} />\n",
+        "after": "  return <>\n    <AccountHub canonical={canonical} pilot={pilot} account={account} view={view} billing={billing} storeQuote={storeQuote} planChangeNotice={planChangeNotice} lms={lms} googleLinkFailed={query.googleLink === 'failed'} autoLaunchStock={autoLaunchStock} />\n    {showPilot && <section aria-label=\"Paket LMS Akses Uji\">\n      <h2>Webzoka LMS · Akses Uji</h2>\n      <p>Khusus akun terdaftar. Akses uji berlaku selama satu bulan tanpa biaya.</p>\n      {LMS_OFFERS.map(offer => <form action=\"/api/lms/checkout\" method=\"post\" key={offer.id}>\n        <input type=\"hidden\" name=\"plan\" value={offer.id} />\n        <button type=\"submit\">Pilih {offer.name} · Rp{offer.price.toLocaleString('id-ID')}</button>\n      </form>)}\n    </section>}\n  </>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/login/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "ddbc06b7d011de73082d7feca1c22eb2664745dd74908a440f87d44c155fac91",
+    "afterHash": "aafd07b0f94fd096f8bdadbad8febad29eb43451e9151ee67324cfe411812544",
+    "fromCommit": "a152d5a38f7bd56afd3093f952d24725e718640b",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 425,
+        "afterOffset": 425,
+        "before": "",
+        "after": "import { publicHubHref } from '@/lib/hub-navigation'\nimport { logoutHubAccount } from '../account/actions'\n"
+      },
+      {
+        "beforeOffset": 644,
+        "afterOffset": 751,
+        "before": "",
+        "after": "export const metadata = {\n  title: 'Masuk | Webzoka Customer Hub',\n  referrer: 'strict-origin' as const,\n  robots: { index: false, follow: false },\n}\n\n"
+      },
+      {
+        "beforeOffset": 710,
+        "afterOffset": 968,
+        "before": "  searchParams: Promise<{ next?: string; message?: string }>\n",
+        "after": "  searchParams: Promise<{ next?: string; message?: string; provider?: string }>\n"
+      },
+      {
+        "beforeOffset": 856,
+        "afterOffset": 1133,
+        "before": "",
+        "after": "  const requestHeaders = await headers()\n  const host = requestHeaders.get('host')\n  const href = (path: string) => publicHubHref(path, host)\n"
+      },
+      {
+        "beforeOffset": 1007,
+        "afterOffset": 1426,
+        "before": "  const { data } = await db.auth.getClaims()\n",
+        "after": "  const snapshot = await db.auth.getSession()\n  const token = snapshot.data.session?.access_token\n"
+      },
+      {
+        "beforeOffset": 1081,
+        "afterOffset": 1553,
+        "before": "  if (data?.claims?.sub) {\n    const identity = await db.auth.getUser().catch(() => null)\n    const user = identity?.data.user\n    if (!identity?.error && user?.email && user.email_confirmed_at && !user.is_anonymous && user.id === data.claims.sub) {\n      redirect(next ?? (data.claims.user_role === 'superadmin' ? '/dashboard' : '/hub/account'))\n",
+        "after": "  if (token) {\n    const [{ data }, identity] = await Promise.all([\n      db.auth.getClaims(token).catch(() => ({ data: null })),\n      db.auth.getUser(token).catch(() => null),\n    ])\n    if (data?.claims?.sub) {\n      const user = identity?.data.user\n      if (!identity?.error && user?.email && user.email_confirmed_at && !user.is_anonymous && user.id === data.claims.sub) {\n        redirect(href(next ?? (data.claims.user_role === 'superadmin' ? '/dashboard' : '/hub/account')))\n      }\n      invalidSession = true\n"
+      },
+      {
+        "beforeOffset": 1434,
+        "afterOffset": 2078,
+        "before": "    invalidSession = true\n",
+        "after": "  }\n\n  const autoGoogle =\n    GOOGLE_SOCIAL_RUNTIME_ENABLED &&\n    query.provider === 'google' &&\n    !query.message &&\n    !invalidSession\n\n  if (autoGoogle) {\n    const emailLoginHref = href(`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`)\n    return (\n      <main className={styles.handoffScreen} lang=\"id\">\n        <section className={styles.handoffCard} aria-labelledby=\"google-handoff-title\">\n          <div className={styles.handoffBrand}>\n            <Image src=\"/webzoka-mark.png\" alt=\"\" width={36} height={36} decoding=\"sync\" priority unoptimized />\n            <span className={styles.handoffWordmark} translate=\"no\">webzoka</span>\n          </div>\n          <div className={styles.handoffSpinner} aria-hidden=\"true\" />\n          <h1 id=\"google-handoff-title\" className={styles.handoffTitle}>\n            Menghubungkan ke Google…\n          </h1>\n          <GoogleSocialEntry\n            enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED}\n            next={next}\n            compact\n            emailHref={emailLoginHref}\n          />\n        </section>\n      </main>\n    )\n"
+      },
+      {
+        "beforeOffset": 1744,
+        "afterOffset": 3450,
+        "before": "          <Image src=\"/logo-rocket.png\" alt=\"\" width={44} height={44} priority unoptimized />\n          <span className={styles.wordmark} translate=\"no\">webzoka</span>\n",
+        "after": "          <Image src=\"/webzoka-v2.png\" alt=\"Webzoka\" width={111} height={24} priority unoptimized />\n"
+      },
+      {
+        "beforeOffset": 1968,
+        "afterOffset": 3607,
+        "before": "          <Link className={styles.storeLink} href=\"/hub/store\">\n",
+        "after": "          <Link className={styles.storeLink} href={href('/hub/store')}>\n"
+      },
+      {
+        "beforeOffset": 3084,
+        "afterOffset": 4731,
+        "before": "                Kami belum dapat menghubungkan akun Google Anda. Coba lagi.\n",
+        "after": "                Kami belum dapat menghubungkan akun Google Anda. Jika email ini sudah terdaftar memakai kata sandi, silakan masuk dengan email dan kata sandi di bawah.\n"
+      },
+      {
+        "beforeOffset": 3201,
+        "afterOffset": 4940,
+        "before": "",
+        "after": "            {query.message === 'google_session' ? (\n              <form action={logoutHubAccount}>\n                <p className={styles.formError} role=\"alert\">\n                  Sesi Hub di browser ini tidak cocok dengan akun Google yang Anda pilih. Keluar dulu, lalu masuk kembali.\n                </p>\n                <button type=\"submit\" className={styles.secondaryButton}>Keluar dari sesi Hub di browser ini</button>\n              </form>\n            ) : null}\n"
+      },
+      {
+        "beforeOffset": 3287,
+        "afterOffset": 5493,
+        "before": "            <HubLoginForm next={next} />\n            {!next && googleDevConfig(process.env) && googleDevLocalHeaders(await headers()) ? (\n",
+        "after": "            <HubLoginForm next={next} forgotHref={href('/hub/forgot-password')} />\n            {!next && googleDevConfig(process.env) && googleDevLocalHeaders(requestHeaders) ? (\n"
+      },
+      {
+        "beforeOffset": 4107,
+        "afterOffset": 6354,
+        "before": "              Belum punya akun? <Link href={`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Buat akun</Link>\n",
+        "after": "              Belum punya akun? <Link href={href(`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`)}>Buat akun</Link>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/signup/HubSignupForm.tsx",
+    "profile": "runtime",
+    "beforeHash": "f09ce09450e94b239a67abea8e9f16eec939c991bc42c693dca4f89303f6f961",
+    "afterHash": "d361e1f59c7b5eccb63e8a5aa9f819d200c20f860541b570e86955eded34954d",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 831,
+        "afterOffset": 831,
+        "before": "export function HubSignupForm({ verificationFailed = false, next = null, googleEnabled = false }: {\n  verificationFailed?: boolean; next?: string | null; googleEnabled?: boolean\n",
+        "after": "export function HubSignupForm({\n  verificationFailed = false,\n  next = null,\n  googleEnabled = false,\n  loginHref,\n  signupHref,\n}: {\n  verificationFailed?: boolean\n  next?: string | null\n  googleEnabled?: boolean\n  loginHref?: string\n  signupHref?: string\n"
+      },
+      {
+        "beforeOffset": 1014,
+        "afterOffset": 1093,
+        "before": "",
+        "after": "  const loginUrl = loginHref ?? `/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`\n  const signupUrl = signupHref ?? `/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`\n"
+      },
+      {
+        "beforeOffset": 3912,
+        "afterOffset": 4184,
+        "before": "    <div className={signup.success} role=\"status\" aria-live=\"polite\">\n      <div className={signup.successIcon}><MailCheck aria-hidden=\"true\" /></div>\n      <h1 id=\"signup-title\" ref={successRef} tabIndex={-1}>Periksa email Anda</h1>\n      <p>{state.message}</p>\n      <div className={signup.emailGuide}><p>Gunakan browser yang sama dengan saat mendaftar. Setelah email terverifikasi, masuk untuk melanjutkan.</p></div>\n      <Link className={styles.primaryButton} href={`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Masuk setelah verifikasi</Link>\n      <a className={signup.link} href={`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Gunakan email lain</a>\n    </div>\n",
+        "after": "    <>\n      <p className={styles.context}><MailCheck aria-hidden=\"true\" /> Verifikasi akun Webzoka</p>\n      <div className={signup.success} role=\"status\" aria-live=\"polite\">\n        <div className={signup.successIcon}><MailCheck aria-hidden=\"true\" /></div>\n        <h1 id=\"signup-title\" ref={successRef} tabIndex={-1}>Periksa email Anda</h1>\n        <p>{state.message}</p>\n        <div className={signup.emailGuide}><p>Gunakan browser yang sama dengan saat mendaftar. Setelah email terverifikasi, masuk untuk melanjutkan.</p></div>\n        <Link className={styles.primaryButton} href={loginUrl}>Masuk setelah verifikasi</Link>\n        <a className={signup.link} href={signupUrl}>Gunakan email lain</a>\n      </div>\n    </>\n"
+      },
+      {
+        "beforeOffset": 9647,
+        "afterOffset": 9939,
+        "before": "      <p className={`${styles.signup} ${signup.loginLink}`}>Sudah punya akun? <Link href={`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Masuk</Link></p>\n",
+        "after": "      <p className={`${styles.signup} ${signup.loginLink}`}>Sudah punya akun? <Link href={loginUrl}>Masuk</Link></p>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/signup/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "5a942153a4589c9b76b5db44d16a902c175b8acf710baf83394dd8d16b497aed",
+    "afterHash": "5c1486b638bf38f52cf11f9b8521a4f636cc089228b1dac18f1285abf45cbadb",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 103,
+        "afterOffset": 103,
+        "before": "",
+        "after": "import { headers } from 'next/headers'\n"
+      },
+      {
+        "beforeOffset": 480,
+        "afterOffset": 519,
+        "before": "",
+        "after": "import { publicHubHref } from '@/lib/hub-navigation'\n"
+      },
+      {
+        "beforeOffset": 838,
+        "afterOffset": 930,
+        "before": "",
+        "after": "  const host = (await headers()).get('host')\n  const href = (path: string) => publicHubHref(path, host)\n"
+      },
+      {
+        "beforeOffset": 917,
+        "afterOffset": 1113,
+        "before": "  if (data?.claims?.sub) redirect(next ?? '/hub/account')\n",
+        "after": "  if (data?.claims?.sub) redirect(href(next ?? '/hub/account'))\n"
+      },
+      {
+        "beforeOffset": 1326,
+        "afterOffset": 1528,
+        "before": "          <Image src=\"/logo-rocket.png\" alt=\"\" width={44} height={44} priority unoptimized />\n          <span className={`${styles.wordmark} ${signup.wordmark}`} translate=\"no\">webzoka</span>\n",
+        "after": "          <Image src=\"/webzoka-v2.png\" alt=\"Webzoka\" width={111} height={24} priority unoptimized />\n"
+      },
+      {
+        "beforeOffset": 1531,
+        "afterOffset": 1642,
+        "before": "        <nav aria-label=\"Navigasi publik\"><Link className={`${styles.storeLink} ${signup.storeLink}`} href=\"/hub/store\">Jelajahi produk</Link></nav>\n",
+        "after": "        <nav aria-label=\"Navigasi publik\"><Link className={`${styles.storeLink} ${signup.storeLink}`} href={href('/hub/store')}>Jelajahi produk</Link></nav>\n"
+      },
+      {
+        "beforeOffset": 1878,
+        "afterOffset": 1997,
+        "before": "            <HubSignupForm verificationFailed={query.error === 'verification_failed'} next={next} googleEnabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} />\n",
+        "after": "            <HubSignupForm\n              verificationFailed={query.error === 'verification_failed'}\n              next={next}\n              googleEnabled={GOOGLE_SOCIAL_RUNTIME_ENABLED}\n              loginHref={href(`/hub/login${next ? `?next=${encodeURIComponent(next)}` : ''}`)}\n              signupHref={href(`/hub/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`)}\n            />\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/workspace/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "15cabf969bc85cd504be0afe3ab07554951e68189e096bc4607146893ec7319f",
+    "afterHash": "9b427d74f25ce314bc7b5bfb21f27511a10bd7457f8ac1d238ee2c302da44e06",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 2251,
+        "afterOffset": 2251,
+        "before": "    ? <section className=\"mx-auto max-w-xl px-4 py-8\"><h1 className=\"text-2xl font-semibold\">Ruang kerja Stock aktif</h1>\n",
+        "after": "    ? <section className=\"mx-auto max-w-xl px-4 py-8\"><h1 className=\"text-2xl font-semibold\">Ruang kerja Webzoka Business aktif</h1>\n"
+      },
+      {
+        "beforeOffset": 3024,
+        "afterOffset": 3035,
+        "before": "          Lanjutkan ke Webzoka Stock\n",
+        "after": "          Lanjutkan ke Webzoka Business\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/workspace/WorkspaceView.tsx",
+    "profile": "runtime",
+    "beforeHash": "43ec943e0bc4d073d4787891df7e8f461e4e1a9a27dec04f7603c87cb396997c",
+    "afterHash": "0561e3954614698251555fc1354a1178df9dcbf659b3a4450bac51292575fc80",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 498,
+        "afterOffset": 498,
+        "before": "  reserved: ['Workspace tersimpan, Stock belum aktif', 'Company sudah dibuat. Pilih paket Stock untuk melanjutkan ke proses aktivasi.'],\n  quarantined: ['Koneksi tercatat, Stock belum aktif', 'Core telah mencatat koneksi Stock dalam karantina. Status ini belum memberikan akses portal atau langganan produk.'],\n  pending: ['Aktivasi Stock sedang diproses', 'Periksa status aktivasi melalui Customer Hub.'],\n  active: ['Workspace Stock aktif', 'Workspace ini sudah memiliki akses Stock.'],\n  suspended: ['Akses Stock ditangguhkan', 'Periksa tagihan atau hubungi bantuan Webzoka untuk memulihkan akses.'],\n",
+        "after": "  reserved: ['Workspace tersimpan, Webzoka Business belum aktif', 'Company sudah dibuat. Pilih paket Webzoka Business untuk melanjutkan ke proses aktivasi.'],\n  quarantined: ['Koneksi tercatat, Webzoka Business belum aktif', 'Core telah mencatat koneksi Webzoka Business dalam karantina. Status ini belum memberikan akses portal atau langganan produk.'],\n  pending: ['Aktivasi Webzoka Business sedang diproses', 'Periksa status aktivasi melalui Customer Hub.'],\n  active: ['Workspace Webzoka Business aktif', 'Workspace ini sudah memiliki akses Stock.'],\n  suspended: ['Akses Webzoka Business ditangguhkan', 'Periksa tagihan atau hubungi bantuan Webzoka untuk memulihkan akses.'],\n"
+      },
+      {
+        "beforeOffset": 1447,
+        "afterOffset": 1524,
+        "before": "  blocked: ['Pendaftaran belum tersedia', 'Pembuatan workspace dan koneksi Stock belum dibuka. Tidak ada aktivasi produk melalui halaman ini.'],\n",
+        "after": "  blocked: ['Pendaftaran belum tersedia', 'Pembuatan workspace dan koneksi Webzoka Business belum dibuka. Tidak ada aktivasi produk melalui halaman ini.'],\n"
+      },
+      {
+        "beforeOffset": 3253,
+        "afterOffset": 3341,
+        "before": "            <span className={styles.badge}>Stock belum aktif</span>\n",
+        "after": "            <span className={styles.badge}>Webzoka Business belum aktif</span>\n"
+      },
+      {
+        "beforeOffset": 4997,
+        "afterOffset": 5096,
+        "before": "            {state.status === 'reserved' && <a className={styles.secondary} href={checkoutPath ?? '/hub/store#stock-packages'}>Pilih paket Stock</a>}\n            {state.status === 'quarantined' && checkoutPath && <a className={styles.secondary} href={checkoutPath}>Lanjutkan pilihan paket Stock</a>}\n",
+        "after": "            {state.status === 'reserved' && <a className={styles.secondary} href={checkoutPath ?? '/hub/store#stock-packages'}>Pilih paket Webzoka Business</a>}\n            {state.status === 'quarantined' && checkoutPath && <a className={styles.secondary} href={checkoutPath}>Lanjutkan pilihan paket Webzoka Business</a>}\n"
+      },
+      {
+        "beforeOffset": 5547,
+        "afterOffset": 5668,
+        "before": "            <ol><li><strong>Daftarkan usaha</strong><p>Simpan identitas usaha melalui akun Webzoka.</p></li><li><strong>Hubungkan akun Stock</strong><p>Hubungkan usaha Anda dengan Stock sebelum memilih paket.</p></li><li><strong>Aktivasi terpisah</strong><p>Akses produk memerlukan proses aktivasi berikutnya.</p></li></ol>\n",
+        "after": "            <ol><li><strong>Daftarkan usaha</strong><p>Simpan identitas usaha melalui akun Webzoka.</p></li><li><strong>Hubungkan akun Webzoka Business</strong><p>Hubungkan usaha Anda dengan Stock sebelum memilih paket.</p></li><li><strong>Aktivasi terpisah</strong><p>Akses produk memerlukan proses aktivasi berikutnya.</p></li></ol>\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/billing-sandbox-uat.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "d06a07677be701e2ed350f819deb23238a2e4335ae2f1442fdf8ee49ca13f046",
+    "afterHash": "c7afbf35b3e982acc3a82096a9583d63b98809fa66f11f8b61464fd399dfa1d7",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 877,
+        "afterOffset": 877,
+        "before": "",
+        "after": "const codespace = 'webzoka-wz02-dev-uat-qwrrq4r6xwq2xvvp'\nconst devCallback = `https://${codespace}-41805.app.github.dev/api/midtrans/wz05`\nconst devEnv = { ...env, NEXT_PUBLIC_SUPABASE_URL: 'https://mcvekinhgcqygfddyifs.supabase.co',\n  WEBZOKA_HUB_APP_URL: 'http://localhost:3000', CODESPACE_NAME: codespace, WZ05_SANDBOX_CALLBACK_URL: devCallback,\n  WZ05_SANDBOX_UNTIL: '2026-12-25T09:27:00Z', MIDTRANS_SERVER_KEY_SANDBOX: 'SYNTHETIC_TEST_KEY' }\nclass UnitDate extends Date {\n  static now() { return Date.parse('2026-11-26T00:00:00Z') }\n}\n"
+      },
+      {
+        "beforeOffset": 1756,
+        "afterOffset": 2297,
+        "before": "  vm.runInNewContext(code, { module: fixture, exports: fixture.exports, require, AbortSignal, process: { env: environment } })\n",
+        "after": "  vm.runInNewContext(code, { module: fixture, exports: fixture.exports, require, AbortSignal, Date: UnitDate, process: { env: environment } })\n"
+      },
+      {
+        "beforeOffset": 4494,
+        "afterOffset": 5051,
+        "before": "",
+        "after": "\ntest('hosted E1 never falls back to the legacy billing cohort or legacy return URL', async () => {\n  const h = load({ ...env, NEXT_PUBLIC_SUPABASE_URL: devEnv.NEXT_PUBLIC_SUPABASE_URL }, true, null, true)\n  assert.equal(await h.sandboxPurchaseAllowed(plan, 'SYNTHETIC-E1-TENANT'), true)\n  assert.equal(await h.sandboxBillingReturnUrl('SYNTHETIC-E1-TENANT', null), null)\n  assert.deepEqual(h.calls.map(call => call.name), ['stock_billing_sandbox_allowed'])\n})\n\ntest('retained DEV uses just the Stock cohort and pins the exact isolated callback', async () => {\n  const h = load(devEnv, true, null, true)\n  assert.equal(await h.sandboxPurchaseAllowed(plan, 'SYNTHETIC-TENANT'), true)\n  assert.deepEqual(h.calls.map(call => call.name), ['stock_billing_sandbox_allowed'])\n  assert.equal(h.sandboxNotificationHeaders(true)['X-Override-Notification'], devCallback)\n  assert.equal(await h.sandboxBillingReturnUrl('SYNTHETIC-TENANT', null), null)\n  assert.equal(await load(devEnv, true).sandboxPurchaseAllowed(plan, 'SYNTHETIC-TENANT'), false)\n})\n\ntest('retained DEV fails closed for unpinned callbacks, expired leases and cross-mode credentials', async () => {\n  for (const change of [\n    { WZ05_SANDBOX_CALLBACK_URL: undefined },\n    { WZ05_SANDBOX_CALLBACK_URL: env.WEBZOKA_HUB_APP_URL + '/api/billing/webhook' },\n    { WZ05_SANDBOX_CALLBACK_URL: devCallback + '?other=value' },\n    { WZ05_SANDBOX_CALLBACK_URL: devCallback.replace('41805', '3000') },\n    { CODESPACE_NAME: 'foreign-instance' },\n    { WZ05_SANDBOX_UNTIL: '2026-11-25T00:00:00Z' },\n    { WZ05_SANDBOX_UNTIL: '2026-12-25T09:27:01Z' },\n    { MIDTRANS_SERVER_KEY_SANDBOX: ' ' },\n    { MIDTRANS_SERVER_KEY: 'legacy' },\n    { MIDTRANS_SERVER_KEY_PRODUCTION: 'production' },\n  ]) {\n    const h = load({ ...devEnv, ...change }, true, null, true)\n    assert.equal(await h.sandboxPurchaseAllowed(plan, 'SYNTHETIC-TENANT'), false)\n    assert.equal(h.calls.length, 0)\n    assert.throws(() => h.sandboxNotificationHeaders(true), /SANDBOX_NOTIFICATION_TARGET_UNAVAILABLE/)\n  }\n})\n\ntest('retained DEV settlement is only for WZ-05 monthly sandbox orders', () => {\n  const h = load(devEnv)\n  assert.equal(h.isRetainedDevSandboxOrder('WZ05-SUB-2026-A123ABCD-MON', 'sandbox'), true)\n  assert.equal(h.isRetainedDevSandboxOrder('WZ05-SUB-2026-A123ABCD-MON', 'production'), false)\n  assert.equal(h.isRetainedDevSandboxOrder('WZ05-SUB-2026-A123ABCD-MON', null), false)\n  assert.equal(h.isRetainedDevSandboxOrder('JA-SUB-2026-A123ABCD-MON', 'sandbox'), false)\n  assert.equal(h.isRetainedDevSandboxOrder('WZ05-SUB-2026-A123ABCD-YR', 'sandbox'), false)\n})\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/billing-sandbox-uat.ts",
+    "profile": "runtime",
+    "beforeHash": "f1a1536d85d535297295953e04905f480c2df508c88cd944681cf01ff7e5ab8d",
+    "afterHash": "ff0357ebf290da8f09646dc602a8acb5f1c4a7f032e0aa0d61f0a0bc1abfc745",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 228,
+        "afterOffset": 228,
+        "before": "",
+        "after": "\nconst legacyBillingCore = 'https://hxhusfkrlafxdnyasmsu.supabase.co'\nconst canonicalHub = 'https://hub.webzoka.com'\nconst retainedDevCore = 'https://mcvekinhgcqygfddyifs.supabase.co'\nconst retainedDevHub = 'http://localhost:3000'\nconst retainedDevCodespace = 'webzoka-wz02-dev-uat-qwrrq4r6xwq2xvvp'\nconst retainedDevCallback = `https://${retainedDevCodespace}-41805.app.github.dev/api/midtrans/wz05`\nconst devAuthorizationEnd = Date.parse('2026-12-25T09:27:00Z')\n\nexport function isRetainedDevBillingRealm(issuer = process.env.NEXT_PUBLIC_SUPABASE_URL): boolean {\n  return issuer === retainedDevCore\n}\n\nexport function isRetainedDevSandboxOrder(orderId: string, mode: unknown): boolean {\n  return mode === 'sandbox' && /^WZ05-SUB-\\d{4}-[A-F0-9]{8}-MON$/.test(orderId)\n}\n\nfunction sandboxNotificationTarget(): string | null {\n  if (process.env.BILLING_SANDBOX_UAT_ENABLED !== 'true') return null\n  if ((process.env.NEXT_PUBLIC_SUPABASE_URL === legacyBillingCore || isRetainedDevBillingRealm()) &&\n      process.env.WEBZOKA_HUB_APP_URL === canonicalHub) {\n    return canonicalHub + '/api/billing/webhook'\n  }\n  const until = Date.parse(process.env.WZ05_SANDBOX_UNTIL ?? '')\n  if (!isRetainedDevBillingRealm() || process.env.WEBZOKA_HUB_APP_URL !== retainedDevHub ||\n      process.env.CODESPACE_NAME !== retainedDevCodespace ||\n      process.env.WZ05_SANDBOX_CALLBACK_URL !== retainedDevCallback ||\n      !(until > Date.now() && until <= devAuthorizationEnd) ||\n      !process.env.MIDTRANS_SERVER_KEY_SANDBOX?.trim() ||\n      process.env.MIDTRANS_SERVER_KEY || process.env.MIDTRANS_SERVER_KEY_PRODUCTION) return null\n  return retainedDevCallback\n}\n"
+      },
+      {
+        "beforeOffset": 577,
+        "afterOffset": 2223,
+        "before": "  if (process.env.BILLING_SANDBOX_UAT_ENABLED !== 'true' ||\n      process.env.NEXT_PUBLIC_SUPABASE_URL !== 'https://hxhusfkrlafxdnyasmsu.supabase.co' ||\n      process.env.WEBZOKA_HUB_APP_URL !== 'https://hub.webzoka.com' ||\n      plan.platform !== 'stock' || !approvedOffer(plan)) return false\n",
+        "after": "  const offer = approvedOffer(plan)\n  const devSandbox = isRetainedDevBillingRealm()\n  if (!sandboxNotificationTarget() || plan.platform !== 'stock' || !offer ||\n      (devSandbox && offer.publicTier !== 'basic')) return false\n"
+      },
+      {
+        "beforeOffset": 879,
+        "afterOffset": 2458,
+        "before": "    const result = await createAdminClient().rpc('billing_sandbox_uat_allowed', {\n      p_tenant: tenantId, p_plan: plan.id,\n    }).abortSignal(AbortSignal.timeout(1500))\n    if (!result.error && result.data === true) return true\n",
+        "after": "    if (!devSandbox) {\n      const result = await createAdminClient().rpc('billing_sandbox_uat_allowed', {\n        p_tenant: tenantId, p_plan: plan.id,\n      }).abortSignal(AbortSignal.timeout(1500))\n      if (!result.error && result.data === true) return true\n    }\n"
+      },
+      {
+        "beforeOffset": 1777,
+        "afterOffset": 3393,
+        "before": "  return sandboxUat ? { 'X-Override-Notification': 'https://hub.webzoka.com/api/billing/webhook' } : {}\n",
+        "after": "  if (!sandboxUat) return {}\n  const callback = sandboxNotificationTarget()\n  if (!callback) throw new Error('SANDBOX_NOTIFICATION_TARGET_UNAVAILABLE')\n  return { 'X-Override-Notification': callback }\n"
+      },
+      {
+        "beforeOffset": 2187,
+        "afterOffset": 3900,
+        "before": "      process.env.NEXT_PUBLIC_SUPABASE_URL !== 'https://hxhusfkrlafxdnyasmsu.supabase.co' ||\n      process.env.WEBZOKA_HUB_APP_URL !== 'https://hub.webzoka.com') return false\n",
+        "after": "      process.env.NEXT_PUBLIC_SUPABASE_URL !== legacyBillingCore ||\n      process.env.WEBZOKA_HUB_APP_URL !== canonicalHub) return false\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/billing.ts",
+    "profile": "runtime",
+    "beforeHash": "02546ed44f2c829b0cab228725ea016f59b5981a6b42a3e977561e00ccec7fad",
+    "afterHash": "c7188e94aec144f2739ee21d21922c8f77b46a5881081e939b56c37b789d9e70",
+    "fromCommit": "9098001fe31237d195ac9c31806700f35a11f0a5",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 924,
+        "afterOffset": 924,
+        "before": "import { prepareSandboxCheckoutPlan, sandboxNotificationHeaders } from '@/lib/billing-sandbox-uat'\n",
+        "after": "import { isRetainedDevBillingRealm, isRetainedDevSandboxOrder, prepareSandboxCheckoutPlan, sandboxNotificationHeaders } from '@/lib/billing-sandbox-uat'\nimport { safeStockPaymentRedirect } from '@/lib/stock-purchase-policy'\n"
+      },
+      {
+        "beforeOffset": 6660,
+        "afterOffset": 6785,
+        "before": "",
+        "after": "  const devSandbox = isRetainedDevBillingRealm()\n  if (devSandbox && (!sandboxUat || !args.durableCheckout || period !== 'monthly' ||\n      changeType !== 'renew' || amountOverride !== undefined || promoCode || promoDiscountPercent)) {\n    return { ok: false, status: 409, error: 'Pembayaran uji belum tersedia.' }\n  }\n"
+      },
+      {
+        "beforeOffset": 9480,
+        "afterOffset": 9924,
+        "before": "    .select('id, redirect_url, amount, midtrans_mode')\n",
+        "after": "    .select('id, redirect_url, amount, midtrans_mode, midtrans_order_id')\n"
+      },
+      {
+        "beforeOffset": 9763,
+        "afterOffset": 10226,
+        "before": "",
+        "after": "    if (devSandbox && (!isRetainedDevSandboxOrder(live.midtrans_order_id ?? '', live.midtrans_mode) ||\n        !safeStockPaymentRedirect(live.redirect_url, 'sandbox'))) {\n      return { ok: false, status: 409, error: 'Tautan pembayaran uji belum dapat dikonfirmasi.' }\n    }\n"
+      },
+      {
+        "beforeOffset": 11309,
+        "afterOffset": 12047,
+        "before": "        .select('id, redirect_url, amount, midtrans_mode')\n",
+        "after": "        .select('id, redirect_url, amount, midtrans_mode, midtrans_order_id')\n"
+      },
+      {
+        "beforeOffset": 11628,
+        "afterOffset": 12385,
+        "before": "",
+        "after": "        if (devSandbox && (!isRetainedDevSandboxOrder(existing.midtrans_order_id ?? '', existing.midtrans_mode) ||\n            !safeStockPaymentRedirect(existing.redirect_url, 'sandbox'))) {\n          return { ok: false, status: 409, error: 'Tautan pembayaran uji belum dapat dikonfirmasi.' }\n        }\n"
+      },
+      {
+        "beforeOffset": 12316,
+        "afterOffset": 13376,
+        "before": "  const midtransOrderId = `JA-SUB-${year}-${inv.id.slice(0, 8).toUpperCase()}-${\n",
+        "after": "  const orderPrefix = devSandbox ? 'WZ05-SUB' : 'JA-SUB'\n  const midtransOrderId = `${orderPrefix}-${year}-${inv.id.slice(0, 8).toUpperCase()}-${\n"
+      },
+      {
+        "beforeOffset": 13370,
+        "afterOffset": 14495,
+        "before": "    gopay: { enable_callback: true, callback_url: finishUrl },\n    shopeepay: { callback_url: finishUrl },\n    // Link berlaku 7 hari supaya tagihan langganan yang dikirim via WA tak cepat basi.\n    expiry: { unit: 'days', duration: 7 },\n",
+        "after": "    ...(devSandbox\n      ? { enabled_payments: ['bca_va'], expiry: { unit: 'minutes', duration: 20 } }\n      : {\n          gopay: { enable_callback: true, callback_url: finishUrl },\n          shopeepay: { callback_url: finishUrl },\n          // Keep the existing expiry for shared customer billing.\n          expiry: { unit: 'days', duration: 7 },\n        }),\n"
+      },
+      {
+        "beforeOffset": 15286,
+        "afterOffset": 16533,
+        "before": "",
+        "after": "  if (devSandbox && (typeof snapData.token !== 'string' || !safeStockPaymentRedirect(snapData.redirect_url, 'sandbox'))) {\n    return { ok: false, status: 503, error: 'Tautan pembayaran uji belum dapat dikonfirmasi.' }\n  }\n"
+      },
+      {
+        "beforeOffset": 17832,
+        "afterOffset": 19302,
+        "before": "  const { plan: selPlan } = await prepareSandboxCheckoutPlan(storedSelectedPlan, tenantId)\n",
+        "after": "  const { plan: selPlan, sandboxUat } = await prepareSandboxCheckoutPlan(storedSelectedPlan, tenantId)\n  const devSandbox = isRetainedDevBillingRealm()\n  if (devSandbox && (!sandboxUat || !args.durableCheckout || period !== 'monthly')) {\n    return { ok: false, status: 409, error: 'Pembayaran uji belum tersedia.' }\n  }\n"
+      },
+      {
+        "beforeOffset": 19274,
+        "afterOffset": 20974,
+        "before": "",
+        "after": "  if (devSandbox && sub && sub.status !== 'unpaid') {\n    return { ok: false, status: 409, error: 'Langganan uji sudah diproses.' }\n  }\n"
+      },
+      {
+        "beforeOffset": 36479,
+        "afterOffset": 38315,
+        "before": " * Update status NON-paid (awaiting_payment/failed/expired) — forward-only:\n * tidak menurunkan invoice yang sudah 'paid'.\n",
+        "after": " * Update unpaid invoices only. A delayed pending or failure observation must\n * never overwrite a paid, failed, or expired invoice.\n"
+      },
+      {
+        "beforeOffset": 37126,
+        "afterOffset": 38972,
+        "before": "    .neq('status', 'paid')\n  if (error) console.error('[billing] markInvoiceStatus error:', error.message)\n",
+        "after": "    .in('status', ['unpaid', 'awaiting_payment'])\n  if (error) throw new Error('PAYMENT_STATUS_COMMIT_UNAVAILABLE')\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/google-social-ui-source-contract.mjs",
+    "profile": "runtime",
+    "beforeHash": "d0a7a5b618974cbfcb8af8f02c620116705767bf9cbfe33448a8dda253f3838f",
+    "afterHash": "21538be22006f3a5a94c4c31919f02a92c41edd20676c04d8b512f95d11f8cb9",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 6304,
+        "afterOffset": 6304,
+        "before": "",
+        "after": "const sessionRecovery = [\n  [\n    \"import { HubLoginForm } from './HubLoginForm'\",\n    \"import { logoutHubAccount } from '../account/actions'\\nimport { HubLoginForm } from './HubLoginForm'\"\n  ],\n  [\n    \"            <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />\",\n    \"            {query.message === 'google_session' ? (\\n              <form action={logoutHubAccount}>\\n                <p className={styles.formError} role=\\\"alert\\\">\\n                  Sesi Hub di browser ini tidak cocok dengan akun Google yang Anda pilih. Keluar dulu, lalu masuk kembali.\\n                </p>\\n                <button type=\\\"submit\\\" className={styles.secondaryButton}>Keluar dari sesi Hub di browser ini</button>\\n              </form>\\n            ) : null}\\n            <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />\"\n  ]\n]\n"
+      },
+      {
+        "beforeOffset": 6768,
+        "afterOffset": 7637,
+        "before": "  return stockPurchaseCandidateSource(file, result)\n",
+        "after": "  const current = stockPurchaseCandidateSource(file, result)\n  return file === 'app/hub/login/page.tsx'\n    ? sessionRecovery.reduce((text, [before, after]) => replaceOnce(text, before, after, file), current)\n    : current\n"
+      },
+      {
+        "beforeOffset": 6888,
+        "afterOffset": 7928,
+        "before": "",
+        "after": "  if (file === 'app/hub/login/page.tsx') {\n    candidate = sessionRecovery.reduce((text, [before, after]) => replaceOnce(text, after, before, file), candidate)\n  }\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/google-social.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "05b121e42102a9748025ea079160e380be440cd760328da5c36ea4d693366f8d",
+    "afterHash": "ee239f660e0c95fdeda9f920e56ed8a61c3811da32324ecacc6aa0c29f63dd55",
+    "fromCommit": "e7737d81ed21eca08c0a49760611c4bb4b367a0d",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 16649,
+        "afterOffset": 16649,
+        "before": "",
+        "after": "  const consentH = harness(), consentNext = '/oauth/consent?authorization_id=synthetic-consent'\n  const consentFlow = await consentH.start(consentNext)\n  const consentCancel = await consentH.complete(consentFlow, `flow=${consentFlow.id}&error=server_error&error_description=never-echo-this`)\n  assert.equal(consentCancel.headers.get('location'), origin + '/login?message=google_failed&next=' + encodeURIComponent(consentNext))\n  assert.doesNotMatch(consentCancel.headers.get('location') ?? '', /never-echo-this/)\n"
+      },
+      {
+        "beforeOffset": 20645,
+        "afterOffset": 21158,
+        "before": "  assert.equal((await h.complete(first)).headers.get('location'), origin + '/login?message=google_failed')\n",
+        "after": "  assert.equal((await h.complete(first)).headers.get('location'), origin + '/login?message=google_session')\n"
+      },
+      {
+        "beforeOffset": 21890,
+        "afterOffset": 22404,
+        "before": "",
+        "after": "\ntest('a stale Hub cookie blocks repeated callbacks until explicit local logout', async () => {\n  const h = harness({ previous: { id: null } })\n  const stale = 'base64-' + ssr.stringToBase64URL(JSON.stringify({ access_token: 'synthetic-previous-access' }))\n  const jar = new Map([[key, stale], ['unrelated', 'keep']])\n  for (let i = 0; i < 3; i++) {\n    const result = await h.complete(await h.start('/hub/account', jar))\n    assert.equal(result.headers.get('location'), origin + '/login?message=google_session')\n    assert.equal(jar.get(key), stale)\n  }\n  const cookies = async () => ({\n    getAll: () => Array.from(jar, ([name,value]) => ({ name,value })),\n    set(name,value,options) {\n      assert.equal(options.maxAge,0)\n      assert.equal(value,'')\n      jar.delete(name)\n    },\n  })\n  const session = load('./hub-session.ts', {\n    'server-only': {}, '@supabase/ssr': ssr, 'next/headers': { cookies },\n  }, { NEXT_PUBLIC_SUPABASE_URL: realm })\n  let scope\n  const action = load('../app/hub/account/actions.ts', {\n    '@/lib/hub-session': session,\n    '@/lib/supabase/server': { createClient: async () => ({ auth: { signOut: async options => { scope = options.scope } } }) },\n    'next/navigation': { redirect: url => assert.equal(url,'/hub/login') },\n  })\n  await action.logoutHubAccount()\n  assert.equal(scope,'local')\n  assert.equal(jar.has(key),false)\n  assert.equal((await h.complete(await h.start('/hub/account', jar))).headers.get('location'), origin + '/hub/account')\n  assert.equal(jar.get('unrelated'), 'keep')\n})\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-e1-workspace.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "e176867c3cd327da32acfeb8d8f3a5a07993f768d95c990ee0ac859e0a7870a5",
+    "afterHash": "d2b6624f86d8f39505a45aaa873a24c6557e74babcaa8192244f98849732ea7c",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 876,
+        "afterOffset": 876,
+        "before": "",
+        "after": "const actor = { subject: id(5), session: id(6), customer: true, until: new Date(Date.now() + 25_000).toISOString() }\n"
+      },
+      {
+        "beforeOffset": 1691,
+        "afterOffset": 1808,
+        "before": "function harness(result = { status: 'blocked' }, observation = { status: 'blocked' }) {\n",
+        "after": "function harness(result = { status: 'closed' }, observation = [{\n  companyId: selected.companyId, companyName: 'Business', reservationId: selected.reservationId,\n  ownerId: actor.subject, activation: 'not_started',\n}]) {\n"
+      },
+      {
+        "beforeOffset": 1854,
+        "afterOffset": 2104,
+        "before": "",
+        "after": "    if (name === '@/lib/stock-managed-sandbox') return { managedSandboxEnabled: () => false }\n"
+      },
+      {
+        "beforeOffset": 1993,
+        "afterOffset": 2337,
+        "before": "    if (name === '@/lib/e1-quarantine-release') return { requestE1QuarantineBootstrap: async input => {\n      calls.push(['admit', plain(input)]); if (result instanceof Error) throw result; return result\n",
+        "after": "    if (name === '@/lib/stock-workspace-create') return { createStockWorkspace: async input => {\n      calls.push(['create', plain(input)]); if (result instanceof Error) throw result; return result\n"
+      },
+      {
+        "beforeOffset": 2205,
+        "afterOffset": 2543,
+        "before": "    if (name === '@/lib/core-registry-native') return { readNativeE1StockContext: async input => {\n      calls.push(['read', plain(input)]); return observation\n    } }\n",
+        "after": "    if (name === '@/lib/core-registry-native') return { verifyNativeCoreSession: async () => actor }\n    if (name === '@/lib/supabase/server') return { createClient: async () => ({ rpc: async name => {\n      calls.push(['read', name]); return { data: observation, error: null }\n    } }) }\n"
+      },
+      {
+        "beforeOffset": 3477,
+        "afterOffset": 3936,
+        "before": "  assert.deepEqual(h.calls, [['admit', { companyName: 'Business', idempotencyKey: keys.admissionId }]])\n",
+        "after": "  assert.deepEqual(h.calls, [['create', { companyName: 'Business', commandId: keys.commandId }]])\n"
+      },
+      {
+        "beforeOffset": 4307,
+        "afterOffset": 4760,
+        "before": "  const h = harness({ status: 'completed', reservation: selected })\n",
+        "after": "  const h = harness({ status: 'reserved', workspace: { companyId: selected.companyId, instanceId: selected.reservationId } })\n"
+      },
+      {
+        "beforeOffset": 4585,
+        "afterOffset": 5096,
+        "before": "  assert.deepEqual(h.calls, [['admit', { companyName: 'Business', idempotencyKey: upper.admissionId.toLowerCase() }]])\n",
+        "after": "  assert.deepEqual(h.calls, [['create', { companyName: 'Business', commandId: upper.commandId.toLowerCase() }]])\n"
+      },
+      {
+        "beforeOffset": 4707,
+        "afterOffset": 5212,
+        "before": "test('admission retains distinct keys, normalized name and returned selectors; no client authority is forwarded', async () => {\n  const h = harness({ status: 'completed', reservation: selected })\n",
+        "after": "test('managed creation retains the command and normalized name without forwarding browser authority', async () => {\n  const h = harness({ status: 'reserved', workspace: { companyId: selected.companyId, instanceId: selected.reservationId } })\n"
+      },
+      {
+        "beforeOffset": 5078,
+        "afterOffset": 5629,
+        "before": "  assert.deepEqual(h.calls, [['admit', { companyName: 'My Business', idempotencyKey: keys.admissionId }]])\n",
+        "after": "  assert.deepEqual(h.calls, [['create', { companyName: 'My Business', commandId: keys.commandId }]])\n"
+      },
+      {
+        "beforeOffset": 6452,
+        "afterOffset": 6997,
+        "before": "test('query success/activation/status cannot authorize a Hub result; only fresh DAL read does', async () => {\n  const h = harness(undefined, { status: 'quarantined', companyName: 'Business', isActive: false })\n",
+        "after": "test('query success/activation/status cannot authorize a Hub result; only a fresh managed Owner read does', async () => {\n  const h = harness(undefined, [{ ...{\n    companyId: selected.companyId, companyName: 'Business', reservationId: selected.reservationId,\n    ownerId: actor.subject, activation: 'not_started',\n  }, isActive: false }])\n"
+      },
+      {
+        "beforeOffset": 6895,
+        "afterOffset": 7570,
+        "before": "  assert.deepEqual(plain(await h.api.readHubE1Workspace(selected)), { status: 'quarantined', selected, companyName: 'Business' })\n  assert.deepEqual(h.calls, [['read', { companyId: selected.companyId, reservationId: selected.reservationId }]])\n",
+        "after": "  assert.deepEqual(plain(await h.api.readHubE1Workspace(selected)), { status: 'reserved', selected, companyName: 'Business' })\n  assert.deepEqual(h.calls, [['read', 'stock_billing_owned_workspaces']])\n})\ntest('a Company with another Owner, or a different native session after the read, is rejected', async () => {\n  const foreign = harness(undefined, [{ companyId: selected.companyId, companyName: 'Business',\n    reservationId: selected.reservationId, ownerId: id(99), activation: 'not_started' }])\n  assert.deepEqual(plain(await foreign.api.readHubE1Workspace(selected)), { status: 'denied' })\n  const swapped = load('lib/hub-e1-workspace.ts', name => {\n    if (name === '@/lib/stock-managed-sandbox') return { managedSandboxEnabled: () => false }\n    if (name === 'server-only') return {}\n    if (name === 'zod') return zod\n    if (name === '@/lib/e1-workspace') return sharedWorkspace\n    if (name === '@/lib/stock-workspace-create') return { createStockWorkspace: async () => ({ status: 'closed' }) }\n    if (name === '@/lib/supabase/server') return { createClient: async () => ({ rpc: async () => ({ data: [{\n      companyId: selected.companyId, companyName: 'Business', reservationId: selected.reservationId,\n      ownerId: actor.subject, activation: 'not_started',\n    }], error: null }) }) }\n    if (name === '@/lib/core-registry-native') {\n      let count = 0\n      return { verifyNativeCoreSession: async () => count++ === 0 ? actor : { ...actor, session: id(8) } }\n    }\n    throw new Error(name)\n  })\n  assert.deepEqual(plain(await swapped.readHubE1Workspace(selected)), { status: 'denied' })\n"
+      },
+      {
+        "beforeOffset": 8689,
+        "afterOffset": 10726,
+        "before": "for (const status of ['new', 'invalid', 'reserved', 'quarantined', 'unconfirmed', 'denied', 'blocked']) {\n",
+        "after": "for (const status of ['new', 'invalid', 'reserved', 'quarantined', 'pending', 'active', 'suspended', 'unconfirmed', 'denied', 'blocked']) {\n"
+      },
+      {
+        "beforeOffset": 9338,
+        "afterOffset": 11409,
+        "before": "      assert.match(html, /method=\"post\"/); assert.match(html, /name=\"commandId\" value=\"00000002/)\n      assert.ok(!html.includes('name=\"admissionId\"'))\n",
+        "after": "      assert.match(html, /Pilih paket Stock/); assert.ok(!html.includes('method=\"post\"'))\n"
+      },
+      {
+        "beforeOffset": 9496,
+        "afterOffset": 11505,
+        "before": "    if (status === 'quarantined') assert.ok(!html.includes('method=\"post\"'))\n",
+        "after": "    if (status === 'quarantined') assert.match(html, /method=\"post\"/)\n"
+      },
+      {
+        "beforeOffset": 9922,
+        "afterOffset": 11924,
+        "before": "test('dedicated caller avoids legacy tenant and financial adapters; all write authority stays in the DAL', () => {\n",
+        "after": "test('dedicated caller uses the managed Stock Company DAL and owner-scoped read RPC', () => {\n"
+      },
+      {
+        "beforeOffset": 10148,
+        "afterOffset": 12129,
+        "before": "    assert.doesNotMatch(read(p), /hub-data|hub-billing|billing-link|createAdminClient|\\.from\\(|\\.rpc\\(/)\n",
+        "after": "    assert.doesNotMatch(read(p), /hub-data|hub-billing|billing-link|\\.from\\(/)\n"
+      },
+      {
+        "beforeOffset": 10257,
+        "afterOffset": 12212,
+        "before": "",
+        "after": "  assert.match(read('lib/hub-e1-workspace.ts'), /createStockWorkspace/)\n  assert.match(read('lib/hub-e1-workspace.ts'), /wz08_managed_stock_billing_owned_workspaces/)\n  assert.doesNotMatch(read('lib/hub-e1-workspace.ts'), /core_registry_e1_stock_(create|context)/)\n"
+      },
+      {
+        "beforeOffset": 10926,
+        "afterOffset": 13146,
+        "before": "  for (const status of ['new', 'invalid', 'reserved', 'quarantined', 'unconfirmed', 'denied', 'blocked']) {\n",
+        "after": "  for (const status of ['new', 'invalid', 'reserved', 'quarantined', 'pending', 'active', 'suspended', 'unconfirmed', 'denied', 'blocked']) {\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-first-purchase-engine.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "95c81660e06a25dcd9b71920940057a2eafaf65e2aecb42ce73331b5d8f7d92a",
+    "afterHash": "02c74a68f1c5cfb8b34ce177220b53012edc21203d9fb247f3cb51159fb29891",
+    "fromCommit": "9098001fe31237d195ac9c31806700f35a11f0a5",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 2335,
+        "afterOffset": 2335,
+        "before": "        : success({ id: table === 'tenant_subscriptions' ? 'unit-subscription' : 'unit-invoice' })\n",
+        "after": "        : success({ id: table === 'tenant_subscriptions' ? 'unit-subscription' : options.devSandboxRealm ? 'a123abcd-2222-4222-8222-222222222222' : 'unit-invoice' })\n"
+      },
+      {
+        "beforeOffset": 4064,
+        "afterOffset": 4131,
+        "before": "      return { ok: true, json: async () => ({ token: 'UNIT_SNAP_TOKEN', redirect_url: 'https://payments.example.test/checkout' }) }\n",
+        "after": "      const redirectUrl = options.redirectUrl ?? (options.devSandboxRealm ? 'https://app.sandbox.midtrans.com/snap/v2/vtweb/test' : 'https://payments.example.test/checkout')\n      return { ok: true, json: async () => ({ token: 'UNIT_SNAP_TOKEN', redirect_url: redirectUrl }) }\n"
+      },
+      {
+        "beforeOffset": 5294,
+        "afterOffset": 5506,
+        "before": "",
+        "after": "        isRetainedDevBillingRealm: () => Boolean(options.devSandboxRealm),\n        isRetainedDevSandboxOrder: (order, mode) => mode === 'sandbox' && /^WZ05-SUB-\\d{4}-[A-F0-9]{8}-MON$/.test(order),\n"
+      },
+      {
+        "beforeOffset": 5474,
+        "afterOffset": 5883,
+        "before": "        sandboxNotificationHeaders: enabled => enabled ? { 'X-Override-Notification': 'https://hub.webzoka.com/api/billing/webhook' } : {},\n",
+        "after": "        sandboxNotificationHeaders: enabled => enabled ? { 'X-Override-Notification':\n          options.devSandboxRealm ? 'https://fixture.invalid/api/midtrans/wz05' : 'https://hub.webzoka.com/api/billing/webhook' } : {},\n      }\n      if (name === '@/lib/stock-purchase-policy') return {\n        safeStockPaymentRedirect: (value, mode) => mode === 'sandbox' && typeof value === 'string' &&\n          value.startsWith('https://app.sandbox.midtrans.com/snap/') ? value : null,\n"
+      },
+      {
+        "beforeOffset": 7005,
+        "afterOffset": 7750,
+        "before": "",
+        "after": "    markStatus: (args) => testModule.exports.markInvoiceStatus(args),\n"
+      },
+      {
+        "beforeOffset": 7011,
+        "afterOffset": 7826,
+        "before": "",
+        "after": "\ntest('delayed provider observations update only open invoices for the exact order', async () => {\n  for (const status of ['awaiting_payment', 'failed', 'expired']) {\n    const h = engine()\n    await h.markStatus({ midtransOrderId: 'SYNTHETIC-ORDER', status })\n    assert.equal(h.calls.length, 1)\n    assert.equal(h.calls[0].table, 'subscription_invoices')\n    assert.deepEqual(h.calls[0].operations.slice(1), [\n      { method: 'eq', args: ['midtrans_order_id', 'SYNTHETIC-ORDER'] },\n      { method: 'in', args: ['status', ['unpaid', 'awaiting_payment']] },\n    ])\n  }\n})\n"
+      },
+      {
+        "beforeOffset": 9232,
+        "afterOffset": 10619,
+        "before": "",
+        "after": "\ntest('DEV checkout refuses absent scoped approval and refuses a Production invoice without provider I/O', async () => {\n  const closed = engine({ devSandboxRealm: true })\n  assert.equal((await closed.checkout({ durableCheckout: true })).status, 409)\n  assert.deepEqual(financialEffects(closed.calls), [])\n  const wrongMode = engine({ devSandboxRealm: true, sandboxUat: true,\n    subscriptions: [success({ id: 'unit-subscription', plan_id: planId })],\n    liveInvoices: [{ id: 'unit-invoice', amount: 100000, redirect_url: 'https://app.midtrans.com/snap/other',\n      midtrans_order_id: 'WZ05-SUB-2026-A123ABCD-MON', midtrans_mode: 'production' }] })\n  assert.equal((await wrongMode.checkout({ durableCheckout: true })).status, 409)\n  assert.deepEqual(financialEffects(wrongMode.calls), [])\n})\n\ntest('approved DEV checkout issues one namespaced Sandbox order and rejects a foreign redirect', async () => {\n  const basic = approvedRows.find(plan => plan.platform === 'stock' && plan.public_tier === 'basic')\n  const options = { devSandboxRealm: true, sandboxUat: true, plan: basic, catalog: approvedRows }\n  const approved = engine(options)\n  assert.equal((await approved.checkout({ durableCheckout: true })).ok, true)\n  const sent = approved.calls.filter(call => call.method === 'paymentFetch')\n  assert.equal(sent.length, 1)\n  assert.equal(sent[0].body.transaction_details.order_id, 'WZ05-SUB-2026-A123ABCD-MON')\n  assert.deepEqual(sent[0].body.enabled_payments, ['bca_va'])\n  assert.deepEqual(sent[0].body.expiry, { unit: 'minutes', duration: 20 })\n  assert.equal(sent[0].headers['X-Override-Notification'], 'https://fixture.invalid/api/midtrans/wz05')\n  const wrongRedirect = engine({ ...options, redirectUrl: 'https://app.midtrans.com/snap/other' })\n  assert.equal((await wrongRedirect.checkout({ durableCheckout: true })).status, 503)\n  assert.equal(wrongRedirect.calls.filter(call => call.method === 'paymentFetch').length, 1)\n  assert.ok(!wrongRedirect.calls.some(call => call.operations?.some(op => op.args[0]?.snap_token)))\n})\n\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-navigation.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "6e94a826dd0909efdcf925d3d951eabd7cfac19107c35c71cbf9029cc9a3206e",
+    "afterHash": "6ea27a60979b625c3ee03904dc29d1c53f04eec925b707b02c705f33db30537b",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 11246,
+        "afterOffset": 11246,
+        "before": "",
+        "after": "test('publicHubHref removes /hub prefix only on hub.webzoka.com and preserves query/hash', () => {\n  const { publicHubHref } = navigation\n  assert.equal(publicHubHref('/hub/account', 'hub.webzoka.com'), '/account')\n  assert.equal(publicHubHref('/hub/account?view=systems', 'hub.webzoka.com:443'), '/account?view=systems')\n  assert.equal(publicHubHref('/hub/store#stock-packages', 'hub.webzoka.com'), '/store#stock-packages')\n  assert.equal(publicHubHref('/hub/faq', 'hub.webzoka.com'), '/faq')\n  assert.equal(publicHubHref('/hub/login?message=password_updated', 'hub.webzoka.com'), '/login?message=password_updated')\n  assert.equal(publicHubHref('/hub/account?view=systems', 'preview.vercel.app'), '/hub/account?view=systems')\n  assert.equal(publicHubHref('/hub/account', 'superadmin.webzoka.com'), '/hub/account')\n  assert.equal(publicHubHref('/dashboard', 'hub.webzoka.com'), '/dashboard')\n})\n\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-navigation.ts",
+    "profile": "runtime",
+    "beforeHash": "12697c0e4b24a4c2890f65e503ffe7da6193a7c1e7f27577bbfcc08f2c0a163c",
+    "afterHash": "e73449a3dac2fd2e92ada29f65cff29d9c7ce37739d0ee671f61fd9283947877",
+    "fromCommit": "9be6175655ed62181b7f00502595e6ce075d82b0",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 754,
+        "afterOffset": 754,
+        "before": "  { publicPath: '/stock/team', internalPath: '/hub/stock/team' },\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 2881,
+        "afterOffset": 2815,
+        "before": "",
+        "after": "export function publicHubHref(href: string, hostHeader?: string | null): string {\n  const hostname = hubRequestHostname('', hostHeader)\n  if (hostname !== HUB_PUBLIC_HOST) return href\n  const [baseAndSearch, hash = ''] = href.split('#', 2)\n  const [pathname, search = ''] = baseAndSearch.split('?', 2)\n  return `${publicHubPath(pathname, hostname)}${search ? `?${search}` : ''}${hash ? `#${hash}` : ''}`\n}\n\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-owned-workspace.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "a2d11ed0fe77a400e559d8e1eff1bc224e6f647804cffad211b60ceece775457",
+    "afterHash": "2deee602531b5939b1c43fc0884ace10787cad92131ea307568b628a8bd36e2c",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 2781,
+        "afterOffset": 2781,
+        "before": "",
+        "after": "    assert.ok(h.calls.some(call => call[0] === 'eq' && call[1] === 'role' && call[2] === 'owner'))\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-registration.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "8408d3772db026d84e37463317c7881698bf4264fb5d2fb4909d1e99d145d87d",
+    "afterHash": "7a67ef72f131521650956b145e8eb3def0a405f59ff9526ebb24c452850031b1",
+    "fromCommit": "e7737d81ed21eca08c0a49760611c4bb4b367a0d",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 13540,
+        "afterOffset": 13540,
+        "before": "  for (const returnTo of ['https://evil.test', '/hub/account?role=owner', next + '&price=1']) {\n",
+        "after": "  for (const returnTo of ['https://evil.test', '/hub/account?role=owner', next + '&price=1', '/oauth/consent', '/oauth/consent?authorization_id=a&next=https://evil.test', '/oauth/consent?authorization_id=a#frag']) {\n"
+      },
+      {
+        "beforeOffset": 13926,
+        "afterOffset": 14046,
+        "before": "",
+        "after": "  const consentNext = '/oauth/consent?authorization_id=synthetic-auth-id-123'\n  const consentSignup = harness()\n  assert.equal((await consentSignup.api.registerHubAccount(form({ next: consentNext }), '192.0.2.1')).status, 'success')\n  assert.equal(new URL(consentSignup.calls.find(call => call[0] === 'signUp')[1].options.emailRedirectTo).searchParams.get('next'), consentNext)\n  const consentVerified = harness()\n  const consentResult = await consentVerified.api.finishHubRegistration(new Request('https://hub.example.test/auth/callback?flow=signup&code=one-use-code&next=' + encodeURIComponent(consentNext)))\n  assert.equal(consentResult.location, 'https://hub.example.test' + consentNext)\n"
+      },
+      {
+        "beforeOffset": 20040,
+        "afterOffset": 20852,
+        "before": "    assert.deepEqual(calls, ['tenant_members', ['eq', 'user_id', subject], ['eq', 'is_active', true]])\n",
+        "after": "    assert.deepEqual(calls, ['tenant_members', ['eq', 'user_id', subject], ['eq', 'is_active', true], ['eq', 'role', 'owner']])\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-return-path.ts",
+    "profile": "runtime",
+    "beforeHash": "4e641380b1c9fd5be7835c6b91c39da0b49907a3f86d2cde2779e2f36b09bc9c",
+    "afterHash": "b825b6768891293de4407090cabdd8237fbade4e8f8a9db4f4753da0cae4b37c",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 0,
+        "afterOffset": 0,
+        "before": "import { safeRegistrationReturn, safeStockOperatorReturnPath } from '@/lib/stock-purchase-policy'\n",
+        "after": "import { safeRegistrationReturn } from '@/lib/stock-purchase-policy'\n"
+      },
+      {
+        "beforeOffset": 519,
+        "afterOffset": 490,
+        "before": "  const operator = safeStockOperatorReturnPath(value)\n  if (operator) return operator\n",
+        "after": ""
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-signup-ui.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "248328f92858431ae6e3abf8f2e3ac8840b89403d50713c67c40420244c34712",
+    "afterHash": "5b08289b5fa22b9c329e0922d280f2e15b70c60712d17c293092997f66937ad7",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 6569,
+        "afterOffset": 6569,
+        "before": "",
+        "after": "  assert.ok(nodes(h.tree).some(node => node.props?.className === 'context'))\n"
+      },
+      {
+        "beforeOffset": 8521,
+        "afterOffset": 8598,
+        "before": "  assert.deepEqual(plain(nodes(tree).filter(node => node.type === 'img').map(node => [node.props.src, node.props.width, node.props.height])), [['/logo-rocket.png', 44, 44]])\n",
+        "after": "  assert.deepEqual(plain(nodes(tree).filter(node => node.type === 'img').map(node => [node.props.src, node.props.width, node.props.height])), [['/webzoka-v2.png', 111, 24]])\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-ui-test-harness.mjs",
+    "profile": "runtime",
+    "beforeHash": "c96943d1399c6247c2dbe62819d2636e2a7d523e24cf19cf1d0280adb89cde2b",
+    "afterHash": "569dbac21ddf5ea6f380635bdba10cd01f2fa494e47e25c70ee2c87add0932d7",
+    "fromCommit": "eaa0082fb6a454ead8bbe062977da58c50cfb688",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 1007,
+        "afterOffset": 1007,
+        "before": "    vm.runInNewContext(code, { module: mod, exports: mod.exports, URL, URLSearchParams, require(name) {\n",
+        "after": "    vm.runInNewContext(code, { module: mod, exports: mod.exports, process: { env: {} }, Headers, URL, URLSearchParams, require(name) {\n"
+      },
+      {
+        "beforeOffset": 1458,
+        "afterOffset": 1489,
+        "before": "",
+        "after": "      if (name === '@/lib/google-social') return { canLinkGoogle: () => false }\n"
+      },
+      {
+        "beforeOffset": 1988,
+        "afterOffset": 2099,
+        "before": "",
+        "after": "      if (name === 'next/navigation') return { usePathname: () => '/store' }\n      if (name === '../account/actions') return { cancelStockDowngradeAction() {}, scheduleStockDowngradeAction() {}, logoutHubAccount() {} }\n      if (name === '@/lib/hub-navigation') return load(resolve(root, 'lib/hub-navigation.ts'))\n      if (name === 'next/headers') return { headers: async () => new Headers() }\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/plan-catalog.ts",
+    "profile": "runtime",
+    "beforeHash": "efba59b05f570d00649b5f10d639b80edf4fff8bdd397dda98636fe52eff2151",
+    "afterHash": "006f0287b5529b72cb463f8aec38e82bd6ac0439ad860c9f40ff5f352229fe37",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 2566,
+        "afterOffset": 2566,
+        "before": "",
+        "after": "export const LMS_VERSION = 'lms-2026-12-v2'\nexport const LMS_OFFERS = [\n  {\"id\":\"5dc6f4d0-6ef8-4b61-9950-7b4b1e8a1101\",\"platform\":\"lms\",\"publicTier\":\"basic\",\"tier\":\"starter\",\"name\":\"Basic\",\"price\":119000,\"contract\":{\"portal_tier\":\"starter\",\"features\":[\"materials\",\"quiz\",\"flashcard\",\"students\",\"review_book\",\"basic_reports\",\"institution_logo\"],\"max_active_users\":100,\"storage_bytes\":209715200,\"max_admins\":1,\"max_teachers\":1},\"features\":[\"100 siswa aktif, 1 admin, 1 pengajar\",\"200 MB lampiran materi\",\"Materi, kuis, flashcard dan Buku Salah\",\"Absensi, progres siswa, laporan sederhana dan logo lembaga\"]},\n  {\"id\":\"5dc6f4d0-6ef8-4b61-9950-7b4b1e8a1102\",\"platform\":\"lms\",\"publicTier\":\"pro\",\"tier\":\"pro\",\"name\":\"Pro\",\"price\":299000,\"contract\":{\"portal_tier\":\"growth\",\"features\":[\"materials\",\"quiz\",\"flashcard\",\"students\",\"review_book\",\"basic_reports\",\"institution_logo\",\"reports\",\"schedule\",\"finance\",\"leaderboard\",\"live_quiz\",\"multi_teacher\",\"guardian\",\"certificate\",\"blog\",\"white_label\",\"insights\"],\"max_active_users\":500,\"storage_bytes\":1073741824,\"max_admins\":3,\"max_teachers\":5},\"features\":[\"500 siswa aktif, 3 admin, 5 pengajar\",\"1 GB lampiran materi\",\"Semua fitur Basic\",\"Kuis langsung, ranking, jadwal dan keuangan\",\"Laporan lengkap, ekspor, analitik dan sertifikat\",\"Portal wali murid, blog dan white label\"]},\n] as const\n\n"
+      },
+      {
+        "beforeOffset": 3490,
+        "afterOffset": 4821,
+        "before": "  if (plan.offer_version !== BASIC_PRO_VERSION) return null\n  const offer = APPROVED_OFFERS.find((item) => item.id === plan.id && item.platform === plan.platform && item.tier === plan.tier && item.publicTier === plan.public_tier)\n",
+        "after": "  const catalog = plan.offer_version === LMS_VERSION ? LMS_OFFERS :\n    plan.offer_version === BASIC_PRO_VERSION ? APPROVED_OFFERS : []\n  const offer = catalog.find((item) => item.id === plan.id && item.platform === plan.platform && item.tier === plan.tier && item.publicTier === plan.public_tier)\n"
+      },
+      {
+        "beforeOffset": 4464,
+        "afterOffset": 5863,
+        "before": "",
+        "after": "  if ('max_admins' in offer.contract &&\n      (!('max_admins' in contract) || contract.max_admins !== offer.contract.max_admins ||\n       !('max_teachers' in contract) || contract.max_teachers !== offer.contract.max_teachers)) return null\n"
+      },
+      {
+        "beforeOffset": 5306,
+        "afterOffset": 6944,
+        "before": "      if (offers.length === 2 && new Set(offers.map((plan) => plan.public_tier)).size === 2) result.push(...offers)\n",
+        "after": "      if (offers.length === 2 && offers[0].offer_version === offers[1].offer_version && new Set(offers.map((plan) => plan.public_tier)).size === 2) result.push(...offers)\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/pricing-source-successor.mjs",
+    "profile": "runtime",
+    "beforeHash": "21b1ddf84e6f1bb4a4596a3e894c9b6df72fbc127a4ea6cb60886a716c3ba821",
+    "afterHash": "9798834e4c5fb38ddf354017e8bbd452b85a29e9db1d9527287e0128e9503c5c",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 6087,
+        "afterOffset": 6087,
+        "before": "",
+        "after": "  // LMS 6E.1 signs the validated plan version for both pricing contracts.\n  'lib/lms-sync.ts': ['a9bbf111e37559ee498ffb0b1b7ec77dfeb49822e648545941010114de6fabf5', 'a24d41ae983f425736b36958942dcc0ea544e0410e6dd5d23a0a0448a0ace2a5'],\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/pricing-sync.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "835aef8c1e82885b36ff8af55547a4fa2c7b3bf2e30fa6bf760cbf26b6c631fe",
+    "afterHash": "71de5cf12d8f5d4859754e77b19c097110996de5fc2868f431cc3d20ffcea8fa",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 6663,
+        "afterOffset": 6663,
+        "before": "",
+        "after": "\ntest('LMS v2 keeps the verified version and finite role quotas separate from v1',async()=>{\n  for(const offer of policy.LMS_OFFERS){\n    const plan={id:offer.id,platform:'lms',tier:offer.tier,tier_display_name:offer.name,price_monthly:offer.price,\n      price_yearly:null,is_active:true,offer_version:policy.LMS_VERSION,public_tier:offer.publicTier,\n      allowed_periods:['monthly'],entitlement_contract:JSON.parse(JSON.stringify(offer.contract))}\n    const delivery=adapter('lms',plan)\n    await delivery.run()\n    assert.equal(delivery.requests.length,1)\n    const payload=JSON.parse(delivery.requests[0].body)\n    assert.equal(payload.offer_version,'lms-2026-12-v2')\n    assert.deepEqual(payload.entitlements,plan.entitlement_contract.features)\n    assert.ok(payload.entitlements.includes('review_book'))\n    assert.equal(payload.entitlements.includes('guardian'),offer.publicTier==='pro')\n    for(const change of [{offer_version:policy.BASIC_PRO_VERSION},\n      {entitlement_contract:{...plan.entitlement_contract,max_admins:4}},\n      {entitlement_contract:{...plan.entitlement_contract,max_teachers:null}}]){\n      const bad=adapter('lms',{...plan,...change})\n      await bad.run()\n      assert.equal(bad.requests.length,0)\n    }\n  }\n})\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/stock-active.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "3d6f055c3551b98d58d6e24ee2865eeecd8cdc97dc57c174554cd9297066f116",
+    "afterHash": "daf125c6ac9ae2e69d8579f012dca324d15933cadccd5ed5ac2962af4c4bc8b8",
+    "fromCommit": "11acab74d67a6070e1a48d35d058be1176f14a33",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 10347,
+        "afterOffset": 10347,
+        "before": "for (const claims of [{ iss: 'https://foreign.invalid/auth/v1' }, { aud: 'foreign' }, { client_id: id(88) },\n",
+        "after": "test('signed singleton authenticated audience identifies the same Stock subject', async () => {\n  const actor = await identityHarness().api.verifyStockIdentityForCoreBridge(await token({ aud: ['authenticated'] }))\n  assert.equal(actor.stockSubject, id(1))\n})\n\nfor (const claims of [{ iss: 'https://foreign.invalid/auth/v1' }, { aud: 'foreign' },\n  { aud: [] }, { aud: ['foreign'] }, { aud: ['authenticated', 'foreign'] }, { aud: null }, { client_id: id(88) },\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/stock-sync.ts",
+    "profile": "runtime",
+    "beforeHash": "b131ef5865fd4775d76e78b6c633b94e09505017404d13f3cb23220d0e6ddd7d",
+    "afterHash": "62b565687c9e36cb184fc63078f53103ca2d66089cef302fdec0cd65eab846b6",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 839,
+        "afterOffset": 839,
+        "before": "",
+        "after": "import { emitStockAuthorityEventForTenant } from '@/lib/stock-authority-delivery'\n"
+      },
+      {
+        "beforeOffset": 1218,
+        "afterOffset": 1300,
+        "before": "  return process.env.STOCK_URL?.trim().replace(/\\/+$/, '') || 'https://stock.webzoka.com'\n",
+        "after": "  return process.env.STOCK_URL?.trim().replace(/\\/+$/, '') || 'https://business.webzoka.com'\n"
+      },
+      {
+        "beforeOffset": 1597,
+        "afterOffset": 1682,
+        "before": "",
+        "after": "  const authorityEventType =\n    event === 'subscription_past_due' || event === 'suspended' ? 'company_suspended'\n      : event === 'cancelled' || event === 'subscription_cancelled' ? 'company_cancelled'\n        : event === 'plan_changed' || event === 'downgraded' || event === 'upgraded' ? 'plan_changed'\n          : 'company_updated'\n  await emitStockAuthorityEventForTenant(tenantId, authorityEventType).catch(() => {})\n"
+      }
+    ]
+  },
+  {
+    "file": "proxy.ts",
+    "profile": "runtime",
+    "beforeHash": "b0a42ae0b1bc4a7803a1c55eae0c6aa12a1af98f312de3b538503f3f08321477",
+    "afterHash": "4e7ddcf6ec8b8eb6f042c19d7f905a8f961f524fdaabfe2fdb56669aecb84417",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 5420,
+        "afterOffset": 5420,
+        "before": "",
+        "after": "    pathname === '/api/health' || // read-only uptime health check\n"
+      },
+      {
+        "beforeOffset": 5657,
+        "afterOffset": 5724,
+        "before": "",
+        "after": "    (hostname === 'hub.webzoka.com' && ['/api/lms/pilot','/api/lms/owner','/api/lms/checkout','/api/lms/duitku'].includes(pathname) && request.method === 'POST') ||\n    (hostname === 'hub.webzoka.com' && pathname === '/api/stock/employee' && request.method === 'GET') ||\n    (hostname === 'hub.webzoka.com' && pathname === '/api/stock/team' && ['POST', 'OPTIONS'].includes(request.method)) ||\n"
+      },
+      {
+        "beforeOffset": 8160,
+        "afterOffset": 8620,
+        "before": "      if (accountSection || isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || pathname === '/hub/stock/team' || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {\n",
+        "after": "      if (accountSection || isOAuthConsent || pathname === '/hub/workspace' || pathname === '/hub/checkout/stock' || (pathname === '/hub/stock/entry' && !request.nextUrl.search) || ['/hub/systems', '/hub/billing', '/hub/support'].includes(pathname)) {\n"
+      }
+    ]
+  },
+  {
+    "file": "vercel.json",
+    "profile": "runtime",
+    "beforeHash": "91071df3c521fc117d96f161d17970c18f4f38b6c608c06c5a0c5ff25a995479",
+    "afterHash": "610a4ef63de3bd34a023edf81f4fbe8533da6223077ce6b63ac8f34c96ab4390",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 27,
+        "afterOffset": 27,
+        "before": "",
+        "after": "  \"regions\": [\"icn1\"],\n"
+      }
+    ]
+  },
+  {
+    "file": "package-lock.json",
+    "profile": "runtime",
+    "beforeHash": "6444c06acb95377e66535cdff7f457bead0a383e7c134981877c7c3ee3b0b23e",
+    "afterHash": "2d0c674334a8b4a332e2d9a4cb58461f51892d9bdf68e70ec6df1bb41c495ae0",
+    "fromCommit": "ab4020d05d6500b45b4663a1cca7391cd7dc3fcd",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 563,
+        "afterOffset": 563,
+        "before": "        \"next\": \"16.4.1\",\n",
+        "after": "        \"next\": \"16.4.5\",\n"
+      },
+      {
+        "beforeOffset": 622,
+        "afterOffset": 622,
+        "before": "",
+        "after": "        \"postgres\": \"3.4.9\",\n"
+      },
+      {
+        "beforeOffset": 1026,
+        "afterOffset": 1055,
+        "before": "        \"eslint-config-next\": \"16.4.1\",\n",
+        "after": "        \"eslint-config-next\": \"16.4.5\",\n"
+      },
+      {
+        "beforeOffset": 42590,
+        "afterOffset": 42619,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/env/-/env-16.4.1.tgz\",\n      \"integrity\": \"sha512-5sUUrrSvs/2/2LnLoesybMGx12EtPB46fdZ6RhAw0XDGSPxU2LFyQBB7yuEiOFFJPKmBY6+q2jTr1/AMbnp0/g==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/env/-/env-16.4.5.tgz\",\n      \"integrity\": \"sha512-JwSPwpdkZL5VMl2jA/q+JI8MZdweAL3xmw5/tb9y/TLtmS0YXZnmYDzSihwk8xTj1OL+WM53gTqaj96yuLp6Xw==\",\n"
+      },
+      {
+        "beforeOffset": 42887,
+        "afterOffset": 42916,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.4.1.tgz\",\n      \"integrity\": \"sha512-2io6M+wAqe7nT5mt2gEVy6FOzye2DmwhjaYCpSvHfrIKL11SXNTwSARxpPHJacRmfgSBSDnNmnEXSp0DaJ23BQ==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.4.5.tgz\",\n      \"integrity\": \"sha512-dNmc4y4En/34tWxaBFF2tG/R9GeiRwVPf7v8Az/Pqk8FcT4Uv0ePmrZKvWBL2nFy1QprPgJW+6XjfyV6jbRV3Q==\",\n"
+      },
+      {
+        "beforeOffset": 43344,
+        "afterOffset": 43373,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.4.1.tgz\",\n      \"integrity\": \"sha512-U+hQ5Gj3fpzf4fveTIF3dpUFYhaSW8vHhdAnbiIomzXzg7boreYFgBqprepXFtW4sw+aTttiNmg0gew/iFNhbg==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.4.5.tgz\",\n      \"integrity\": \"sha512-W5TniBzWKASbNNwHZ/S/f1MxQUXU/LdjklVMWA0Ujbfl7SZnUzFls45hO0i/sF7Bx1jJBWp7WWmoQajXtX/O8A==\",\n"
+      },
+      {
+        "beforeOffset": 43819,
+        "afterOffset": 43848,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.4.1.tgz\",\n      \"integrity\": \"sha512-/hqC3V1XLUjhMASf/WridKdO9FXoEgN3HBWmtKbj00MPgnltutfraWJ3bYTpCRIgEIpbjJyOVLpYgAhh/BkdcQ==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.4.5.tgz\",\n      \"integrity\": \"sha512-uWq4qkHapBDS1oFltWS4YxTb9pLHAtLNcpbuK6SmRsebLYZqpBML/j/C0op+50JYGTpZgVL/DWNt/6oWlamrrw==\",\n"
+      },
+      {
+        "beforeOffset": 44293,
+        "afterOffset": 44322,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.4.1.tgz\",\n      \"integrity\": \"sha512-GHzncHbcaS9g95kcvTNtKQW3aCLoR+xc3Jm7qrkpk1R+D2BjMHIPyvQGRPKCdMX95BsH/421jBUK06q9tEwzjw==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.4.5.tgz\",\n      \"integrity\": \"sha512-FdRcyOx5u5P51mlAqLB9EXdd8jZO5fsdHtk4BAQSkqOywCsbTNN/rmw+jO7pnmjNdAtu2AG46NzbCL2FPDrrgw==\",\n"
+      },
+      {
+        "beforeOffset": 44779,
+        "afterOffset": 44808,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.4.1.tgz\",\n      \"integrity\": \"sha512-1SuJyDxW/PR9dHJat/ZRgcYLhuSZ+1psP4DlKb2tKIuXbjygqpLrJWRSq+onZQBv8LcmU67EIrmb6c3XTaJLjw==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.4.5.tgz\",\n      \"integrity\": \"sha512-cyvmmgtRXR8aGVT86wi9Py53IlfyCx7P2fZxuAXAoTummDnhKtUyjrMeXfapqp4qgD+gT5RqyGD/VfA16jEK7Q==\",\n"
+      },
+      {
+        "beforeOffset": 45264,
+        "afterOffset": 45293,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.4.1.tgz\",\n      \"integrity\": \"sha512-Istng1hMGp9TGO4lUqeKLd70MPN/OOkucVTP2Nmj+gLkwBgmPqUw8CJYBCC7nbl/B/23bBCcjCI5Hsh6hazC1A==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.4.5.tgz\",\n      \"integrity\": \"sha512-hPc+Fl+N22DAvqZHq559NmamXboOX5Lu8I5Wl0DezfrhTk1Zz21NQeYoZDmNI/NjTcrdsVxM72Fzn2lI+Q+vAw==\",\n"
+      },
+      {
+        "beforeOffset": 45742,
+        "afterOffset": 45771,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.4.1.tgz\",\n      \"integrity\": \"sha512-aSC9wMNiZRRFVpPkPWBzRwLQxIGm/CiQcXyFF1XNcgodb+uMxdk7aSSGGpDXCbnvZdf4itjHxpOd5h7i7zaiYw==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.4.5.tgz\",\n      \"integrity\": \"sha512-gbACYE8IP/jlprNTpiWXHb8N9CofOzpnEwH2SrIz1dUbiJf1FbDssDupCAPeP1Taxe8mgG20sGZamJI7KFOdZw==\",\n"
+      },
+      {
+        "beforeOffset": 46224,
+        "afterOffset": 46253,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.4.1.tgz\",\n      \"integrity\": \"sha512-t/myvwFDlypMUjRvbBf8qLPyuaB0iXYYdBtwMt6DM6f+60wtGr4bSYholdPqNeV5VUXZhrpMwfza829kmhS3iA==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.4.5.tgz\",\n      \"integrity\": \"sha512-+8gj++ZMo8H20Xh2ijjNqyFk5LPLw0AC4Fs4Tq/G94rjjQXhOjN4jgSWsWKPFsyY26hfIeemJIwKtMxOsp5GBA==\",\n"
+      },
+      {
+        "beforeOffset": 46710,
+        "afterOffset": 46739,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.4.1.tgz\",\n      \"integrity\": \"sha512-6ICqPo9awCkrtYNPhwkx1uU7rlFWrZRrIboDHS2LU+jv088UBYQtmJ25h6pCp27/+FZjF6BQ4Te4ErugyMeuBg==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.4.5.tgz\",\n      \"integrity\": \"sha512-qNZj66pYXnaWLiF9R9GUbfBdrCv7kC6TaZfIwB2KH5WPc/8pEM3nVOj8hpQhWJU8S94rlH5MPDcX15+RrgUhiw==\",\n"
+      },
+      {
+        "beforeOffset": 144212,
+        "afterOffset": 144241,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.4.1.tgz\",\n      \"integrity\": \"sha512-6AsojbCfRdpWkP6BIUnMBv3MH4OvtfmH9p4hSfLh8ZgsW7nfhu7DpUMNBB7leisDyyMz+YYxTc+NAdBOQfovlA==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.4.5.tgz\",\n      \"integrity\": \"sha512-mvh39zYLoNjpT5tVmf8xZu7i5lEOb5jN5cW6qD9OpeCp4GEEOeYta0Z2XyKiD0pYdlvm5/Td6Bi890maPRlIjg==\",\n"
+      },
+      {
+        "beforeOffset": 144523,
+        "afterOffset": 144552,
+        "before": "        \"@next/eslint-plugin-next\": \"16.4.1\",\n",
+        "after": "        \"@next/eslint-plugin-next\": \"16.4.5\",\n"
+      },
+      {
+        "beforeOffset": 158801,
+        "afterOffset": 158830,
+        "before": "      \"version\": \"1.20.1\",\n      \"resolved\": \"https://registry.npmjs.org/fastq/-/fastq-1.20.1.tgz\",\n      \"integrity\": \"sha512-GGToxJ/w1x32s/D2EKND7kTil4n8OVk/9mycTc4VDza13lOvpUZTGX3mFSCtV9ksdGBVzvsyAVLM6mHFThxXxw==\",\n",
+        "after": "      \"version\": \"1.20.3\",\n      \"resolved\": \"https://registry.npmjs.org/fastq/-/fastq-1.20.3.tgz\",\n      \"integrity\": \"sha512-XKv5nnLs6nLF71NgiKJLIZFLkPyIEuOselLG7ujZnGrRfQK8HpvY+WqKhAJUAdLomwVHErVS4LfxFlPq0/FTAw==\",\n"
+      },
+      {
+        "beforeOffset": 209425,
+        "afterOffset": 209454,
+        "before": "      \"version\": \"16.4.1\",\n      \"resolved\": \"https://registry.npmjs.org/next/-/next-16.4.1.tgz\",\n      \"integrity\": \"sha512-uc657V62E34fOI6W5NtG9IzwsPcms0Z60grz2MJGtglgD+pTFnNt4Yw2PzaU622tfX4vhrDgLZzicE2YlhI20Q==\",\n",
+        "after": "      \"version\": \"16.4.5\",\n      \"resolved\": \"https://registry.npmjs.org/next/-/next-16.4.5.tgz\",\n      \"integrity\": \"sha512-rmdfsWosjTUO+6R0S3KokoIk6Kj0sWDRTe86tZHdqaWH/oXq/udX3/4xb+YQi7aWbyEFoglDU54kaifLCdXbBw==\",\n"
+      },
+      {
+        "beforeOffset": 209689,
+        "afterOffset": 209718,
+        "before": "        \"@next/env\": \"16.4.1\",\n",
+        "after": "        \"@next/env\": \"16.4.5\",\n"
+      },
+      {
+        "beforeOffset": 210053,
+        "afterOffset": 210082,
+        "before": "        \"@next/swc-darwin-arm64\": \"16.4.1\",\n        \"@next/swc-darwin-x64\": \"16.4.1\",\n        \"@next/swc-linux-arm64-gnu\": \"16.4.1\",\n        \"@next/swc-linux-arm64-musl\": \"16.4.1\",\n        \"@next/swc-linux-x64-gnu\": \"16.4.1\",\n        \"@next/swc-linux-x64-musl\": \"16.4.1\",\n        \"@next/swc-win32-arm64-msvc\": \"16.4.1\",\n        \"@next/swc-win32-x64-msvc\": \"16.4.1\",\n",
+        "after": "        \"@next/swc-darwin-arm64\": \"16.4.5\",\n        \"@next/swc-darwin-x64\": \"16.4.5\",\n        \"@next/swc-linux-arm64-gnu\": \"16.4.5\",\n        \"@next/swc-linux-arm64-musl\": \"16.4.5\",\n        \"@next/swc-linux-x64-gnu\": \"16.4.5\",\n        \"@next/swc-linux-x64-musl\": \"16.4.5\",\n        \"@next/swc-win32-arm64-msvc\": \"16.4.5\",\n        \"@next/swc-win32-x64-msvc\": \"16.4.5\",\n"
+      },
+      {
+        "beforeOffset": 222610,
+        "afterOffset": 222639,
+        "before": "",
+        "after": "      }\n    },\n    \"node_modules/postgres\": {\n      \"version\": \"3.4.9\",\n      \"resolved\": \"https://registry.npmjs.org/postgres/-/postgres-3.4.9.tgz\",\n      \"integrity\": \"sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==\",\n      \"license\": \"Unlicense\",\n      \"engines\": {\n        \"node\": \">=12\"\n      },\n      \"funding\": {\n        \"type\": \"individual\",\n        \"url\": \"https://github.com/sponsors/porsager\"\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/_public/PublicExploreNav.tsx",
+    "profile": "runtime",
+    "beforeHash": "13f8e5a038e09679e86e324e06c2ee7bcdfd842b8182845a7b33fb7ccade44eb",
+    "afterHash": "7e53221c5d4473098bd8d8195f62af30ff03b6dca60726874346e4140a854896",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 1681,
+        "afterOffset": 1681,
+        "before": "          <Image src=\"/logo-rocket.png\" alt=\"\" width={38} height={35} priority unoptimized />\n          <span translate=\"no\"><strong>webzoka</strong><small>Customer Hub</small></span>\n",
+        "after": "          <Image src=\"/webzoka-v2.png\" alt=\"Webzoka\" width={111} height={24} priority unoptimized />\n          <small>Customer Hub</small>\n"
+      },
+      {
+        "beforeOffset": 2565,
+        "afterOffset": 2520,
+        "before": "          <Image src=\"/logo-rocket.png\" alt=\"\" width={32} height={30} priority unoptimized />\n          <span translate=\"no\">webzoka</span>\n",
+        "after": "          <Image src=\"/webzoka-v2.png\" alt=\"Webzoka\" width={96} height={21} priority unoptimized />\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/onboarding/status/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "c23cd6a434a36d8d097748f63a1a98efa768e00bb1cf64dd4db99d9d175a90f5",
+    "afterHash": "e06d71ac5e8749a3ae6c187dfdfa784d42df2574695a2a81e060e54e85ba342f",
+    "fromCommit": "3401ff05c2d136887e84aefe82bcca6e53977c49",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 1169,
+        "afterOffset": 1169,
+        "before": "  ready: { label: 'Siap digunakan', title: 'Webzoka Stock sudah aktif', description: 'Buka Stock dari Customer Hub dengan satu login Webzoka.', icon: CheckCircle2 },\n",
+        "after": "  ready: { label: 'Siap digunakan', title: 'Webzoka Business sudah aktif', description: 'Buka Webzoka Business dari Customer Hub dengan satu login Webzoka.', icon: CheckCircle2 },\n"
+      },
+      {
+        "beforeOffset": 2643,
+        "afterOffset": 2657,
+        "before": "          <p className={styles.eyebrow}>Aktivasi Webzoka Stock</p>\n",
+        "after": "          <p className={styles.eyebrow}>Aktivasi Webzoka Business</p>\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-account.ts",
+    "profile": "runtime",
+    "beforeHash": "ad478ae3cd1e91dff748ae1699899dd4f8e8c0efc98abc180d1e2942de161d1c",
+    "afterHash": "7a80fbb7c8401dc3488117119d71e0a8dd73a5acac9c0add32bbbf558c1f9520",
+    "fromCommit": "e7737d81ed21eca08c0a49760611c4bb4b367a0d",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 1402,
+        "afterOffset": 1402,
+        "before": "      .eq('user_id', user.id).eq('is_active', true).in('role', ['owner', 'admin', 'member'])\n",
+        "after": "      .eq('user_id', user.id).eq('is_active', true).eq('role', 'owner')\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/_components/HubShell.tsx",
+    "profile": "runtime",
+    "beforeHash": "2fa17e9257013f7366b1ae9c18e3e8012b0aeb63b65174ff48a8334e1e58e02d",
+    "afterHash": "99e3be86f3b0d1b7c7bcea6e9baa6dc74c09a5b380ec41f9618e3247feeaecaf",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 947,
+        "afterOffset": 947,
+        "before": "    label: 'Webzoka Stock',\n    shortLabel: 'Stock',\n    description: 'Stok, penjualan, dan operasi bisnis dalam satu portal.',\n",
+        "after": "    label: 'Webzoka Business',\n    shortLabel: 'Business',\n    description: 'Pesanan, persediaan, produksi, dan keuangan dalam satu sistem.',\n"
+      },
+      {
+        "beforeOffset": 8629,
+        "afterOffset": 8643,
+        "before": "      <aside className={styles.nextCard}><SystemMark platform=\"stock\" size=\"large\" /><p className={styles.sectionKicker}>Langkah berikutnya</p><h2>Kenali Webzoka Stock.</h2><p>Lihat fitur untuk pesanan, persediaan, dan produksi. Pilih paket sesuai kebutuhan operasional tim Anda.</p><Link href=\"/hub/store\" className={styles.secondaryButton}>Jelajahi Store</Link><small>Akses produk mengikuti proses aktivasi masing-masing layanan.</small></aside>\n",
+        "after": "      <aside className={styles.nextCard}><SystemMark platform=\"stock\" size=\"large\" /><p className={styles.sectionKicker}>Langkah berikutnya</p><h2>Kenali Webzoka Business.</h2><p>Lihat fitur untuk pesanan, persediaan, produksi, dan keuangan. Pilih paket sesuai kebutuhan operasional tim Anda.</p><Link href=\"/hub/store\" className={styles.secondaryButton}>Jelajahi Store</Link><small>Akses produk mengikuti proses aktivasi masing-masing layanan.</small></aside>\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-integration-contract.mjs",
+    "profile": "runtime",
+    "beforeHash": "f240702b66d3a29f1776a714d2b159c59a28c8fea68366920f7a00fa7f2c32f6",
+    "afterHash": "1a74fe75703d213af8fb0ac2522cfc9be3ca2f9ce5e717f723cd5ffd23cbd580",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 7180,
+        "afterOffset": 7180,
+        "before": "    assertReviewedPricingSource(file, successor, text)\n",
+        "after": "    const pricingSource = file !== 'lib/hub-data.ts' ? successor : successor\n      .replace(\"const CUSTOMER_ROLES = ['owner'] as const\", \"const CUSTOMER_ROLES = ['owner', 'admin', 'member'] as const\")\n      .replace(\"row.role !== 'owner'\", \"!CUSTOMER_ROLES.includes(row.role as HubSystem['role'])\")\n      .replace(\"    .eq('is_active', true)\\n    .eq('role', 'owner')\\n    .limit(1)\", \"    .eq('is_active', true)\\n    .limit(1)\")\n      .replace(\"const tenantId = membershipResult.data?.role === 'owner' && !membershipResult.error\\n    ? membershipResult.data.tenant_id : (isSuperadmin ? claimTenantId : null)\", \"const tenantId = membershipResult?.data?.tenant_id ?? (isSuperadmin ? claimTenantId : null)\")\n    assertReviewedPricingSource(file, pricingSource, text)\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-token-isolation.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "bda8f014e60f82a01a7a725c4b7faa7976cbb09762a71755190e2db192382105",
+    "afterHash": "667782a0d86a5fb0f669c3ddc64229b79e3c67af709c506262d6939baede619f",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 5985,
+        "afterOffset": 5985,
+        "before": "      module: testModule, exports: testModule.exports, process: { env }, URL,\n",
+        "after": "      module: testModule, exports: testModule.exports, process: { env }, URL, Headers,\n"
+      },
+      {
+        "beforeOffset": 6090,
+        "afterOffset": 6099,
+        "before": "",
+        "after": "        if (name === 'next/headers') return { headers: async () => new Headers() }\n        if (name === 'next/server') return { after: () => {} }\n        if (name === '@/lib/stock-authority-delivery') return { emitStockAuthorityEvent: async () => {} }\n"
+      },
+      {
+        "beforeOffset": 10776,
+        "afterOffset": 11037,
+        "before": "    if (view !== 'billing') assert.ok(!mock.calls.some((call) => call.client === 'session' && call.table === 'tenant_members' && call.operations.some((op) => op.method === 'eq' && op.args[0] === 'role')), 'read-only views must not enter the Billing authority path')\n",
+        "after": "    if (view !== 'billing') assert.ok(!mock.calls.some((call) => call.client === 'session' && call.table === 'tenant_members' && call.operations.some((op) => op.method === 'select' && op.args[0] === 'tenant_id, user_id, role, is_active')), 'read-only views must not enter the Billing authority path')\n"
+      },
+      {
+        "beforeOffset": 13169,
+        "afterOffset": 13465,
+        "before": "test('Admin and Member Home/Systems/Support remain readable and token-free', async () => {\n",
+        "after": "test('Hub denies operational roles on every Owner view and never signs', async () => {\n"
+      },
+      {
+        "beforeOffset": 13461,
+        "afterOffset": 13753,
+        "before": "    for (const view of ['home', 'systems', 'support']) {\n      const html = await mock.render(view)\n      assert.ok(html.includes('Isolated UAT Business'))\n      assert.ok(!html.includes('/billing/langganan?token='))\n",
+        "after": "    for (const view of ['home', 'systems', 'support', 'billing']) {\n      await assert.rejects(mock.render(view), error => error.url === '/unauthorized')\n"
+      },
+      {
+        "beforeOffset": 13684,
+        "afterOffset": 13913,
+        "before": "    assert.equal(signed(mock).length, 0)\n    assert.ok(!mock.calls.some((call) => call.client === 'session' && call.table === 'tenant_members' && call.operations.some((op) => op.method === 'eq' && op.args[0] === 'role')))\n    assert.ok(!(await mock.render('billing')).includes('name=\"tenant_id\"'))\n    await assert.rejects(mock.submit(), (error) => error.url === '/unauthorized')\n",
+        "after": "    await assert.rejects(mock.submit(), error => error.url === '/unauthorized')\n"
+      },
+      {
+        "beforeOffset": 20525,
+        "afterOffset": 20454,
+        "before": "test('read-only DTO, invoices, plan normalization and tenant selection match main except removed capability', async () => {\n",
+        "after": "test('read-only DTO, invoices, plan normalization and tenant selection preserve Owner baseline with an explicit role filter', async () => {\n"
+      },
+      {
+        "beforeOffset": 21273,
+        "afterOffset": 21218,
+        "before": "",
+        "after": "    if (options.selectionResult?.data) {\n      await assert.rejects(current.snapshot(), error => error.url === '/unauthorized')\n      assert.equal(signed(current).length, 0)\n      continue\n    }\n"
+      },
+      {
+        "beforeOffset": 22142,
+        "afterOffset": 22282,
+        "before": "    assert.deepEqual(queries(current.calls), queries(previous.calls))\n",
+        "after": "    const baseline = queries(previous.calls)\n    const membership = baseline.find(call => call.table === 'tenant_members')\n    if (membership) {\n      const limit = membership.operations.findIndex(op => op.method === 'limit')\n      assert.ok(limit >= 0)\n      membership.operations.splice(limit, 0, { method: 'eq', args: ['role', 'owner'] })\n    }\n    assert.deepEqual(queries(current.calls), baseline)\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-data.ts",
+    "profile": "runtime",
+    "beforeHash": "8e33db0dc8db8adb91f7e7c343369bcb6a1c230c98dabd4bcc837477d127f737",
+    "afterHash": "0ed344bc47955f43cf11eb0c64c1f1a4bd2db4ce33d1db7da6571bda767df118",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 616,
+        "afterOffset": 616,
+        "before": "const CUSTOMER_ROLES = ['owner', 'admin', 'member'] as const\n",
+        "after": "const CUSTOMER_ROLES = ['owner'] as const\n"
+      },
+      {
+        "beforeOffset": 2337,
+        "afterOffset": 2318,
+        "before": "        !CUSTOMER_ROLES.includes(row.role as HubSystem['role']) ||\n",
+        "after": "        row.role !== 'owner' ||\n"
+      },
+      {
+        "beforeOffset": 7259,
+        "afterOffset": 7205,
+        "before": "",
+        "after": "    .eq('role', 'owner')\n"
+      },
+      {
+        "beforeOffset": 7350,
+        "afterOffset": 7321,
+        "before": "  const tenantId = membershipResult?.data?.tenant_id ?? (isSuperadmin ? claimTenantId : null)\n",
+        "after": "  const tenantId = membershipResult.data?.role === 'owner' && !membershipResult.error\n    ? membershipResult.data.tenant_id : (isSuperadmin ? claimTenantId : null)\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/customer-onboarding.ts",
+    "profile": "runtime",
+    "beforeHash": "5a414524c784722be264aeae7a06de8ee95b7f231e6e867deb6b9967fecc418a",
+    "afterHash": "da3e2ba3a219272e570dff16c9405e019848a434bf2744cc12f5addadedbe2c3",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 6433,
+        "afterOffset": 6433,
+        "before": "      : `Verifikasi email untuk memulai trial Webzoka Stock`,\n",
+        "after": "      : `Verifikasi email untuk memulai trial Webzoka Business`,\n"
+      },
+      {
+        "beforeOffset": 27787,
+        "afterOffset": 27790,
+        "before": "  return 'Portal Stock belum berhasil disiapkan. Data akun Anda tetap aman dan proses dapat dicoba kembali.'\n",
+        "after": "  return 'Webzoka Business belum berhasil disiapkan. Data akun Anda tetap aman dan proses dapat dicoba kembali.'\n"
+      },
+      {
+        "beforeOffset": 30145,
+        "afterOffset": 30152,
+        "before": "      subject: `Webzoka Stock untuk ${data.business_name} sudah siap`,\n",
+        "after": "      subject: `Webzoka Business untuk ${data.business_name} sudah siap`,\n"
+      },
+      {
+        "beforeOffset": 30516,
+        "afterOffset": 30526,
+        "before": "          <p style=\"color:#65748b;line-height:1.65\">Customer Hub dan Webzoka Stock untuk <strong>${escapeHtml(data.business_name)}</strong> sudah aktif. Masuk ke Hub, lalu pilih “Buka Stock dengan SSO”.</p>\n",
+        "after": "          <p style=\"color:#65748b;line-height:1.65\">Customer Hub dan Webzoka Business untuk <strong>${escapeHtml(data.business_name)}</strong> sudah aktif. Masuk ke Hub, lalu pilih Buka Webzoka Business.</p>\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/hub-data.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "c4cdf5eacabae90f75f4a2971fa1a572c751b08c6a8b14c9b6f8eeb43166f79e",
+    "afterHash": "308b365562bec2725342444d3ebb0aee302a7a91c2424cec57204a6a2d8ec736",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 5702,
+        "afterOffset": 5702,
+        "before": "  assert.ok(mock.calls.some((call) => call.method === 'in' && call.args[0] === 'role' && call.args[1].join(',') === 'owner,admin,member'))\n",
+        "after": "  assert.ok(mock.calls.some((call) => call.method === 'in' && call.args[0] === 'role' && call.args[1].join(',') === 'owner'))\n"
+      },
+      {
+        "beforeOffset": 6147,
+        "afterOffset": 6134,
+        "before": "test('multiple memberships retain exact tenant/platform and membership role; foreign user excluded', async () => {\n",
+        "after": "test('non-owner and foreign memberships are excluded', async () => {\n"
+      },
+      {
+        "beforeOffset": 6651,
+        "afterOffset": 6592,
+        "before": "    [firstTenantId, 'stock', 'owner'], [secondTenantId, 'lms', 'member'],\n",
+        "after": "    [firstTenantId, 'stock', 'owner'],\n"
+      },
+      {
+        "beforeOffset": 10814,
+        "afterOffset": 10720,
+        "before": "",
+        "after": "  assert.match(source, /membershipResult.data\\?\\.role === 'owner' && !membershipResult.error/)\n"
+      },
+      {
+        "beforeOffset": 15751,
+        "afterOffset": 15752,
+        "before": "  const { result } = await inventory({ rows: [membership(), membership(secondTenantId, 'lms', { role: 'member' })] })\n",
+        "after": "  const { result } = await inventory({ rows: [membership(), membership(secondTenantId, 'lms', { role: 'owner' })] })\n"
+      },
+      {
+        "beforeOffset": 15960,
+        "afterOffset": 15960,
+        "before": "    assert.ok(html.includes('Webzoka Stock'))\n",
+        "after": "    assert.ok(html.includes('Webzoka Business'))\n"
+      },
+      {
+        "beforeOffset": 16369,
+        "afterOffset": 16372,
+        "before": "    assert.ok(html.includes(`<${view === 'home' ? 'h3' : 'h2'}>Webzoka Stock`))\n",
+        "after": "    assert.ok(html.includes(`<${view === 'home' ? 'h3' : 'h2'}>Webzoka Business`))\n"
+      },
+      {
+        "beforeOffset": 18635,
+        "afterOffset": 18641,
+        "before": "        assert.ok(html.includes('Webzoka Stock'))\n",
+        "after": "        assert.ok(html.includes('Webzoka Business'))\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/account/actions.ts",
+    "profile": "runtime",
+    "beforeHash": "d3ca5076022b59a32a4e0e19394e3bdebae89c272d1ab70512f7e4c6ef70d395",
+    "afterHash": "e5d1aab737d1bdee019aca187072a7fa41a1e32e773a072f0d4042cdb0de0fd8",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 57,
+        "afterOffset": 57,
+        "before": "",
+        "after": "import { headers } from 'next/headers'\nimport { after } from 'next/server'\n"
+      },
+      {
+        "beforeOffset": 169,
+        "afterOffset": 244,
+        "before": "",
+        "after": "import { publicHubHref } from '@/lib/hub-navigation'\nimport { emitStockAuthorityEvent } from '@/lib/stock-authority-delivery'\nimport { cancelStockDowngrade, scheduleStockDowngrade, STOCK_BASIC_PLAN_ID } from '@/lib/stock-self-payment'\n\nfunction safeReturnView(value: unknown): 'products' | 'billing' {\n  return value === 'billing' ? 'billing' : 'products'\n}\n"
+      },
+      {
+        "beforeOffset": 257,
+        "afterOffset": 690,
+        "before": "",
+        "after": "    try {\n      const { data: claimsData } = await db.auth.getClaims()\n      const sub = claimsData?.claims?.sub\n      const sessionId = claimsData?.claims?.session_id\n      if (typeof sub === 'string' && typeof sessionId === 'string') {\n        after(() => emitStockAuthorityEvent({ eventType: 'session_revoked', coreSubject: sub, coreSessionId: sessionId }))\n      }\n    } catch { /* Push revocation must not prevent local logout. */ }\n"
+      },
+      {
+        "beforeOffset": 409,
+        "afterOffset": 1280,
+        "before": "  redirect('/hub/login')\n",
+        "after": "  redirect(publicHubHref('/hub/login', (await headers()).get('host')))\n"
+      },
+      {
+        "beforeOffset": 436,
+        "afterOffset": 1353,
+        "before": "",
+        "after": "\nexport async function scheduleStockDowngradeAction(form: FormData): Promise<never> {\n  const host = (await headers()).get('host')\n  const view = safeReturnView(form.get('returnView'))\n  const company = form.get('company')\n  const plan = form.get('plan') ?? STOCK_BASIC_PLAN_ID\n  const result = await scheduleStockDowngrade({ company, plan })\n  redirect(publicHubHref(`/hub/account?view=${view}&planChange=${result.status}`, host))\n}\n\nexport async function cancelStockDowngradeAction(form: FormData): Promise<never> {\n  const host = (await headers()).get('host')\n  const view = safeReturnView(form.get('returnView'))\n  const company = form.get('company')\n  const result = await cancelStockDowngrade({ company })\n  redirect(publicHubHref(`/hub/account?view=${view}&planChange=${result.status}`, host))\n}\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/actions.ts",
+    "profile": "runtime",
+    "beforeHash": "172fc8f598c51c66f64bb7a09a84db71b20dbce2302acf81f4ff15498be55fa1",
+    "afterHash": "c57da00f40e90f7894a710ef693c43db08d1fe37ede47379670b065856de959c",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 57,
+        "afterOffset": 57,
+        "before": "",
+        "after": "import { headers } from 'next/headers'\nimport { after } from 'next/server'\n"
+      },
+      {
+        "beforeOffset": 499,
+        "afterOffset": 574,
+        "before": "",
+        "after": "import { publicHubHref } from '@/lib/hub-navigation'\nimport { emitStockAuthorityEvent } from '@/lib/stock-authority-delivery'\n"
+      },
+      {
+        "beforeOffset": 1568,
+        "afterOffset": 1769,
+        "before": "  if (next) redirect(next)\n",
+        "after": "  const host = (await headers()).get('host')\n  if (next) redirect(publicHubHref(next, host))\n"
+      },
+      {
+        "beforeOffset": 1659,
+        "afterOffset": 1926,
+        "before": "  redirect('/hub/account')\n",
+        "after": "  redirect(publicHubHref('/hub/account', host))\n"
+      },
+      {
+        "beforeOffset": 1763,
+        "afterOffset": 2051,
+        "before": "",
+        "after": "  try {\n    const { data: claimsData } = await db.auth.getClaims()\n    const sub = claimsData?.claims?.sub\n    const sessionId = claimsData?.claims?.session_id\n    if (typeof sub === 'string' && typeof sessionId === 'string') {\n      after(() => emitStockAuthorityEvent({ eventType: 'session_revoked', coreSubject: sub, coreSessionId: sessionId }))\n    }\n  } catch { /* Push revocation is best-effort and must not block Hub logout. */ }\n"
+      },
+      {
+        "beforeOffset": 1789,
+        "afterOffset": 2514,
+        "before": "  redirect('/hub/login')\n",
+        "after": "  redirect(publicHubHref('/hub/login', (await headers()).get('host')))\n"
+      },
+      {
+        "beforeOffset": 3974,
+        "afterOffset": 4745,
+        "before": "",
+        "after": "  if (ownerUserId) {\n    after(() => emitStockAuthorityEvent({ eventType: 'subject_revoked', coreSubject: ownerUserId }))\n  }\n"
+      },
+      {
+        "beforeOffset": 4000,
+        "afterOffset": 4897,
+        "before": "  redirect('/hub/login?message=password_updated')\n",
+        "after": "  redirect(publicHubHref('/hub/login?message=password_updated', (await headers()).get('host')))\n"
+      }
+    ]
+  },
+  {
+    "file": "app/oauth/consent/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "08f6ce81fe2bcb53ffaa083503f51df4d5ef99da879c4316c8ff1941c66105ba",
+    "afterHash": "011e3ea175678ced9e6f2a873a306890461e2f36df4ebdc7282c52ed84d573ab",
+    "fromCommit": "5f9b03f84872dbc0cd2a36d180fa4756e3e149d3",
+    "toCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "edits": [
+      {
+        "beforeOffset": 60,
+        "afterOffset": 60,
+        "before": "",
+        "after": "import { Libre_Franklin, Source_Sans_3 } from 'next/font/google'\n"
+      },
+      {
+        "beforeOffset": 422,
+        "afterOffset": 487,
+        "before": "",
+        "after": "\nconst libreFranklin = Libre_Franklin({\n  subsets: ['latin'],\n  variable: '--hub-heading-font',\n  display: 'swap',\n})\nconst sourceSans = Source_Sans_3({\n  subsets: ['latin'],\n  variable: '--hub-font',\n  display: 'swap',\n})\nconst fontVars = `${libreFranklin.variable} ${sourceSans.variable}`\n\nexport const metadata = {\n  title: 'Hubungkan Aplikasi | Webzoka Customer Hub',\n  robots: { index: false, follow: false },\n}\n"
+      },
+      {
+        "beforeOffset": 761,
+        "afterOffset": 1243,
+        "before": "",
+        "after": "const KNOWN_APP_HOSTS: Record<string, { name: string; host: string }> = {\n  'cnfeitzrylgeewoyzgta.supabase.co': { name: 'Webzoka Business', host: 'business.webzoka.com' },\n}\n\n"
+      },
+      {
+        "beforeOffset": 893,
+        "afterOffset": 1550,
+        "before": "",
+        "after": "function displayApp(clientName: string, redirectUri: string) {\n  const rawHost = destinationHost(redirectUri)\n  const known = KNOWN_APP_HOSTS[rawHost]\n  if (known) return known\n  if (/webzoka\\s+stock/i.test(clientName)) return { name: 'Webzoka Business', host: rawHost }\n  return { name: clientName, host: rawHost }\n}\n\n"
+      },
+      {
+        "beforeOffset": 930,
+        "afterOffset": 1906,
+        "before": "    <main className={styles.oauthPage}>\n",
+        "after": "    <main className={`${fontVars} ${styles.oauthPage}`}>\n"
+      },
+      {
+        "beforeOffset": 1203,
+        "afterOffset": 2196,
+        "before": "        <p>Mulai kembali dari Customer Hub, lalu buka Webzoka Stock dari Sistem Saya.</p>\n",
+        "after": "        <p>Mulai kembali dari Customer Hub, lalu buka Webzoka Business dari Aplikasi Saya.</p>\n"
+      },
+      {
+        "beforeOffset": 1933,
+        "afterOffset": 2931,
+        "before": "      redirect_uri: 'https://stock.webzoka.com/auth/callback',\n      client: { name: 'Webzoka Stock' },\n",
+        "after": "      redirect_uri: 'https://business.webzoka.com/auth/callback',\n      client: { name: 'Webzoka Business' },\n"
+      },
+      {
+        "beforeOffset": 2866,
+        "afterOffset": 3870,
+        "before": "",
+        "after": "  const app = displayApp(details.client.name, details.redirect_uri)\n"
+      },
+      {
+        "beforeOffset": 2878,
+        "afterOffset": 3950,
+        "before": "    <main className={styles.oauthPage}>\n",
+        "after": "    <main className={`${fontVars} ${styles.oauthPage}`}>\n"
+      },
+      {
+        "beforeOffset": 3150,
+        "afterOffset": 4239,
+        "before": "          <Image src=\"/logo-rocket.png\" alt=\"\" width={38} height={35} priority unoptimized />\n",
+        "after": "          <Image src=\"/webzoka-mark.png\" alt=\"\" width={34} height={34} priority unoptimized />\n"
+      },
+      {
+        "beforeOffset": 3630,
+        "afterOffset": 4720,
+        "before": "        <h1 id=\"oauth-title\">Hubungkan {details.client.name}</h1>\n",
+        "after": "        <h1 id=\"oauth-title\">Hubungkan {app.name}</h1>\n"
+      },
+      {
+        "beforeOffset": 3830,
+        "afterOffset": 4909,
+        "before": "          Customer Hub dan tidak dibagikan ke Stock.\n",
+        "after": "          Customer Hub dan tidak dibagikan ke {app.name}.\n"
+      },
+      {
+        "beforeOffset": 3999,
+        "afterOffset": 5083,
+        "before": "            <strong>{details.client.name}</strong>\n",
+        "after": "            <strong>{app.name}</strong>\n"
+      },
+      {
+        "beforeOffset": 4115,
+        "afterOffset": 5188,
+        "before": "            <strong translate=\"no\">{destinationHost(details.redirect_uri)}</strong>\n",
+        "after": "            <strong translate=\"no\">{app.host}</strong>\n"
+      },
+      {
+        "beforeOffset": 4643,
+        "afterOffset": 5687,
+        "before": "              Lanjut ke Webzoka Stock <ArrowRight aria-hidden=\"true\" />\n",
+        "after": "              Lanjut ke {app.name} <ArrowRight aria-hidden=\"true\" />\n"
+      },
+      {
+        "beforeOffset": 5176,
+        "afterOffset": 6217,
+        "before": "                Lanjut ke Webzoka Stock <ArrowRight aria-hidden=\"true\" />\n",
+        "after": "                Lanjut ke {app.name} <ArrowRight aria-hidden=\"true\" />\n"
+      },
+      {
+        "beforeOffset": 5627,
+        "afterOffset": 6665,
+        "before": "          Stock tetap memakai peran dan hak akses bisnis yang sudah tersimpan.\n",
+        "after": "          {app.name} tetap memakai peran dan hak akses bisnis yang sudah tersimpan.\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/google-social-ui-source-contract.mjs",
+    "profile": "runtime",
+    "beforeHash": "21538be22006f3a5a94c4c31919f02a92c41edd20676c04d8b512f95d11f8cb9",
+    "afterHash": "d0a7a5b618974cbfcb8af8f02c620116705767bf9cbfe33448a8dda253f3838f",
+    "fromCommit": "ef142a01fbe8b57cd5796df22431f431b17cfb6f",
+    "toCommit": "c0c26e7c7d446872fe5af095e53e171b44e5618d",
+    "edits": [
+      {
+        "beforeOffset": 6304,
+        "afterOffset": 6304,
+        "before": "const sessionRecovery = [\n  [\n    \"import { HubLoginForm } from './HubLoginForm'\",\n    \"import { logoutHubAccount } from '../account/actions'\\nimport { HubLoginForm } from './HubLoginForm'\"\n  ],\n  [\n    \"            <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />\",\n    \"            {query.message === 'google_session' ? (\\n              <form action={logoutHubAccount}>\\n                <p className={styles.formError} role=\\\"alert\\\">\\n                  Sesi Hub di browser ini tidak cocok dengan akun Google yang Anda pilih. Keluar dulu, lalu masuk kembali.\\n                </p>\\n                <button type=\\\"submit\\\" className={styles.secondaryButton}>Keluar dari sesi Hub di browser ini</button>\\n              </form>\\n            ) : null}\\n            <GoogleSocialEntry enabled={GOOGLE_SOCIAL_RUNTIME_ENABLED} next={next} />\"\n  ]\n]\n",
+        "after": ""
+      },
+      {
+        "beforeOffset": 7637,
+        "afterOffset": 6768,
+        "before": "  const current = stockPurchaseCandidateSource(file, result)\n  return file === 'app/hub/login/page.tsx'\n    ? sessionRecovery.reduce((text, [before, after]) => replaceOnce(text, before, after, file), current)\n    : current\n",
+        "after": "  return stockPurchaseCandidateSource(file, result)\n"
+      },
+      {
+        "beforeOffset": 7928,
+        "afterOffset": 6888,
+        "before": "  if (file === 'app/hub/login/page.tsx') {\n    candidate = sessionRecovery.reduce((text, [before, after]) => replaceOnce(text, after, before, file), candidate)\n  }\n",
+        "after": ""
+      }
+    ]
+  },
+  {
+    "file": "lib/pricing-source-successor.mjs",
+    "profile": "runtime",
+    "beforeHash": "9798834e4c5fb38ddf354017e8bbd452b85a29e9db1d9527287e0128e9503c5c",
+    "afterHash": "4f3dddbd1833fc4e04e101629f82712f71a1b366a9a210147151e0d9f76759ed",
+    "fromCommit": "1b598b779c8e89f6c338746b78476e7d62705eca",
+    "toCommit": "c8bb3d5a4a31419c5ac34567dab50ef5db38144f",
+    "edits": [
+      {
+        "beforeOffset": 8363,
+        "afterOffset": 8363,
+        "before": "  if (hash(historical) === reviewedOutput(file)) return stockPurchaseCandidateSource(file, historical)\n",
+        "after": "  const pricing = historicalStockPurchaseSource(file, historical)\n  if (hash(pricing) === reviewedOutput(file)) return stockPurchaseCandidateSource(file, pricing)\n"
+      }
+    ]
   }
 ]
