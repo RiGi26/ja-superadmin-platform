@@ -188,7 +188,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
             </p>
           </div>
           <div className={styles.consoleHeaderAction}>
-            <Link className={styles.primaryButton} href={action.href} prefetch={false}>{action.label}<ArrowRight aria-hidden="true" /></Link>
+            <a className={styles.primaryButton} href={action.href}>{action.label}<ArrowRight aria-hidden="true" /></a>
           </div>
         </header>
       ) : (
@@ -220,7 +220,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
             <section className={styles.consolePanel} aria-labelledby="console-apps-title">
               <div className={styles.consolePanelHead}>
                 <h2 id="console-apps-title">Aplikasi &amp; Usaha</h2>
-                <Link className={styles.consoleHeadLink} href={systems} prefetch={false}>Lihat detail</Link>
+                <a className={styles.consoleHeadLink} href={systems}>Lihat detail</a>
               </div>
               <div className={styles.consoleList}>
                 <div className={styles.consoleRow}>
@@ -244,7 +244,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
                     </div>
                   </div>
                   <div className={styles.consoleRowEnd}>
-                    <Link className={styles.textLink} href={productsHref} prefetch={false}>Jelajahi produk<ArrowRight aria-hidden="true" /></Link>
+                    <a className={styles.textLink} href={productsHref}>Jelajahi produk<ArrowRight aria-hidden="true" /></a>
                   </div>
                 </div>
               </div>
@@ -253,7 +253,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
             <section className={styles.consolePanel} aria-labelledby="console-invoices-title">
               <div className={styles.consolePanelHead}>
                 <h2 id="console-invoices-title">Tagihan Terbaru</h2>
-                <Link className={styles.consoleHeadLink} href={href('/hub/account?view=billing')} prefetch={false}>Semua tagihan</Link>
+                <a className={styles.consoleHeadLink} href={href('/hub/account?view=billing')}>Semua tagihan</a>
               </div>
               {recentInvoices.length > 0 ? (
                 <div className={styles.consoleList}>
@@ -282,7 +282,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
               <p className={styles.consoleKicker}>Langkah berikutnya</p>
               <h3>{action.title}</h3>
               <p>{action.detail}</p>
-              <Link className={styles.textLink} href={action.href} prefetch={false}>{action.label}<ArrowRight aria-hidden="true" /></Link>
+              <a className={styles.textLink} href={action.href}>{action.label}<ArrowRight aria-hidden="true" /></a>
             </section>
 
             <section className={styles.consolePanel} aria-labelledby="console-summary-title">
@@ -322,7 +322,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
                 <h2 id="console-help-title">Bantuan</h2>
               </div>
               <div className={styles.consoleHelpLinks}>
-                <Link href={help} prefetch={false}><MessageCircle aria-hidden="true" /><span>Hubungi tim Webzoka</span><ArrowRight aria-hidden="true" /></Link>
+                <a href={help}><MessageCircle aria-hidden="true" /><span>Hubungi tim Webzoka</span><ArrowRight aria-hidden="true" /></a>
                 <Link href={href('/hub/faq')} prefetch={false}><HelpCircle aria-hidden="true" /><span>FAQ Webzoka</span><ArrowRight aria-hidden="true" /></Link>
               </div>
             </section>
