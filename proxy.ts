@@ -107,6 +107,7 @@ export async function proxy(request: NextRequest) {
     pathname === '/api/billing/cancel-schedule' || // token HMAC (batal downgrade terjadwal)
     pathname === '/api/tenants/provision' || // HMAC self-auth (provisioning lintas-repo)
     pathname.startsWith('/api/public') || // read-only public data (e.g. plan prices)
+    pathname === '/api/health' || // read-only uptime health check
     pathname === '/api/stock/active/authorize' || // exact bearer-only Stock bridge; handler verifies native identity
     pathname === '/api/stock/active/enroll' || // exact reciprocal enrollment; handler verifies both native identities
     (hostname === 'hub.webzoka.com' && ['/api/lms/pilot','/api/lms/owner','/api/lms/checkout','/api/lms/duitku'].includes(pathname) && request.method === 'POST') ||

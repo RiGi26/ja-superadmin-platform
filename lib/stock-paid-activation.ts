@@ -7,6 +7,7 @@ import { APPROVED_OFFERS, BASIC_PRO_VERSION } from '@/lib/plan-catalog'
 import { STOCK_E1_APP_ORIGIN } from '@/lib/e1-realm'
 import { hostedBasicEnabled } from '@/lib/wz05-hosted'
 import { STOCK_PAID_BILLING_RUNTIME_ENABLED } from '@/lib/stock-purchase-policy'
+import { sendOpsAlert } from '@/lib/ops-alert'
 
 const uuid = z.uuid()
 const date = z.iso.datetime({ offset: true })
@@ -51,6 +52,12 @@ export async function deliverStockPaidActivation(tenantId: string, expectedInvoi
     const result = await attemptStockPaidActivation(tenantId, deadline, expectedInvoiceId)
     if (result !== 'pending') return result
   }
+  await sendOpsAlert({
+    key: `activation_pending:${expectedInvoiceId ?? tenantId}`,
+    subject: 'Aktivasi Webzoka Business masih pending setelah 3 percobaan',
+    severity: 'critical',
+    details: { tenantId, invoiceId: expectedInvoiceId ?? null, attempts: 3 },
+  })
   return 'pending'
 }
 
