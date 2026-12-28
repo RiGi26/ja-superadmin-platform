@@ -45,7 +45,7 @@ export function StockCheckoutView({ plan, salesEnabled, sandbox = false, accessR
   return <main className={styles.page} lang="id"><div className={styles.container}>
     <nav className={styles.nav} aria-label="Customer Hub"><Link href="/hub/account" className={styles.brand}>webzoka</Link><a href="/hub/account?view=billing">Tagihan dan langganan</a></nav>
     <header className={styles.heading}><h1>{isImmediateUpgrade ? 'Upgrade ke Webzoka Business Pro' : 'Paket Webzoka Business untuk usaha Anda'}</h1><p>{isImmediateUpgrade ? 'Fitur Pro aktif langsung setelah pembayaran. Sisa masa aktif Basic Anda tetap ditambahkan.' : 'Pastikan nama usaha dan paket sudah benar.'}</p></header>
-    {sandbox && <p className={styles.notice} role="status">Simulasi pembayaran. Tidak ada uang yang ditagihkan.</p>}
+    {sandbox && <p className={styles.notice} role="status">Tahap uji coba pembayaran. Tidak ada biaya yang ditagihkan.</p>}
     {!plan ? <section className={styles.panel}><h2>Pilih paket Webzoka Business</h2><p>Pilih Basic atau Pro melalui halaman Produk untuk melanjutkan.</p><Link className={styles.primary} href="/hub/account?view=products">Lihat paket</Link></section> : <div className={styles.grid}>
       <section className={styles.panel} aria-labelledby="business-title"><h2 id="business-title">Usaha Anda</h2>
         {result && errors[result] && <p className={styles.notice} role="alert">{errors[result]}</p>}

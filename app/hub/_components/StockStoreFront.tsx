@@ -164,7 +164,7 @@ export function StockCatalogContent({
       {quote?.sandbox && (
         <p className={styles.sandboxNotice} role="status">
           <Info aria-hidden="true" />
-          Mode simulasi pembayaran aktif. Tidak ada uang yang ditagihkan.
+          Pembayaran sedang dalam tahap uji coba. Belum ada biaya yang ditagihkan.
         </p>
       )}
 

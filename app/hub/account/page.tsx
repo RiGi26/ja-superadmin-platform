@@ -28,9 +28,9 @@ export default async function HubAccountPage({ searchParams }: {
   ])
   return <>
     <AccountHub canonical={canonical} pilot={pilot} account={account} view={view} billing={billing} storeQuote={storeQuote} planChangeNotice={planChangeNotice} lms={lms} googleLinkFailed={query.googleLink === 'failed'} autoLaunchStock={autoLaunchStock} />
-    {showPilot && <section aria-label="Paket LMS Sandbox">
-      <h2>Webzoka LMS · Sandbox</h2>
-      <p>Khusus akun uji terdaftar. Pembayaran simulasi berlaku untuk satu bulan.</p>
+    {showPilot && <section aria-label="Paket LMS Akses Uji">
+      <h2>Webzoka LMS · Akses Uji</h2>
+      <p>Khusus akun terdaftar. Akses uji berlaku selama satu bulan tanpa biaya.</p>
       {LMS_OFFERS.map(offer => <form action="/api/lms/checkout" method="post" key={offer.id}>
         <input type="hidden" name="plan" value={offer.id} />
         <button type="submit">Pilih {offer.name} · Rp{offer.price.toLocaleString('id-ID')}</button>

@@ -358,8 +358,8 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
       {view === 'systems' && (billing?.status === 'ready' && billing.workspaces.length > 0 ? <StockBillingPanel canonical={canonical} billing={billing} systemsOnly autoLaunch={autoLaunchStock} /> : lms ? null : <section className={`${styles.honestEmptyState} ${styles.inventoryState}`}><LayoutGrid aria-hidden="true" /><div><h2>{systemsAccessReady ? 'Belum ada aplikasi aktif untuk akun ini.' : 'Daftar aplikasi belum tersedia'}</h2><p>{systemsAccessReady ? workspaceDescription : 'Muat ulang halaman atau hubungi bantuan jika aplikasi belum muncul.'}</p></div><Link className={styles.primaryButton} href={href('/hub/store')}>Jelajahi produk</Link><a className={styles.textLink} href={help}>Bantuan aktivasi</a></section>)}
       {view === 'billing' && pilot && <section className={styles.workspaceCard}>
         <h2>LMS {pilot.plan.name} · Rp{pilot.plan.price.toLocaleString('id-ID')}</h2>
-        <p className={styles.muted}>Simulasi Duitku Sandbox. Setelah pembayaran berhasil, buka LMS dari Aplikasi Saya selama masa uji.</p>
-        {pilot.paid ? <strong>Pembayaran simulasi berhasil.</strong> :
+        <p className={styles.muted}>Pembayaran dalam tahap uji coba. Setelah berhasil, buka LMS dari Aplikasi Saya selama masa akses uji.</p>
+        {pilot.paid ? <strong>Pembayaran uji coba berhasil.</strong> :
           <form method="post" action="/api/lms/checkout" className={styles.buttonRow}>
             <input type="hidden" name="plan" value={pilot.plan.id} />
             <button type="submit" className={styles.primaryButton}>{pilot.pending ? 'Lanjutkan pembayaran' : 'Uji pembayaran LMS'}</button>
