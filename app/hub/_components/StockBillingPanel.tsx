@@ -6,14 +6,30 @@ import { APPROVED_OFFERS } from '@/lib/plan-catalog'
 import { STOCK_MEMBERSHIP_RUNTIME_ENABLED } from '@/lib/stock-membership-protocol'
 import { stockCheckoutPath } from '@/lib/stock-purchase-policy'
 import { HUB_PUBLIC_HOST, publicHubHref } from '@/lib/hub-navigation'
-import { formatStockBillingDate, stockInvoiceDetailRows, stockInvoiceDisplay } from '@/lib/stock-invoice-display'
+import { formatStockBillingDate, getStockInvoiceExpiry, stockInvoiceDetailRows, stockInvoiceDisplay } from '@/lib/stock-invoice-display'
 import styles from './stock-billing.module.css'
 import { refreshStockInvoiceAction } from '../checkout/stock/actions'
 import { cancelStockDowngradeAction } from '../account/actions'
 import { StockActivationStatus } from './StockActivationStatus'
+import { StockInvoiceExpirySync } from './StockInvoiceExpirySync'
 import { AutoStockLaunch } from './AutoStockLaunch'
 
 const states = { not_started: 'Belum berlangganan', pending: 'Menunggu aktivasi', active: 'Aktif', suspended: 'Akses belum aktif' }
+
+function activationTone(state: keyof typeof states) {
+  if (state === 'active') return styles.status_active
+  if (state === 'pending') return styles.status_pending
+  if (state === 'suspended') return styles.status_suspended
+  return styles.status_not_started
+}
+
+function invoiceTone(status: string) {
+  if (status === 'paid') return styles.status_paid
+  if (status === 'awaiting_payment') return styles.status_awaiting_payment
+  if (status === 'unpaid') return styles.status_unpaid
+  if (status === 'expired') return styles.status_expired
+  return styles.status_failed
+}
 
 export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = false, canonical = false }: { billing: StockBillingAccount; systemsOnly?: boolean; autoLaunch?: boolean; canonical?: boolean }) {
   const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)
@@ -29,10 +45,17 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
       const entryPath = membership ? '/api/auth/stock-membership/selection/start' : '/api/auth/e1/start'
       const paid = workspace.invoices.find(invoice => invoice.status === 'paid')
       const outstanding = workspace.invoices.some(invoice => ['unpaid', 'awaiting_payment'].includes(invoice.status))
+      const hasFailedOrExpired = workspace.invoices.some(invoice => ['failed', 'expired'].includes(invoice.status))
       const canEnter = workspace.activation === 'active' && (!membership || STOCK_MEMBERSHIP_RUNTIME_ENABLED)
       const preferredRenewalOffer = scheduledOffer ?? offer
       return <article id={`stock-${workspace.companyId}`} key={workspace.companyId} className={styles.panel}>
-        <div className={styles.title}><div><h2>{workspace.companyName}</h2><p>Webzoka Business{offer ? ` · ${offer.name}` : ''}</p></div><span className={styles.status}>{states[workspace.activation]}</span></div>
+        <div className={styles.title}>
+          <div>
+            <h2>{workspace.companyName}</h2>
+            <p>Webzoka Business{offer ? ` · ${offer.name}` : ''}</p>
+          </div>
+          <span className={`${styles.status} ${activationTone(workspace.activation)}`}>{states[workspace.activation]}</span>
+        </div>
         {workspace.activation === 'pending' && <><p className={styles.notice} role="status">Pembayaran berhasil. Kami sedang mengaktifkan Webzoka Business untuk usaha Anda. Anda tidak perlu membayar lagi.</p>
           {paid ? <StockActivationStatus key={paid.id} invoiceId={paid.id} className={styles.primary} />
             : <a href={href('/hub/account?view=support')}>Hubungi bantuan</a>}</>}
@@ -72,7 +95,7 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
             <Link className={styles.primary} href={preferredRenewalOffer ? stockCheckoutPath(preferredRenewalOffer.id, workspace.companyId) : href('/hub/account?view=products')}>
               {workspace.activation === 'suspended' && preferredRenewalOffer
                 ? `Perpanjang dengan ${preferredRenewalOffer.name}`
-                : offer ? 'Periksa langganan' : 'Pilih paket'}
+                : offer ? (hasFailedOrExpired ? 'Buat tagihan baru' : 'Periksa langganan') : 'Pilih paket'}
             </Link>
           )}
           {!systemsOnly && workspace.activation === 'active' && (
@@ -84,16 +107,41 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
             workspace.subscription?.expiresAt &&
             APPROVED_OFFERS.filter(item => item.platform === 'stock' && item.id !== preferredRenewalOffer?.id).map(item =>
               <Link key={item.id} className={styles.secondary} href={stockCheckoutPath(item.id, workspace.companyId)}>Perpanjang dengan {item.name}</Link>)}
-          {systemsOnly && <a className={outstanding && !canEnter && workspace.activation !== 'pending' ? styles.primary : styles.invoiceAction}
+          {systemsOnly && <a className={outstanding && !canEnter && workspace.activation !== 'pending' ? styles.primary : styles.secondary}
             href={href('/hub/account?view=billing')}>Lihat tagihan</a>}
         </div>
         {!systemsOnly && <section aria-label={`Riwayat tagihan ${workspace.companyName}`} className={styles.history}><h3>Riwayat tagihan</h3>
           {workspace.invoices.length === 0 ? <p>Belum ada tagihan untuk usaha ini.</p> : <ul className={styles.invoices}>{workspace.invoices.map(invoice => {
             const display = stockInvoiceDisplay(workspace.companyName, invoice)
-            return <li key={invoice.id}><div><strong>{display.plan}</strong><span>{display.createdAt}</span></div><strong className={styles.amount}>{display.amount}</strong><span>{display.status}</span>
-              <div className={styles.invoiceControls}>{['unpaid', 'awaiting_payment'].includes(invoice.status) && display.offer && <Link className={styles.invoiceAction} href={stockCheckoutPath(display.offer.id, workspace.companyId)}>Lanjutkan pembayaran</Link>}
-              {['unpaid', 'awaiting_payment'].includes(invoice.status) && <form action={refreshStockInvoiceAction}><input type="hidden" name="invoice" value={invoice.id} /><button className={styles.invoiceAction}>Periksa pembayaran</button></form>}
+            const isOpen = ['unpaid', 'awaiting_payment'].includes(invoice.status)
+            const expiry = isOpen ? getStockInvoiceExpiry(invoice.createdAt) : null
+            const pastWindow = Boolean(expiry?.expired)
+            return <li key={invoice.id}>
+              <div className={styles.invoiceMeta}>
+                <strong>{display.plan}</strong>
+                <span>{display.createdAt}</span>
+                {isOpen && expiry && !pastWindow && (
+                  <span className={styles.invoiceDeadline}>Batas bayar: {expiry.label}</span>
+                )}
               </div>
+              <strong className={styles.amount}>{display.amount}</strong>
+              <span className={`${styles.invoiceStatus} ${invoiceTone(invoice.status)}`}>{display.status}</span>
+              <div className={styles.invoiceControls}>
+                {isOpen && !pastWindow && display.offer && (
+                  <Link className={styles.invoicePrimaryAction} href={stockCheckoutPath(display.offer.id, workspace.companyId)}>Lanjutkan pembayaran</Link>
+                )}
+                {isOpen && !pastWindow && (
+                  <form action={refreshStockInvoiceAction}>
+                    <input type="hidden" name="invoice" value={invoice.id} />
+                    <button className={styles.invoiceAction}>Periksa pembayaran</button>
+                  </form>
+                )}
+              </div>
+              {isOpen && pastWindow && (
+                <div className={styles.expirySync}>
+                  <StockInvoiceExpirySync invoiceId={invoice.id} className={styles.secondary} />
+                </div>
+              )}
               <details className={styles.invoiceDetails}>
                 <summary>Lihat rincian tagihan</summary>
                 <dl>{stockInvoiceDetailRows(display).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

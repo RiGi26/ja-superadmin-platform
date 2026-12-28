@@ -79,3 +79,19 @@ export async function checkStockActivationAction(invoice: string): Promise<'acti
   await refreshStockInvoice(invoice)
   return 'pending'
 }
+
+/** Reconcile an open owned invoice once it passes the 30-minute checkout window. */
+export async function checkExpiredStockInvoiceAction(
+  invoice: string,
+): Promise<'paid' | 'failed' | 'expired' | 'awaiting_payment' | 'unpaid' | 'unavailable'> {
+  const before = await readStockBillingAccount()
+  if (before.status !== 'ready') return 'unavailable'
+  const prior = before.workspaces.flatMap(row => row.invoices).find(item => item.id === invoice)
+  if (!prior) return 'unavailable'
+  if (!['unpaid', 'awaiting_payment'].includes(prior.status)) return prior.status
+  await refreshStockInvoice(invoice)
+  const after = await readStockBillingAccount()
+  if (after.status !== 'ready') return 'unavailable'
+  const updated = after.workspaces.flatMap(row => row.invoices).find(item => item.id === invoice)
+  return updated ? updated.status : 'unavailable'
+}
