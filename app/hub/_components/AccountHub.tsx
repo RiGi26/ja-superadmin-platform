@@ -52,7 +52,7 @@ function invoiceStatusTone(status: string) {
   return ''
 }
 
-export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, planChangeNotice = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; planChangeNotice?: string | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
+export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, planChangeNotice = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount & { googleLinkAllowed?: boolean }; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; planChangeNotice?: string | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {
   const href = (path: string) => publicHubHref(path, canonical ? HUB_PUBLIC_HOST : null)
   const items: HubNavigationItem[] = [
     { id: 'home', label: 'Beranda', href: href('/hub/account'), icon: 'home' },
@@ -198,7 +198,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
           <p>{view === 'systems' ? 'Buka aplikasi atau periksa status aktivasi.' : view === 'products' ? 'Lihat paket yang aktif saat ini dan pilihan produk Webzoka.' : view === 'billing' ? 'Informasi paket dan transaksi yang tersedia untuk akun Anda.' : 'Untuk kendala akses sistem, akun, atau langganan Webzoka Anda.'}</p>
         </header>
       )}
-      {view === 'home' && canLinkGoogle(account.email) && (
+      {view === 'home' && (account.googleLinkAllowed || canLinkGoogle(account.email)) && (
         <section className={styles.consolePanel} style={{ marginBottom: 18 }} aria-labelledby="google-link-title">
           <div className={styles.consolePanelHead}>
             <h2 id="google-link-title">Masuk dengan Google</h2>
@@ -206,6 +206,7 @@ export function AccountHub({ pilot, account, view, billing = null, storeQuote = 
           <div className={styles.consolePanelBody}>
             {account.googleLinked ? <p className={styles.muted}>Akun Google sudah tertaut.</p> : (
               <form method="post" action={GOOGLE_SOCIAL_PATH + '/link'}>
+                <p className={styles.muted}>Pilih akun Google yang ingin Anda gunakan untuk masuk ke akun Webzoka ini.</p>
                 <input type="hidden" name="next" value="/hub/account" />
                 <button className={styles.secondaryButton} type="submit">Hubungkan akun Google</button>
               </form>

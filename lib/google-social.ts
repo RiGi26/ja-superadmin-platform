@@ -34,6 +34,10 @@ export function canLinkGoogle(email: string) {
   return Boolean(address && linkingPilotEmail() === address)
 }
 
+function linkPolicyAllows(email: string) {
+  return linkingPilotEmail() ? canLinkGoogle(email) : GOOGLE_SOCIAL_RUNTIME_ENABLED
+}
+
 function configured(request: NextRequest) {
   return new URL(request.url).origin === GOOGLE_SOCIAL_ORIGIN &&
     process.env.WEBZOKA_HUB_APP_URL === GOOGLE_SOCIAL_ORIGIN &&
@@ -174,7 +178,7 @@ export async function startGoogleSocialLink(request: NextRequest) {
 }
 
 async function startGoogleFlow(request: NextRequest, linking: boolean) {
-  if (!configured(request) || !(linking ? linkingPilotEmail() : GOOGLE_SOCIAL_RUNTIME_ENABLED)) return unavailable()
+  if (!configured(request) || !(GOOGLE_SOCIAL_RUNTIME_ENABLED || (linking && linkingPilotEmail()))) return unavailable()
   if (request.method !== 'POST' || request.headers.get('origin') !== GOOGLE_SOCIAL_ORIGIN ||
       new URL(request.url).search) return new NextResponse('Sign-in request denied.', { status: 403, headers: privateHeaders })
   const next = await readNext(request)
@@ -193,7 +197,7 @@ async function startGoogleFlow(request: NextRequest, linking: boolean) {
       const { data, error } = await bridge.client.auth.getUser()
       const user = data.user
       if (error || !user?.email || !user.email_confirmed_at || user.is_anonymous !== false ||
-          !uuid.test(user.id) || !canLinkGoogle(user.email) || user.identities?.some(item => item.provider === 'google')) {
+          !uuid.test(user.id) || !linkPolicyAllows(user.email) || user.identities?.some(item => item.provider === 'google')) {
         return new NextResponse('Google linking is unavailable for this account.', { status: 403, headers: privateHeaders })
       }
       const live = await bridge.client.rpc('hub_google_link_session_is_live')
@@ -256,7 +260,7 @@ export async function completeGoogleSocial(request: NextRequest) {
     const user = identity.data.user
     if (identity.error || !user || user.id !== exchanged.data.session.user.id || user.is_anonymous !== false ||
       !user.email || !user.email_confirmed_at || !user.identities?.some(i => i.provider === 'google')) throw new Error('IDENTITY_DENIED')
-    if (flow.linkUserId && (user.id !== flow.linkUserId || !canLinkGoogle(user.email) ||
+    if (flow.linkUserId && (user.id !== flow.linkUserId || !linkPolicyAllows(user.email) ||
         !request.cookies.getAll().some(c => isChunkLike(c.name, sessionKey) && c.value))) throw new Error('ACCOUNT_CHANGED')
     // A parallel sign-in cannot silently replace another verified Core account.
     if (request.cookies.getAll().some(c => isChunkLike(c.name, sessionKey) && c.value)) {

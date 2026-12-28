@@ -115,7 +115,7 @@ export default async function HubLoginPage({
             ) : null}
             {query.message === 'google_failed' ? (
               <p className={styles.formError} role="alert">
-                Kami belum dapat menghubungkan akun Google Anda. Jika email ini sudah terdaftar memakai kata sandi, silakan masuk dengan email dan kata sandi di bawah.
+                Kami belum dapat menghubungkan akun Google Anda. Jika sudah punya akun Webzoka, masuk dengan email dan kata sandi. Di beranda, pilih Hubungkan akun Google. Jika tombolnya tidak muncul, buka Bantuan.
               </p>
             ) : null}
             {query.message === 'google_session' ? (

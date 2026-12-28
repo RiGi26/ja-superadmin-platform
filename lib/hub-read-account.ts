@@ -25,7 +25,7 @@ const customerClaims = z.object({
 })
 
 export type HubAccountPageData = {
-  account: HubAccount
+  account: HubAccount & { googleLinkAllowed?: boolean }
   billing: StockBillingAccount | null
   lms: string | null
 }
@@ -116,7 +116,19 @@ export async function readHubAccountPageData(view: AccountHubView): Promise<HubA
 
   // Wave 2: execute own-row reads only after Wave 1 identity & live session pass.
   const admin = pilotActorOk ? createAdminClient() : null
-  const [legacyMembership, ownedResult, pilotSessionResult, pilotExpiredResult] = await Promise.all([
+  const googleLinked = user.identities?.some(identityItem => identityItem.provider === 'google')
+  const [linkAllowed, legacyMembership, ownedResult, pilotSessionResult, pilotExpiredResult] = await Promise.all([
+    (async () => {
+      if (view !== 'home' || !actor || googleLinked || process.env.HUB_GOOGLE_PUBLIC_ENABLED !== 'true' ||
+          process.env.HUB_GOOGLE_LINK_PILOT_EMAIL?.trim()) return false
+      try {
+        const link = await db.rpc('hub_google_link_session_is_live').setHeader('Authorization', 'Bearer ' + token)
+          .abortSignal(AbortSignal.timeout(2500))
+        return !link.error && link.data === true
+      } catch {
+        return false
+      }
+    })(),
     (async () => {
       try {
         return await db.from('tenant_members').select('tenant_id')
@@ -194,16 +206,16 @@ export async function readHubAccountPageData(view: AccountHubView): Promise<HubA
     workspace = await readOwnedHubWorkspace(db, user.id)
   }
 
-  const googleLinked = user.identities?.some(identityItem => identityItem.provider === 'google')
   if (legacyReadDenied && workspace.status === 'empty' && googleLinked && (hostedBasicEnabled() || managedSandboxEnabled())) {
     const plans = await readCatalogPlans('stock')
     accessReady = plans?.some(plan => plan?.platform === 'stock' && approvedOffer(plan)?.publicTier === 'basic') === true
   }
 
   const fullName = user.user_metadata?.full_name
-  const account: HubAccount = Object.freeze({
+  const account: HubAccountPageData['account'] = Object.freeze({
     email: user.email,
     googleLinked,
+    googleLinkAllowed: linkAllowed && tokenStable && !!actor && Date.parse(actor.until) > Date.now(),
     name: typeof fullName === 'string' ? fullName.trim().slice(0, 120) : '',
     accessReady: accessReady && workspace.status !== 'unavailable',
     workspace,
