@@ -5708,5 +5708,89 @@
         "after": "    assert.equal(digest(Buffer.from(lf)), gitPin ?? expected, path)\n"
       }
     ]
+  },
+  {
+    "file": "app/hub/_components/AccountHub.tsx",
+    "profile": "runtime",
+    "beforeHash": "91e0857b3681c882ee66e28425229c879271297b487129ae8d43f31245934c55",
+    "afterHash": "e49438ad2558c19e795496da527763dbdc00dfb92cebdbaaac0a30294a0c1f3c",
+    "fromCommit": "3d83fe458469f5d2375249dfd34c942792ddc9c2",
+    "toCommit": "42ebbe4c630edd957bce049623733c6e2347766d",
+    "edits": [
+      {
+        "beforeOffset": 2179,
+        "afterOffset": 2179,
+        "before": "export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, planChangeNotice = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; planChangeNotice?: string | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {\n",
+        "after": "export function AccountHub({ pilot, account, view, billing = null, storeQuote = null, planChangeNotice = null, lms = null, googleLinkFailed = false, autoLaunchStock = false, canonical = false }: { pilot?: { plan: { id: string; name: string; price: number }; paid: boolean; pending: boolean } | null; account: HubAccount & { googleLinkAllowed?: boolean }; view: AccountHubView; billing?: StockBillingAccount | null; storeQuote?: StockStoreQuote | null; planChangeNotice?: string | null; lms?: string | null; googleLinkFailed?: boolean; autoLaunchStock?: boolean; canonical?: boolean }) {\n"
+      },
+      {
+        "beforeOffset": 12284,
+        "afterOffset": 12318,
+        "before": "      {view === 'home' && canLinkGoogle(account.email) && (\n",
+        "after": "      {view === 'home' && (account.googleLinkAllowed || canLinkGoogle(account.email)) && (\n"
+      },
+      {
+        "beforeOffset": 12816,
+        "afterOffset": 12881,
+        "before": "",
+        "after": "                <p className={styles.muted}>Pilih akun Google yang ingin Anda gunakan untuk masuk ke akun Webzoka ini.</p>\n"
+      }
+    ]
+  },
+  {
+    "file": "app/hub/login/page.tsx",
+    "profile": "runtime",
+    "beforeHash": "aafd07b0f94fd096f8bdadbad8febad29eb43451e9151ee67324cfe411812544",
+    "afterHash": "a041d6c9055e7fe908800a9250c5ad7e1f0d1e57dc82278b69ef2221fa01935d",
+    "fromCommit": "7a6f729e84912c3f4c0bdb599cc35bb624927f98",
+    "toCommit": "42ebbe4c630edd957bce049623733c6e2347766d",
+    "edits": [
+      {
+        "beforeOffset": 4731,
+        "afterOffset": 4731,
+        "before": "                Kami belum dapat menghubungkan akun Google Anda. Jika email ini sudah terdaftar memakai kata sandi, silakan masuk dengan email dan kata sandi di bawah.\n",
+        "after": "                Kami belum dapat menghubungkan akun Google Anda. Jika sudah punya akun Webzoka, masuk dengan email dan kata sandi. Di beranda, pilih Hubungkan akun Google. Jika tombolnya tidak muncul, buka Bantuan.\n"
+      }
+    ]
+  },
+  {
+    "file": "lib/google-social.test.mjs",
+    "profile": "runtime",
+    "beforeHash": "ee239f660e0c95fdeda9f920e56ed8a61c3811da32324ecacc6aa0c29f63dd55",
+    "afterHash": "b36de5e60fcd63cdcb839247739dbbbf328af7c4fc2fa9a611d793f4864674ed",
+    "fromCommit": "9b04610b09031a31d675591e61a308ae1f38562b",
+    "toCommit": "42ebbe4c630edd957bce049623733c6e2347766d",
+    "edits": [
+      {
+        "beforeOffset": 9439,
+        "afterOffset": 9439,
+        "before": "for (const revoked of ['none', 'at-start', 'old-at-callback', 'new-at-callback']) {\n  test(`pilot without registry access checks both Auth sessions and preserves the signed-in ID (${revoked})`, async () => {\n",
+        "after": "for (const enrollment of ['legacy', 'core']) for (const revoked of ['none', 'at-start', 'old-at-callback', 'new-at-callback']) {\n  test(`${enrollment} pilot without registry access checks both Auth sessions and preserves the signed-in ID (${revoked})`, async () => {\n"
+      },
+      {
+        "beforeOffset": 9768,
+        "afterOffset": 9827,
+        "before": "    const h = harness({ enabled: false, previous: oldUser, live: false,\n",
+        "after": "    const h = harness({ enabled: enrollment === 'core', previous: oldUser, live: false,\n"
+      },
+      {
+        "beforeOffset": 10123,
+        "afterOffset": 10198,
+        "before": "      environment: { HUB_GOOGLE_LINK_PILOT_EMAIL: oldUser.email } })\n",
+        "after": "      environment: enrollment === 'legacy' ? { HUB_GOOGLE_LINK_PILOT_EMAIL: oldUser.email } : {} })\n"
+      },
+      {
+        "beforeOffset": 23458,
+        "afterOffset": 23564,
+        "before": "",
+        "after": "    'next/headers': { headers: async () => new Headers({host:'hub.webzoka.com'}) },\n    'next/server': { after() {} },\n    '@/lib/hub-navigation': load('./hub-navigation.ts', {}),\n    '@/lib/stock-authority-delivery': {},\n    '@/lib/stock-self-payment': {},\n"
+      },
+      {
+        "beforeOffset": 23586,
+        "afterOffset": 23950,
+        "before": "    'next/navigation': { redirect: url => assert.equal(url,'/hub/login') },\n",
+        "after": "    'next/navigation': { redirect: url => assert.equal(url,'/login') },\n"
+      }
+    ]
   }
 ]
