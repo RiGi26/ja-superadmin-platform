@@ -51,6 +51,23 @@ export const ORDER_STATUS_META: Record<string, StatusMeta> = {
   cancelled: { label: 'Dibatalkan', tone: 'danger' },
 }
 
+export const INVOICE_STATUS_META: Record<string, StatusMeta> = {
+  unpaid: { label: 'Belum Bayar', tone: 'warning' },
+  awaiting_payment: { label: 'Menunggu Bayar', tone: 'info' },
+  paid: { label: 'Lunas', tone: 'success' },
+  failed: { label: 'Gagal', tone: 'danger' },
+  expired: { label: 'Kedaluwarsa', tone: 'neutral' },
+}
+
+export const ONBOARDING_STATUS_META: Record<string, StatusMeta> = {
+  pending_verification: { label: 'Menunggu Verifikasi', tone: 'warning' },
+  provisioning: { label: 'Sedang Setup', tone: 'info' },
+  portal_failed: { label: 'Setup Gagal', tone: 'danger' },
+  needs_attention: { label: 'Perlu Dicek', tone: 'danger' },
+  ready: { label: 'Siap', tone: 'success' },
+  cancelled: { label: 'Dibatalkan', tone: 'neutral' },
+}
+
 export function getStatusMeta(
   map: Record<string, StatusMeta>,
   status: string | null | undefined,
