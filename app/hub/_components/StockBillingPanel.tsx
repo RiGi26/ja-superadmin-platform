@@ -11,7 +11,7 @@ import styles from './stock-billing.module.css'
 import { refreshStockInvoiceAction } from '../checkout/stock/actions'
 import { cancelStockDowngradeAction } from '../account/actions'
 import { StockActivationStatus } from './StockActivationStatus'
-import { StockInvoiceExpirySync } from './StockInvoiceExpirySync'
+import { StockInvoiceDeadline, StockInvoiceExpirySync } from './StockInvoiceExpirySync'
 import { AutoStockLaunch } from './AutoStockLaunch'
 
 const states = { not_started: 'Belum berlangganan', pending: 'Menunggu aktivasi', active: 'Aktif', suspended: 'Akses belum aktif' }
@@ -121,7 +121,14 @@ export function StockBillingPanel({ billing, systemsOnly = false, autoLaunch = f
                 <strong>{display.plan}</strong>
                 <span>{display.createdAt}</span>
                 {isOpen && expiry && !pastWindow && (
-                  <span className={styles.invoiceDeadline}>Batas bayar: {expiry.label}</span>
+                  <StockInvoiceDeadline
+                    invoiceId={invoice.id}
+                    expiresAtMs={expiry.expiresAtMs}
+                    deadlineLabel={expiry.label}
+                    deadlineClassName={styles.invoiceDeadline}
+                    syncWrapperClassName={styles.expirySync}
+                    buttonClassName={styles.secondary}
+                  />
                 )}
               </div>
               <strong className={styles.amount}>{display.amount}</strong>

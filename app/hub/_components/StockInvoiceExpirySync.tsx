@@ -54,3 +54,44 @@ export function StockInvoiceExpirySync({ invoiceId, className }: { invoiceId: st
     </div>
   )
 }
+
+/**
+ * Keeps the 30-minute deadline live when a customer leaves the billing tab open,
+ * transitioning cleanly to StockInvoiceExpirySync once expiresAtMs is reached.
+ */
+export function StockInvoiceDeadline({
+  invoiceId,
+  expiresAtMs,
+  deadlineLabel,
+  deadlineClassName,
+  syncWrapperClassName,
+  buttonClassName,
+}: {
+  invoiceId: string
+  expiresAtMs: number
+  deadlineLabel: string
+  deadlineClassName: string
+  syncWrapperClassName: string
+  buttonClassName: string
+}) {
+  const [expired, setExpired] = useState(false)
+
+  useEffect(() => {
+    const remaining = expiresAtMs - Date.now()
+    if (remaining <= 0) {
+      setExpired(true)
+      return
+    }
+    const timer = window.setTimeout(() => setExpired(true), Math.min(remaining + 250, 2_147_483_647))
+    return () => window.clearTimeout(timer)
+  }, [expiresAtMs])
+
+  if (!expired) {
+    return <span className={deadlineClassName}>Batas bayar: {deadlineLabel}</span>
+  }
+  return (
+    <div className={syncWrapperClassName}>
+      <StockInvoiceExpirySync invoiceId={invoiceId} className={buttonClassName} />
+    </div>
+  )
+}

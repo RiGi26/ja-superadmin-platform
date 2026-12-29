@@ -4,7 +4,11 @@ import { redirect } from 'next/navigation'
 import { rememberStockPurchase, startStockPurchase, readStockBillingAccount } from '@/lib/stock-self-payment'
 import { stockCheckoutPath, stockPlanId, stockCompanyId, stockWorkspaceCreationPath } from '@/lib/stock-purchase-policy'
 import { refreshStockInvoice } from '@/lib/stock-invoice-recovery'
+import { getStockInvoiceExpiry } from '@/lib/stock-invoice-display'
+import { rateLimit } from '@/lib/rate-limit'
 import { STOCK_MEMBERSHIP_PREPARATION_ENABLED } from '@/lib/stock-membership-protocol'
+
+const inFlightExpiryChecks = new Map<string, Promise<'paid' | 'failed' | 'expired' | 'awaiting_payment' | 'unpaid' | 'unavailable'>>()
 import { createStockWorkspace, STOCK_CHECKOUT_WORKSPACE_CREATION_ENABLED } from '@/lib/stock-workspace-create'
 
 function selection(form: FormData) {
@@ -89,9 +93,23 @@ export async function checkExpiredStockInvoiceAction(
   const prior = before.workspaces.flatMap(row => row.invoices).find(item => item.id === invoice)
   if (!prior) return 'unavailable'
   if (!['unpaid', 'awaiting_payment'].includes(prior.status)) return prior.status
-  await refreshStockInvoice(invoice)
-  const after = await readStockBillingAccount()
-  if (after.status !== 'ready') return 'unavailable'
-  const updated = after.workspaces.flatMap(row => row.invoices).find(item => item.id === invoice)
-  return updated ? updated.status : 'unavailable'
+  // Server-side 30-minute window gate: refuse early automated reconciliation.
+  const expiry = getStockInvoiceExpiry(prior.createdAt)
+  if (!expiry?.expired) return prior.status
+  const active = inFlightExpiryChecks.get(invoice)
+  if (active) return active
+  if (!rateLimit(`stock:expiry-sync:${invoice}`, 1, 60_000).allowed) return prior.status
+  const work = (async () => {
+    try {
+      await refreshStockInvoice(invoice)
+      const after = await readStockBillingAccount()
+      if (after.status !== 'ready') return 'unavailable' as const
+      const updated = after.workspaces.flatMap(row => row.invoices).find(item => item.id === invoice)
+      return updated ? updated.status : 'unavailable' as const
+    } finally {
+      inFlightExpiryChecks.delete(invoice)
+    }
+  })()
+  inFlightExpiryChecks.set(invoice, work)
+  return work
 }
