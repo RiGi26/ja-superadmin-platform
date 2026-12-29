@@ -1,19 +1,16 @@
 // ============================================================
 // lib/billing.ts — Logika langganan tenant terpusat (Lapisan 2).
-//   - createSubscriptionCheckout: buat invoice + Snap token (insert 2-fase,
-//     idempoten reuse) → redirect_url.
-//   - markInvoicePaid / markInvoiceStatus: dipakai webhook & confirm.
+//   - createSubscriptionCheckout: buat invoice + Duitku hosted checkout link
+//     (insert 2-fase, idempoten reuse) → redirectUrl.
+//   - markInvoicePaid / markInvoiceStatus: dipakai callback & confirm.
 // Idempotensi + efek aktivasi langganan (perpanjang periode, set status tenant,
 // catat subscription_events) di-satu-tempat-kan di sini.
-//
-// Diadaptasi dari ja-lms-platform/lib/payment.ts (pembayaran siswa). Subjek di
-// sini = langganan tenant (tenant bayar platform ke JapanArena).
 // ============================================================
 
 import { after } from 'next/server'
 import { addMonths, addYears } from 'date-fns'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getPlatformMidtrans } from '@/lib/midtrans'
+import { getActivePaymentAdapter } from '@/lib/payments'
 import { syncTenantPortal } from '@/lib/lms-sync'
 import { sendSubscriptionPaidEmail } from '@/lib/billing-email'
 import { getPromoCampaign, isCampaignActive, type AdminDb } from '@/lib/platform-settings'
@@ -170,23 +167,33 @@ export async function createSubscriptionCheckout(args: {
     subscriptionId = newSub.id
   }
 
-  // 4. Idempotensi: pakai invoice hidup yang sudah punya link.
+  // 4. Idempotensi: pakai invoice hidup yang sudah punya link dan belum kedaluwarsa.
   const { data: live } = await db
     .from('subscription_invoices')
-    .select('id, redirect_url')
+    .select('id, payment_url, redirect_url, expires_at')
     .eq('subscription_id', subscriptionId)
     .eq('plan_id', planId)
     .eq('period', period)
     .eq('change_type', changeType)
     .in('status', ['unpaid', 'awaiting_payment'])
     .maybeSingle()
-  if (live?.redirect_url) {
-    return { ok: true, invoiceId: live.id, redirectUrl: live.redirect_url, amount, reused: true }
+  const liveUrl = live?.payment_url ?? live?.redirect_url ?? null
+  const liveStillValid = !live?.expires_at || new Date(live.expires_at) > new Date()
+  if (live && liveUrl && liveStillValid) {
+    return { ok: true, invoiceId: live.id, redirectUrl: liveUrl, amount, reused: true }
+  }
+  if (live && !liveStillValid) {
+    await db
+      .from('subscription_invoices')
+      .update({ status: 'expired', updated_at: new Date().toISOString() })
+      .eq('id', live.id)
+      .in('status', ['unpaid', 'awaiting_payment'])
   }
 
-  const { serverKey, snapApiUrl, mode } = await getPlatformMidtrans()
+  const adapter = getActivePaymentAdapter()
+  const mode = await adapter.getMode()
 
-  // 5. Fase 1: insert (order_id null) untuk dapat id.
+  // 5. Fase 1: insert (gateway_ref null) untuk dapat id.
   const { data: inv, error: insErr } = await db
     .from('subscription_invoices')
     .insert({
@@ -196,7 +203,8 @@ export async function createSubscriptionCheckout(args: {
       period,
       amount,
       status: 'unpaid',
-      midtrans_mode: mode,
+      provider: adapter.provider,
+      gateway_mode: mode,
       change_type: changeType,
       promo_code: promoCode ?? null,
       promo_discount_percent: promoDiscountPercent ?? null,
@@ -208,18 +216,19 @@ export async function createSubscriptionCheckout(args: {
     if ((insErr as { code?: string } | null)?.code === '23505') {
       const { data: existing } = await db
         .from('subscription_invoices')
-        .select('id, redirect_url')
+        .select('id, payment_url, redirect_url')
         .eq('subscription_id', subscriptionId)
         .eq('plan_id', planId)
         .eq('period', period)
         .eq('change_type', changeType)
         .in('status', ['unpaid', 'awaiting_payment'])
         .maybeSingle()
-      if (existing?.redirect_url) {
+      const existingUrl = existing?.payment_url ?? existing?.redirect_url ?? null
+      if (existing && existingUrl) {
         return {
           ok: true,
           invoiceId: existing.id,
-          redirectUrl: existing.redirect_url,
+          redirectUrl: existingUrl,
           amount,
           reused: true,
         }
@@ -229,70 +238,56 @@ export async function createSubscriptionCheckout(args: {
   }
 
   const year = new Date().getFullYear()
-  const midtransOrderId = `JA-SUB-${year}-${inv.id.slice(0, 8).toUpperCase()}-${
+  const orderId = `WZ-SUB-${year}-${inv.id.slice(0, 8).toUpperCase()}-${
     period === 'yearly' ? 'YR' : 'MON'
   }`
   const periodLabel = period === 'yearly' ? 'Tahunan' : 'Bulanan'
-  // Payment callbacks are customer-facing and must return to the public Hub
+  const productDetails = promoDiscountPercent
+    ? `Langganan ${plan.name} (${periodLabel}) -${promoDiscountPercent}%`
+    : `Langganan ${plan.name} (${periodLabel}) — Webzoka`
+  // Payment return URL is customer-facing and must return to the public Hub
   // hostname, not the internal superadmin hostname.
   const finishUrl = `${hubAppUrl()}/billing/selesai?inv=${inv.id}`
 
-  const snapPayload = {
-    transaction_details: { order_id: midtransOrderId, gross_amount: amount },
-    item_details: [
-      {
-        id: `${plan.platform}-${plan.tier}-${period}`,
-        price: amount,
-        quantity: 1,
-        name: (promoDiscountPercent
-          ? `Langganan ${plan.name} (${periodLabel}) -${promoDiscountPercent}%`
-          : `Langganan ${plan.name} (${periodLabel}) — Webzoka`
-        ).slice(0, 50),
-      },
-    ],
-    customer_details: {
-      first_name: tenant.name ?? 'Tenant',
-      ...(tenant.email && { email: tenant.email }),
-      ...(tenant.phone && { phone: tenant.phone }),
-    },
-    callbacks: { finish: finishUrl },
-    gopay: { enable_callback: true, callback_url: finishUrl },
-    shopeepay: { callback_url: finishUrl },
-    // Link berlaku 7 hari supaya tagihan langganan yang dikirim via WA tak cepat basi.
-    expiry: { unit: 'days', duration: 7 },
-  }
-
-  const auth = Buffer.from(`${serverKey}:`).toString('base64')
-  const snapRes = await fetch(snapApiUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Basic ${auth}` },
-    body: JSON.stringify(snapPayload),
+  const gatewayRes = await adapter.createInvoice({
+    orderId,
+    amount,
+    productDetails,
+    customerName: tenant.name ?? 'Tenant Webzoka',
+    customerEmail: tenant.email,
+    customerPhone: tenant.phone,
+    returnUrl: finishUrl,
+    mode,
   })
-  const snapData = await snapRes.json()
-  if (!snapRes.ok) {
+
+  if (!gatewayRes.ok) {
     await db
       .from('subscription_invoices')
       .update({ status: 'failed', updated_at: new Date().toISOString() })
       .eq('id', inv.id)
     return {
       ok: false,
-      status: 502,
-      error: snapData.error_messages?.join(', ') || `Midtrans error: ${snapRes.status}`,
+      status: gatewayRes.status >= 400 && gatewayRes.status < 600 ? gatewayRes.status : 502,
+      error: gatewayRes.error,
     }
   }
 
   await db
     .from('subscription_invoices')
     .update({
-      midtrans_order_id: midtransOrderId,
-      snap_token: snapData.token,
-      redirect_url: snapData.redirect_url,
+      gateway_ref: orderId,
+      gateway_transaction_id: gatewayRes.reference,
+      payment_url: gatewayRes.paymentUrl,
+      expires_at: gatewayRes.expiresAt,
+      // Mirror ke kolom legacy agar snapshot Customer Hub yang frozen tetap menampilkan nomor order & link.
+      midtrans_order_id: orderId,
+      redirect_url: gatewayRes.paymentUrl,
       status: 'awaiting_payment',
       updated_at: new Date().toISOString(),
     })
     .eq('id', inv.id)
 
-  return { ok: true, invoiceId: inv.id, redirectUrl: snapData.redirect_url, amount, reused: false }
+  return { ok: true, invoiceId: inv.id, redirectUrl: gatewayRes.paymentUrl, amount, reused: false }
 }
 
 // ── Self-service change: renew / upgrade(pro-rata) / downgrade(scheduled) ─────
@@ -505,8 +500,9 @@ export async function cancelScheduledChange(
  * catat subscription_events. Aman terhadap retry & race (update bersyarat).
  */
 export async function markInvoicePaid(args: {
-  midtransOrderId: string
+  orderId: string
   paymentType?: string | null
+  reference?: string | null
   raw?: unknown
 }): Promise<{ firstTransition: boolean; tenantId?: string }> {
   const db = createAdminClient()
@@ -519,10 +515,11 @@ export async function markInvoicePaid(args: {
       status: 'paid',
       paid_at: nowIso,
       payment_type: args.paymentType ?? null,
+      ...(args.reference ? { gateway_transaction_id: args.reference } : {}),
       raw_notification: args.raw ?? null,
       updated_at: nowIso,
     })
-    .eq('midtrans_order_id', args.midtransOrderId)
+    .eq('gateway_ref', args.orderId)
     .neq('status', 'paid')
     .select('id, tenant_id, subscription_id, plan_id, period, amount, change_type')
     .maybeSingle()
@@ -602,7 +599,8 @@ export async function markInvoicePaid(args: {
         plan_id: inv.plan_id,
         period: inv.period,
         amount: inv.amount,
-        midtrans_order_id: args.midtransOrderId,
+        gateway_ref: args.orderId,
+        gateway_transaction_id: args.reference ?? null,
         payment_type: args.paymentType ?? null,
       },
     },
@@ -620,16 +618,16 @@ export async function markInvoicePaid(args: {
   if (evErr) console.error('[billing] subscription_events insert error:', evErr.message)
 
   // Propagate to the tenant's portal cache on activation (Stock or LMS). Lives here
-  // (not just in the webhook) so EVERY paid path triggers it — webhook AND
-  // /api/billing/confirm (the Snap finish-callback poll, which often wins the race).
+  // (not just in the callback) so EVERY paid path triggers it — callback AND
+  // /api/billing/confirm (the finish-return poll, which often wins the race).
   // No-op for platforms without a portal sync yet.
   try {
     after(() => syncTenantPortal(inv.tenant_id, 'subscription_activated'))
     // Email konfirmasi pembelian — hanya tercapai pada transisi pertama ke paid
-    // (latch di atas), jadi race webhook/confirm tidak mengirim dobel.
+    // (latch di atas), jadi race callback/confirm tidak mengirim dobel.
     after(() => sendSubscriptionPaidEmail(inv.id))
   } catch {
-    // after() outside a request scope — skip; reconcile/webhook covers it.
+    // after() outside a request scope — skip; reconcile/callback covers it.
   }
 
   return { firstTransition: true, tenantId: inv.tenant_id }
@@ -659,10 +657,10 @@ const EVENT_BY_ACTION: Record<LifecycleAction, string> = {
 }
 
 /**
- * Terapkan aksi siklus-hidup langganan secara manual (tanpa Midtrans). Dipakai
- * superadmin dari /dashboard/tenants/[id]. Menjaga konsistensi tenant_subscriptions
- * + tenants.status + catat subscription_events (append-only). TIDAK menyentuh uang
- * (pembayaran lewat jalur Snap di createSubscriptionCheckout/markInvoicePaid).
+ * Terapkan aksi siklus-hidup langganan secara manual (tanpa payment gateway).
+ * Dipakai superadmin dari /dashboard/tenants/[id]. Menjaga konsistensi
+ * tenant_subscriptions + tenants.status + catat subscription_events (append-only).
+ * TIDAK menyentuh uang (pembayaran lewat jalur Duitku di createSubscriptionCheckout/markInvoicePaid).
  */
 export async function applyLifecycleAction(args: {
   tenantId: string
@@ -802,9 +800,10 @@ export async function applyLifecycleAction(args: {
  * tidak menurunkan invoice yang sudah 'paid'.
  */
 export async function markInvoiceStatus(args: {
-  midtransOrderId: string
+  orderId: string
   status: 'awaiting_payment' | 'failed' | 'expired'
   paymentType?: string | null
+  reference?: string | null
   raw?: unknown
 }): Promise<void> {
   const db = createAdminClient()
@@ -813,10 +812,11 @@ export async function markInvoiceStatus(args: {
     .update({
       status: args.status,
       payment_type: args.paymentType ?? null,
+      ...(args.reference ? { gateway_transaction_id: args.reference } : {}),
       raw_notification: args.raw ?? null,
       updated_at: new Date().toISOString(),
     })
-    .eq('midtrans_order_id', args.midtransOrderId)
+    .eq('gateway_ref', args.orderId)
     .neq('status', 'paid')
   if (error) console.error('[billing] markInvoiceStatus error:', error.message)
 }

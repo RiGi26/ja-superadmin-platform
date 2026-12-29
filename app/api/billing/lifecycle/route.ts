@@ -18,7 +18,7 @@ const ACTIONS: LifecycleAction[] = [
  * Body: { tenant_id, action, period?, plan_id? }.
  *   - activate/extend → period ('monthly'|'yearly') wajib
  *   - change_plan     → plan_id wajib
- * Tanpa Midtrans (jalur uang ada di /api/billing/checkout + webhook).
+ * Tanpa payment gateway (jalur uang ada di /api/billing/checkout + callback Duitku).
  */
 export async function POST(request: Request) {
   if (!(await verifySuperadmin())) {

@@ -5,12 +5,12 @@ import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
 import type { InvoicePeriod } from '@/types/billing'
 
 /**
- * POST /api/billing/checkout — buat invoice langganan + Snap link untuk tenant.
+ * POST /api/billing/checkout — buat invoice langganan + tautan pembayaran Duitku.
  * Body: { tenant_id, plan_id, period: 'monthly'|'yearly' }.
  *
- * AUTH (Fase 1): superadmin-only. Superadmin men-generate link bayar untuk
- * tenant (lalu dikirim via WA/email). Checkout self-service tenant via link
- * bertoken = Phase 2 (akan memanggil createSubscriptionCheckout yang sama).
+ * AUTH: superadmin-only. Superadmin men-generate link bayar untuk tenant
+ * (lalu dikirim via WA/email). Checkout self-service tenant memanggil
+ * createSubscriptionCheckout yang sama.
  */
 export async function POST(request: Request) {
   if (!(await verifySuperadmin())) {
