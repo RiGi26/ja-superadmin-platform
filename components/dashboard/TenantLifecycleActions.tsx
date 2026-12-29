@@ -205,7 +205,7 @@ export function TenantLifecycleActions({
                     : kind === 'extend'
                       ? 'Tambah satu siklus di atas periode yang berjalan.'
                       : kind === 'link'
-                        ? 'Buat tautan pembayaran Midtrans untuk dikirim ke tenant via WhatsApp/email.'
+                        ? 'Buat tautan pembayaran untuk dikirim ke tenant via WhatsApp/email.'
                         : kind === 'change_plan'
                           ? 'Ganti paket langganan. Tidak menarik pembayaran — gunakan link bayar bila berbayar.'
                           : 'Aktifkan kembali tenant yang ditangguhkan.'}

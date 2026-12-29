@@ -3,64 +3,94 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import {
-  LayoutDashboard, Building2, PlusCircle, Users,
-  CreditCard, ScrollText, Settings, Globe, UserPlus
-} from 'lucide-react'
+import { DASHBOARD_NAV_GROUPS, isNavItemActive } from '@/lib/dashboard-nav'
 import { cn } from '@/lib/utils'
 
-const NAV = [
-  { label: 'Dashboard',       href: '/dashboard',                  icon: LayoutDashboard },
-  { label: 'Website Orders',  href: '/dashboard/website-orders',   icon: Globe },
-  { label: 'Semua Tenant',    href: '/dashboard/tenants',          icon: Building2 },
-  { label: 'Buat Tenant',     href: '/dashboard/tenants/new',      icon: PlusCircle },
-  { label: 'Register Customer', href: '/dashboard/customers/new',  icon: UserPlus },
-  { label: 'Leads',           href: '/dashboard/leads',            icon: Users },
-  { label: 'Subscriptions',   href: '/dashboard/subscriptions',    icon: CreditCard },
-  { label: 'Audit Log',       href: '/dashboard/audit',            icon: ScrollText },
-  { label: 'Settings',        href: '/dashboard/settings',         icon: Settings },
-]
+export function DashboardBrand() {
+  return (
+    <Link
+      href="/dashboard"
+      className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+    >
+      <Image
+        src="/logo-rocket.png"
+        alt="Webzoka"
+        width={34}
+        height={34}
+        className="size-[34px] object-contain shrink-0"
+      />
+      <div className="min-w-0">
+        <p className="text-lg font-extrabold tracking-tight leading-none text-sidebar-foreground">
+          web<span className="text-sidebar-primary">zoka</span>
+        </p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground mt-1">
+          Superadmin
+        </p>
+      </div>
+    </Link>
+  )
+}
 
-export function Sidebar() {
+export function DashboardNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
 
   return (
-    <aside className="w-60 flex-shrink-0 bg-card border-r border-border hidden md:flex flex-col">
-      <div className="py-6 px-5 flex items-center justify-center border-b border-border">
-        <Image
-          src="/logo-wide-clean.png"
-          alt="Webzoka — Part of Japan Arena Corp"
-          width={200}
-          height={64}
-          className="w-[200px] max-w-[88%] max-h-[64px] object-contain"
-        />
+    <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto" aria-label="Navigasi Superadmin">
+      {DASHBOARD_NAV_GROUPS.map((group) => (
+        <div key={group.title} className="space-y-1">
+          <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/80">
+            {group.title}
+          </p>
+          <div className="space-y-0.5">
+            {group.items.map(({ label, href, icon: Icon }) => {
+              const active = isNavItemActive(pathname, href)
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium border transition-colors',
+                    active
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground border-sidebar-primary/20 font-semibold'
+                      : 'border-transparent text-muted-foreground hover:bg-muted/70 hover:text-sidebar-foreground',
+                  )}
+                >
+                  <Icon
+                    size={16}
+                    className={cn(
+                      'shrink-0',
+                      active ? 'text-sidebar-accent-foreground' : 'text-muted-foreground',
+                    )}
+                  />
+                  <span className="truncate">{label}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+export function Sidebar() {
+  return (
+    <aside className="w-64 flex-shrink-0 bg-sidebar border-r border-sidebar-border hidden md:flex flex-col">
+      <div className="h-16 px-5 flex items-center border-b border-sidebar-border">
+        <DashboardBrand />
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {NAV.map(({ label, href, icon: Icon }) => {
-          const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                active
-                  ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-              )}
-            >
-              <Icon size={16} />
-              {label}
-            </Link>
-          )
-        })}
-      </nav>
+      <DashboardNavLinks />
 
-      <div className="px-4 py-3 border-t border-border">
-        <p className="text-[10px] text-muted-foreground/70 uppercase tracking-widest font-bold">
-          Webzoka · Internal
+      <div className="px-5 py-3.5 border-t border-sidebar-border flex items-center justify-between">
+        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.14em] font-semibold">
+          Webzoka · Control Plane
         </p>
+        <span className="inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">
+          Internal
+        </span>
       </div>
     </aside>
   )

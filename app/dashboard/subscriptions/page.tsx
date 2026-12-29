@@ -1,20 +1,14 @@
+import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { Badge } from '@/components/ui/badge'
 import { format, differenceInDays } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import { CreditCard } from 'lucide-react'
-
-const STATUS_BADGE: Record<string, string> = {
-  active  : 'bg-green-950 text-green-300 border-green-800',
-  trial   : 'bg-blue-950 text-blue-300 border-blue-800',
-  past_due: 'bg-red-950 text-red-300 border-red-800',
-  cancelled: 'bg-muted text-muted-foreground border-border',
-  expired : 'bg-muted text-muted-foreground border-border',
-}
-const STATUS_LABEL: Record<string, string> = {
-  active: 'Aktif', trial: 'Trial', past_due: 'Menunggak',
-  cancelled: 'Dibatalkan', expired: 'Kedaluwarsa',
-}
+import { StatusPill, TENANT_STATUS_META, getStatusMeta } from '@/components/dashboard/StatusPill'
+import {
+  ACTIVE_PLATFORM_KEYS,
+  getPlatformMeta,
+  getPlatformShortLabel,
+} from '@/lib/dashboard-platforms'
 
 interface SearchParams { status?: string }
 
@@ -32,9 +26,10 @@ export default async function SubscriptionsPage({
     .select(`
       id, tenant_id, status, trial_ends_at,
       current_period_end, grace_period_ends_at, cancelled_at,
-      tenant:tenants(name, platform, slug),
+      tenant:tenants!inner(name, platform, slug),
       plan:subscription_plans(tier_display_name, price_monthly)
     `)
+    .in('tenant.platform', [...ACTIVE_PLATFORM_KEYS])
     .order('created_at', { ascending: false })
 
   if (statusFilter) query = query.eq('status', statusFilter)
@@ -46,77 +41,121 @@ export default async function SubscriptionsPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Subscriptions</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{(subscriptions ?? []).length} subscription</p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Subscriptions</h1>
+        <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
+          {(subscriptions ?? []).length} subscription · Stock &amp; LMS
+        </p>
       </div>
 
       {/* Filter tabs */}
-      <div className="flex gap-2">
-        {['', 'active', 'trial', 'past_due', 'cancelled'].map(s => (
-          <a key={s} href={s ? `?status=${s}` : '/dashboard/subscriptions'}
-            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${
+      <div className="flex gap-2 flex-wrap">
+        {['', 'active', 'trial', 'past_due', 'cancelled', 'expired'].map((s) => (
+          <Link
+            key={s || 'all'}
+            href={s ? `?status=${s}` : '/dashboard/subscriptions'}
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
               statusFilter === s
-                ? 'bg-primary text-primary-foreground border-primary font-medium'
-                : 'bg-card border-border text-muted-foreground hover:border-muted-foreground'
-            }`}>
-            {s ? STATUS_LABEL[s] : 'Semua'}
-          </a>
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-card border-border text-muted-foreground hover:text-foreground hover:border-foreground/25'
+            }`}
+          >
+            {s ? getStatusMeta(TENANT_STATUS_META, s).label : 'Semua'}
+          </Link>
         ))}
       </div>
 
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-xs text-muted-foreground uppercase tracking-wider">
-              <th className="px-4 py-3 text-left font-medium">Tenant</th>
-              <th className="px-4 py-3 text-left font-medium">Plan</th>
-              <th className="px-4 py-3 text-left font-medium">Status</th>
-              <th className="px-4 py-3 text-left font-medium">Berakhir</th>
-              <th className="px-4 py-3 text-left font-medium">Sisa Hari</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(subscriptions ?? []).map((s: Record<string, unknown>) => {
-              const tenant = s.tenant as { name?: string; platform?: string; slug?: string } | null
-              const plan   = s.plan   as { tier_display_name?: string; price_monthly?: number } | null
-              const endDate = (s.trial_ends_at ?? s.current_period_end) as string | null
-              const daysLeft = endDate ? differenceInDays(new Date(endDate), now) : null
-              const isUrgent = daysLeft !== null && daysLeft <= 3 && ['trial', 'active'].includes(s.status as string)
+      <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[660px]">
+            <thead>
+              <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
+                <th className="px-4 py-3 text-left font-medium">Tenant</th>
+                <th className="px-4 py-3 text-left font-medium">Plan</th>
+                <th className="px-4 py-3 text-left font-medium">Status</th>
+                <th className="px-4 py-3 text-left font-medium">Berakhir</th>
+                <th className="px-4 py-3 text-right font-medium">Sisa Hari</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(subscriptions ?? []).map((s: Record<string, unknown>) => {
+                const tenant = s.tenant as { name?: string; platform?: string; slug?: string } | null
+                const plan = s.plan as { tier_display_name?: string; price_monthly?: number } | null
+                const status = s.status as string
+                const endDate = (
+                  status === 'trial'
+                    ? (s.trial_ends_at ?? s.current_period_end)
+                    : (s.current_period_end ?? s.trial_ends_at)
+                ) as string | null
+                const daysLeft = endDate ? differenceInDays(new Date(endDate), now) : null
+                const isUrgent =
+                  daysLeft !== null && daysLeft <= 3 && ['trial', 'active'].includes(status)
+                const statusMeta = getStatusMeta(TENANT_STATUS_META, status)
+                const platformMeta = getPlatformMeta(tenant?.platform)
 
-              return (
-                <tr key={s.id as string}
-                  className={`border-b border-border/60 last:border-0 ${isUrgent ? 'bg-red-950/20' : 'hover:bg-muted/50'} transition-colors`}>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-foreground">{tenant?.name}</p>
-                    <p className="text-xs text-muted-foreground">{tenant?.slug} · {tenant?.platform}</p>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{plan?.tier_display_name ?? '-'}</td>
-                  <td className="px-4 py-3">
-                    <Badge className={`text-xs border ${STATUS_BADGE[s.status as string] ?? ''}`}>
-                      {STATUS_LABEL[s.status as string] ?? s.status as string}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">
-                    {endDate ? format(new Date(endDate), 'd MMM yyyy', { locale: localeId }) : '-'}
-                  </td>
-                  <td className={`px-4 py-3 text-sm font-medium ${
-                    daysLeft !== null && daysLeft <= 3 ? 'text-red-400' :
-                    daysLeft !== null && daysLeft <= 7 ? 'text-yellow-400' : 'text-muted-foreground'
-                  }`}>
-                    {daysLeft !== null ? `${daysLeft} hari` : '-'}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                return (
+                  <tr
+                    key={s.id as string}
+                    className={`border-b border-border/60 last:border-0 transition-colors ${
+                      isUrgent
+                        ? 'bg-[#fceeee]/60 hover:bg-[#fceeee] dark:bg-red-950/25 dark:hover:bg-red-950/35'
+                        : 'hover:bg-muted/40'
+                    }`}
+                  >
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/dashboard/tenants/${s.tenant_id as string}`}
+                        className="font-medium text-foreground hover:text-primary transition-colors"
+                      >
+                        {tenant?.name ?? '-'}
+                      </Link>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-xs text-muted-foreground font-mono">
+                          {tenant?.slug}
+                        </span>
+                        {tenant?.platform ? (
+                          <StatusPill
+                            label={getPlatformShortLabel(tenant.platform)}
+                            tone={platformMeta?.tone ?? 'neutral'}
+                            className="text-[10px] px-1.5 py-0"
+                          />
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {plan?.tier_display_name ?? '-'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground text-xs tabular-nums">
+                      {endDate ? format(new Date(endDate), 'd MMM yyyy', { locale: localeId }) : '-'}
+                    </td>
+                    <td
+                      className={`px-4 py-3 text-right text-sm font-medium tabular-nums ${
+                        daysLeft !== null && daysLeft <= 3
+                          ? 'text-[#974343] dark:text-red-400'
+                          : daysLeft !== null && daysLeft <= 7
+                            ? 'text-[#8a591c] dark:text-amber-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {daysLeft !== null ? `${daysLeft} hari` : '-'}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
         {(subscriptions ?? []).length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="flex flex-col items-center justify-center py-16 text-center px-4">
             <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
-              <CreditCard size={28} className="text-muted-foreground/50" />
+              <CreditCard size={26} className="text-muted-foreground/60" />
             </div>
             <p className="text-base font-medium text-foreground">Tidak ada data ditemukan</p>
-            <p className="text-sm text-muted-foreground mt-1 max-w-sm">Belum ada data subscription yang tersedia saat ini.</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+              Belum ada data subscription yang tersedia saat ini.
+            </p>
           </div>
         )}
       </div>
