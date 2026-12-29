@@ -3,8 +3,8 @@
 // (tabel platform_settings, key/value). Server-only.
 //
 // Saat ini: kampanye promo (Fase 2). Sumber kebenaran = DB → owner bisa
-// nyalakan/matikan tanpa redeploy. Pola baca sejajar getMidtransMode() di
-// lib/midtrans.ts.
+// nyalakan/matikan tanpa redeploy. Pola baca sejajar getDuitkuMode() di
+// lib/payments/duitku.ts.
 // ============================================================
 
 import { createAdminClient } from '@/lib/supabase/admin'

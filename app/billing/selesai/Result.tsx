@@ -31,11 +31,12 @@ export function BillingResult({
       })
       const data = await res.json().catch(() => ({}))
       if (data.status === 'paid') {
+        setCountdown(REDIRECT_SECONDS)
         setView('paid')
         return true
       }
-      // Status terminal-gagal dari Midtrans (raw transaction_status diteruskan apa adanya).
-      const FAILED = ['failed', 'expire', 'expired', 'deny', 'cancel']
+      // Status terminal-gagal dari gateway pembayaran (Duitku).
+      const FAILED = ['failed', 'expire', 'expired', 'deny', 'cancel', 'cancelled']
       if (typeof data.status === 'string' && FAILED.includes(data.status)) {
         setView('failed')
         return true
@@ -75,7 +76,6 @@ export function BillingResult({
   // pembayaran VA bisa lunas belakangan, user harus tetap bisa baca status).
   useEffect(() => {
     if (view !== 'paid' || !portalUrl) return
-    setCountdown(REDIRECT_SECONDS)
     const interval = setInterval(() => {
       setCountdown((c) => {
         if (c <= 1) {

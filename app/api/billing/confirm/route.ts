@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { midtransConfigForMode, normalizeOrderMode } from '@/lib/midtrans'
+import { duitkuAdapter, normalizeGatewayMode } from '@/lib/payments'
 import { markInvoicePaid, markInvoiceStatus } from '@/lib/billing'
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 
 /**
- * POST /api/billing/confirm — poll status invoice dari Midtrans (cadangan
- * webhook). Body: { invoice_id }. Dipanggil halaman "selesai" setelah redirect
- * Snap. Poll memakai environment tempat invoice DIBUAT (bukan toggle current).
+ * POST /api/billing/confirm — inquiry status invoice ke Duitku (cadangan
+ * bila callback belum tiba atau dipicu manual dari Superadmin).
+ * Body: { invoice_id }. Inquiry memakai gateway_mode saat invoice DIBUAT.
  */
 export async function POST(request: Request) {
   try {
@@ -22,44 +22,72 @@ export async function POST(request: Request) {
     const db = createAdminClient()
     const { data: inv } = await db
       .from('subscription_invoices')
-      .select('midtrans_order_id, midtrans_mode, status')
+      .select('gateway_ref, gateway_mode, status, amount')
       .eq('id', invoice_id)
       .maybeSingle()
-    if (!inv?.midtrans_order_id) {
+
+    if (!inv?.gateway_ref) {
       return NextResponse.json({ error: 'invoice tidak ditemukan' }, { status: 404 })
     }
-    if (inv.status === 'paid') return NextResponse.json({ confirmed: true, status: 'paid' })
+    if (inv.status === 'paid') {
+      return NextResponse.json({ confirmed: true, status: 'paid' })
+    }
 
-    const { serverKey, statusApiUrl } = midtransConfigForMode(normalizeOrderMode(inv.midtrans_mode))
-    const auth = Buffer.from(`${serverKey}:`).toString('base64')
-    const res = await fetch(`${statusApiUrl}/${inv.midtrans_order_id}/status`, {
-      headers: { Authorization: `Basic ${auth}` },
+    const mode = normalizeGatewayMode(inv.gateway_mode)
+    const statusRes = await duitkuAdapter.checkStatus({
+      orderId: inv.gateway_ref,
+      mode,
     })
-    const data = await res.json()
 
-    const isPaid =
-      (data.transaction_status === 'capture' && data.fraud_status === 'accept') ||
-      data.transaction_status === 'settlement'
-    const isPending = data.transaction_status === 'pending'
+    if (!statusRes.ok) {
+      return NextResponse.json(
+        { confirmed: false, status: inv.status, error: statusRes.error ?? 'Gagal cek status Duitku' },
+        { status: 502 },
+      )
+    }
 
-    if (isPaid) {
+    if (statusRes.status === 'paid') {
+      if (statusRes.amount !== null && statusRes.amount !== inv.amount) {
+        console.warn(
+          '[billing/confirm] amount mismatch:',
+          inv.gateway_ref,
+          statusRes.amount,
+          inv.amount,
+        )
+        return NextResponse.json(
+          { confirmed: false, status: 'amount_mismatch', error: 'Nominal tidak sesuai invoice.' },
+          { status: 409 },
+        )
+      }
       await markInvoicePaid({
-        midtransOrderId: inv.midtrans_order_id,
-        paymentType: data.payment_type,
-        raw: data,
+        orderId: inv.gateway_ref,
+        paymentType: statusRes.paymentType,
+        reference: statusRes.reference,
+        raw: statusRes.raw,
       })
       return NextResponse.json({ confirmed: true, status: 'paid' })
     }
-    if (isPending) {
+
+    if (statusRes.status === 'pending') {
       await markInvoiceStatus({
-        midtransOrderId: inv.midtrans_order_id,
+        orderId: inv.gateway_ref,
         status: 'awaiting_payment',
-        paymentType: data.payment_type,
-        raw: data,
+        paymentType: statusRes.paymentType,
+        reference: statusRes.reference,
+        raw: statusRes.raw,
       })
       return NextResponse.json({ confirmed: false, status: 'awaiting_payment' })
     }
-    return NextResponse.json({ confirmed: false, status: data.transaction_status })
+
+    const terminalStatus = statusRes.status === 'expired' ? 'expired' : 'failed'
+    await markInvoiceStatus({
+      orderId: inv.gateway_ref,
+      status: terminalStatus,
+      paymentType: statusRes.paymentType,
+      reference: statusRes.reference,
+      raw: statusRes.raw,
+    })
+    return NextResponse.json({ confirmed: false, status: terminalStatus })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'unknown'
     console.error('[billing/confirm]', message)
