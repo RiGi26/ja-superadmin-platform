@@ -4,27 +4,21 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertCircle, CheckCircle2, Loader2, Copy } from 'lucide-react'
-import type { SubscriptionPlan, Tenant } from '@/types/tenant'
+import type { SubscriptionPlan } from '@/types/tenant'
 
 interface Props {
-  plans           : Pick<SubscriptionPlan, 'id' | 'platform' | 'tier' | 'tier_display_name' | 'price_monthly'>[]
-  linkableTenants : Pick<Tenant, 'id' | 'name' | 'platform' | 'slug'>[]
-}
-
-const PLATFORM_OPTIONS = [
-  { value: 'lms',      label: 'Webzoka LMS' },
-  { value: 'clinic',   label: 'Webzoka Clinic' },
-  { value: 'pharmacy', label: 'Webzoka Pharmacy' },
-  { value: 'rental',   label: 'Webzoka Rental' },
-  { value: 'laundry',  label: 'Webzoka Laundry' },
-]
-
-const PLATFORM_SHORT: Record<string, string> = {
-  lms: 'LMS', clinic: 'Clinic', pharmacy: 'Pharmacy', jastip: 'Jastip',
-  rental: 'Rental', stock: 'Stock', laundry: 'Laundry',
+  plans: Pick<SubscriptionPlan, 'id' | 'platform' | 'tier' | 'tier_display_name' | 'price_monthly'>[]
+  defaultName?: string
+  defaultEmail?: string
 }
 
 function slugify(str: string) {
@@ -38,26 +32,22 @@ function formatPhone(raw: string) {
   return digits
 }
 
-export function CreateTenantForm({ plans, linkableTenants }: Props) {
-  const [platform,        setPlatform]        = useState('')
-  const [name,            setName]            = useState('')
-  const [slug,            setSlug]            = useState('')
-  const [planId,          setPlanId]          = useState('')
-  const [ownerName,       setOwnerName]       = useState('')
-  const [ownerEmail,      setOwnerEmail]      = useState('')
-  const [ownerPhone,      setOwnerPhone]      = useState('')
-  const [linkTenant,      setLinkTenant]      = useState(false)
-  const [linkedTenantId,  setLinkedTenantId]  = useState('')
-  const [loading,         setLoading]         = useState(false)
-  const [error,           setError]           = useState('')
-  const [result,          setResult]          = useState<{ tenantName: string; email: string; password: string } | null>(null)
-  const [copied,          setCopied]          = useState(false)
-
-  const filteredPlans = plans.filter(p => p.platform === platform)
-  const needsLink = platform === 'clinic' || platform === 'pharmacy'
-  const filteredLinkable = linkableTenants.filter(t =>
-    platform === 'clinic' ? t.platform === 'pharmacy' : t.platform === 'clinic'
+export function CreateTenantForm({ plans, defaultName = '', defaultEmail = '' }: Props) {
+  const platform = 'lms'
+  const [name, setName] = useState(defaultName)
+  const [slug, setSlug] = useState(defaultName ? slugify(defaultName) : '')
+  const [planId, setPlanId] = useState(plans[0]?.id ?? '')
+  const [ownerName, setOwnerName] = useState('')
+  const [ownerEmail, setOwnerEmail] = useState(defaultEmail)
+  const [ownerPhone, setOwnerPhone] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [result, setResult] = useState<{ tenantName: string; email: string; password: string } | null>(
+    null,
   )
+  const [copied, setCopied] = useState(false)
+
+  const filteredPlans = plans.filter((p) => p.platform === platform)
 
   const handleNameChange = (val: string) => {
     setName(val)
@@ -70,14 +60,16 @@ export function CreateTenantForm({ plans, linkableTenants }: Props) {
     setLoading(true)
 
     const res = await fetch('/api/admin/tenants', {
-      method : 'POST',
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body   : JSON.stringify({
-        name, slug, platform, plan_id: planId,
+      body: JSON.stringify({
+        name,
+        slug,
+        platform,
+        plan_id: planId,
         owner_name: ownerName,
         owner_email: ownerEmail,
         owner_phone: ownerPhone ? formatPhone(ownerPhone) : undefined,
-        linked_tenant_id: linkTenant && linkedTenantId ? linkedTenantId : undefined,
       }),
     })
 
@@ -91,8 +83,8 @@ export function CreateTenantForm({ plans, linkableTenants }: Props) {
 
     setResult({
       tenantName: data.tenant.name,
-      email     : data.owner.email,
-      password  : data.owner.temporaryPassword,
+      email: data.owner.email,
+      password: data.owner.temporaryPassword,
     })
   }
 
@@ -105,34 +97,54 @@ export function CreateTenantForm({ plans, linkableTenants }: Props) {
 
   if (result) {
     return (
-      <Card className="bg-zinc-900 border-zinc-800">
+      <Card className="bg-card border-border shadow-xs">
         <CardContent className="pt-6">
           <div className="flex items-center gap-3 mb-5">
-            <CheckCircle2 size={20} className="text-green-400" />
-            <p className="font-semibold text-zinc-100">Tenant &ldquo;{result.tenantName}&rdquo; berhasil dibuat!</p>
+            <CheckCircle2 size={20} className="text-[#275b45] dark:text-emerald-400" />
+            <p className="font-semibold text-foreground">
+              Tenant &ldquo;{result.tenantName}&rdquo; berhasil dibuat!
+            </p>
           </div>
-          <div className="bg-zinc-800 rounded-xl p-4 space-y-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-zinc-500">Email</span>
-              <span className="text-zinc-200 font-mono">{result.email}</span>
+          <div className="bg-muted/60 border border-border rounded-xl p-4 space-y-3 text-sm">
+            <div className="flex justify-between gap-4">
+              <span className="text-muted-foreground">Email</span>
+              <span className="text-foreground font-mono">{result.email}</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-zinc-500">Password Sementara</span>
+            <div className="flex justify-between items-center gap-4">
+              <span className="text-muted-foreground">Password Sementara</span>
               <div className="flex items-center gap-2">
-                <span className="text-zinc-200 font-mono bg-zinc-700 px-2 py-0.5 rounded">{result.password}</span>
-                <button onClick={copyPassword} className="text-zinc-400 hover:text-zinc-200 transition-colors">
-                  {copied ? <CheckCircle2 size={14} className="text-green-400" /> : <Copy size={14} />}
+                <span className="text-foreground font-mono bg-background border border-border px-2 py-0.5 rounded">
+                  {result.password}
+                </span>
+                <button
+                  type="button"
+                  onClick={copyPassword}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Salin password sementara"
+                >
+                  {copied ? (
+                    <CheckCircle2 size={14} className="text-[#275b45] dark:text-emerald-400" />
+                  ) : (
+                    <Copy size={14} />
+                  )}
                 </button>
               </div>
             </div>
           </div>
-          <p className="text-xs text-zinc-600 mt-3">
+          <p className="text-xs text-muted-foreground mt-3">
             Simpan password ini — tidak akan ditampilkan lagi. Welcome email sudah terkirim ke owner.
           </p>
           <Button
-            onClick={() => { setResult(null); setName(''); setSlug(''); setPlatform(''); }}
+            onClick={() => {
+              setResult(null)
+              setName('')
+              setSlug('')
+              setOwnerName('')
+              setOwnerEmail('')
+              setOwnerPhone('')
+            }}
             variant="outline"
-            className="mt-4 border-zinc-700 text-zinc-300"
+            className="mt-4"
           >
             Buat Tenant Lain
           </Button>
@@ -144,162 +156,137 @@ export function CreateTenantForm({ plans, linkableTenants }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && (
-        <div className="flex items-start gap-2 bg-red-950/50 border border-red-900 rounded-xl p-3">
-          <AlertCircle size={15} className="text-red-400 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-red-300">{error}</p>
+        <div className="flex items-start gap-2 bg-destructive/10 border border-destructive/30 rounded-xl p-3">
+          <AlertCircle size={15} className="text-destructive flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-destructive">{error}</p>
         </div>
       )}
 
       {/* Informasi Tenant */}
-      <Card className="bg-zinc-900 border-zinc-800">
+      <Card className="bg-card border-border shadow-xs">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold text-zinc-300">Informasi Tenant</CardTitle>
+          <CardTitle className="text-sm font-semibold text-card-foreground">
+            Informasi Tenant
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">Platform *</Label>
-            <Select value={platform} onValueChange={v => { setPlatform(v ?? ''); setPlanId('') }}>
-              <SelectTrigger className="bg-zinc-800 border-zinc-700 text-zinc-200">
-                <SelectValue placeholder="Pilih platform..." />
-              </SelectTrigger>
-              <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-200">
-                {PLATFORM_OPTIONS.map(o => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Portal</Label>
+            <div className="flex h-9 items-center rounded-lg border border-border bg-muted/50 px-3 text-sm font-medium text-foreground">
+              Portal Learn (LMS)
+            </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">Nama Bisnis / Institusi *</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">
+              Nama Bisnis / Institusi *
+            </Label>
             <Input
-              value={name} onChange={e => handleNameChange(e.target.value)}
-              required placeholder="Contoh: LMS Akademi Cepat"
-              className="bg-zinc-800 border-zinc-700 text-zinc-200 placeholder-zinc-600"
+              value={name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              required
+              placeholder="Contoh: Akademi Cepat Indonesia"
+              className="bg-background border-input text-foreground"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">Slug *</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Slug *</Label>
             <Input
-              value={slug} onChange={e => setSlug(slugify(e.target.value))}
-              required placeholder="lms-akademi-cepat"
-              className="bg-zinc-800 border-zinc-700 text-zinc-200 font-mono"
+              value={slug}
+              onChange={(e) => setSlug(slugify(e.target.value))}
+              required
+              placeholder="akademi-cepat-indonesia"
+              className="bg-background border-input text-foreground font-mono"
             />
             {slug && (
-              <p className="text-xs text-zinc-600">Preview: {slug}.webzoka.com</p>
+              <p className="text-xs text-muted-foreground">Preview: {slug}.webzoka.com</p>
             )}
           </div>
         </CardContent>
       </Card>
 
       {/* Informasi Owner */}
-      <Card className="bg-zinc-900 border-zinc-800">
+      <Card className="bg-card border-border shadow-xs">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold text-zinc-300">Informasi Owner</CardTitle>
+          <CardTitle className="text-sm font-semibold text-card-foreground">
+            Informasi Owner
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">Nama Lengkap *</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">
+              Nama Lengkap *
+            </Label>
             <Input
-              value={ownerName} onChange={e => setOwnerName(e.target.value)}
-              required placeholder="Nama owner"
-              className="bg-zinc-800 border-zinc-700 text-zinc-200 placeholder-zinc-600"
+              value={ownerName}
+              onChange={(e) => setOwnerName(e.target.value)}
+              required
+              placeholder="Nama owner"
+              className="bg-background border-input text-foreground"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">Email Owner *</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">
+              Email Owner *
+            </Label>
             <Input
-              type="email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)}
-              required placeholder="owner@bisnis.com"
-              className="bg-zinc-800 border-zinc-700 text-zinc-200 placeholder-zinc-600"
+              type="email"
+              value={ownerEmail}
+              onChange={(e) => setOwnerEmail(e.target.value)}
+              required
+              placeholder="owner@bisnis.com"
+              className="bg-background border-input text-foreground"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">WhatsApp</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">
+              WhatsApp
+            </Label>
             <Input
-              value={ownerPhone} onChange={e => setOwnerPhone(e.target.value)}
+              value={ownerPhone}
+              onChange={(e) => setOwnerPhone(e.target.value)}
               placeholder="08xx atau +628xx"
-              className="bg-zinc-800 border-zinc-700 text-zinc-200 placeholder-zinc-600"
+              className="bg-background border-input text-foreground"
             />
           </div>
         </CardContent>
       </Card>
 
       {/* Subscription */}
-      <Card className="bg-zinc-900 border-zinc-800">
+      <Card className="bg-card border-border shadow-xs">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold text-zinc-300">Subscription</CardTitle>
+          <CardTitle className="text-sm font-semibold text-card-foreground">Subscription</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs text-zinc-400 uppercase tracking-wider">Plan *</Label>
-            <Select value={planId} onValueChange={v => setPlanId(v ?? '')} disabled={!platform}>
-              <SelectTrigger className="bg-zinc-800 border-zinc-700 text-zinc-200">
-                <SelectValue placeholder={platform ? 'Pilih plan...' : 'Pilih platform dulu'} />
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Plan *</Label>
+            <Select value={planId} onValueChange={(v) => setPlanId(v ?? '')}>
+              <SelectTrigger className="bg-background border-input text-foreground">
+                <SelectValue placeholder="Pilih plan LMS..." />
               </SelectTrigger>
-              <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-200">
-                {filteredPlans.map(p => (
+              <SelectContent>
+                {filteredPlans.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.tier_display_name} - {PLATFORM_SHORT[p.platform] ?? p.platform} (Trial 14 hari)
+                    {p.tier_display_name} — LMS (Rp {p.price_monthly.toLocaleString('id-ID')}/bln)
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-          <div className="text-xs text-zinc-600 bg-zinc-800/50 rounded-lg px-3 py-2">
-            Trial 14 hari gratis. Subscription mulai setelah trial berakhir.
+          <div className="text-xs text-muted-foreground bg-muted/60 border border-border rounded-lg px-3 py-2">
+            Trial 14 hari gratis. Subscription mulai aktif setelah pembayaran pertama atau aktivasi manual.
           </div>
         </CardContent>
       </Card>
 
-      {/* Linked Tenant (clinic/pharmacy only) */}
-      {needsLink && (
-        <Card className="bg-zinc-900 border-zinc-800">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-zinc-300">
-              Link ke Tenant Lain
-              <span className="text-zinc-600 font-normal ml-2">(opsional)</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-3">
-              <input
-                type="checkbox" id="link-toggle"
-                checked={linkTenant}
-                onChange={e => { setLinkTenant(e.target.checked); setLinkedTenantId('') }}
-                className="rounded border-zinc-700 bg-zinc-800"
-              />
-              <Label htmlFor="link-toggle" className="text-sm text-zinc-400 cursor-pointer">
-                Link ke tenant {platform === 'clinic' ? 'pharmacy' : 'clinic'} yang sudah ada
-              </Label>
-            </div>
-            {linkTenant && (
-              <Select value={linkedTenantId} onValueChange={v => setLinkedTenantId(v ?? '')}>
-                <SelectTrigger className="bg-zinc-800 border-zinc-700 text-zinc-200">
-                  <SelectValue placeholder="Pilih tenant yang di-link..." />
-                </SelectTrigger>
-                <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-200">
-                  {filteredLinkable.map(t => (
-                    <SelectItem key={t.id} value={t.id}>{t.name} ({t.slug})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      <Button
-        type="submit" disabled={loading || !platform || !planId}
-        className="w-full bg-zinc-100 text-zinc-900 hover:bg-zinc-200 font-semibold"
-      >
+      <Button type="submit" disabled={loading || !planId} className="w-full font-semibold">
         {loading ? (
           <span className="flex items-center gap-2">
             <Loader2 size={15} className="animate-spin" /> Membuat tenant...
           </span>
         ) : (
-          'Buat Tenant & Kirim Welcome Email'
+          'Buat Tenant LMS & Kirim Welcome Email'
         )}
       </Button>
     </form>

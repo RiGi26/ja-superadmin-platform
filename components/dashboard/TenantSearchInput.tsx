@@ -1,6 +1,12 @@
 'use client'
 
-export function TenantSearchInput({ defaultValue, platform, status }: {
+import { Search } from 'lucide-react'
+
+export function TenantSearchInput({
+  defaultValue,
+  platform,
+  status,
+}: {
   defaultValue: string
   platform: string
   status: string
@@ -15,16 +21,23 @@ export function TenantSearchInput({ defaultValue, platform, status }: {
   }
 
   return (
-    <input
-      type="text"
-      defaultValue={defaultValue}
-      placeholder="Cari nama / slug..."
-      className="bg-zinc-900 border border-zinc-800 text-zinc-200 text-sm rounded-lg px-3 py-2 w-56 focus:outline-none focus:border-zinc-600 placeholder-zinc-600"
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          window.location.href = buildUrl((e.target as HTMLInputElement).value)
-        }
-      }}
-    />
+    <div className="relative w-full sm:w-64">
+      <Search
+        size={15}
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <input
+        type="text"
+        defaultValue={defaultValue}
+        placeholder="Cari nama atau slug…"
+        className="w-full bg-card border border-input text-foreground text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:border-primary focus:ring-3 focus:ring-ring/20 placeholder:text-muted-foreground transition-colors"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            window.location.href = buildUrl((e.target as HTMLInputElement).value)
+          }
+        }}
+      />
+    </div>
   )
 }
