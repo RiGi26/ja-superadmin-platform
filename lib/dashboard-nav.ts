@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   CreditCard,
   Globe,
@@ -46,6 +47,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
   {
     title: 'Sistem',
     items: [
+      { label: 'Sync & Callback Log', href: '/dashboard/ops', icon: Activity },
       { label: 'Audit Log', href: '/dashboard/audit', icon: ScrollText },
       { label: 'Settings', href: '/dashboard/settings', icon: Settings },
     ],

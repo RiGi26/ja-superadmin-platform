@@ -3,10 +3,31 @@ import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Building2, User, CreditCard, Clock, Users, AlertTriangle } from 'lucide-react'
+import {
+  ArrowLeft,
+  Building2,
+  User,
+  CreditCard,
+  Clock,
+  Users,
+  AlertTriangle,
+  ReceiptText,
+} from 'lucide-react'
 import { TenantLifecycleActions, type PlanOption } from '@/components/dashboard/TenantLifecycleActions'
-import { StatusPill, TENANT_STATUS_META, getStatusMeta } from '@/components/dashboard/StatusPill'
-import { getPlatformLabel } from '@/lib/dashboard-platforms'
+import { SyncPortalButton } from '@/components/dashboard/SyncPortalButton'
+import { InvoiceActions } from '@/components/dashboard/InvoiceActions'
+import {
+  INVOICE_STATUS_META,
+  StatusPill,
+  TENANT_STATUS_META,
+  getStatusMeta,
+} from '@/components/dashboard/StatusPill'
+import {
+  formatRupiah,
+  resolveInvoicePaymentUrl,
+  resolveInvoiceRef,
+} from '@/lib/dashboard-billing'
+import { getPlatformLabel, isActivePlatform } from '@/lib/dashboard-platforms'
 
 const EVENT_LABEL: Record<string, string> = {
   trial_started: 'Trial dimulai',
@@ -41,11 +62,29 @@ type Tenant = {
   created_at: string
 }
 type Owner = { full_name: string; email: string; phone: string | null } | null
-type Sub = { status: string; current_period_start: string | null; plan_id: string | null } | null
+type Sub = {
+  status: string
+  current_period_start: string | null
+  current_period_end: string | null
+  plan_id: string | null
+} | null
 type Plan = { tier_display_name: string; price_monthly: number } | null
 type Member = { user_id: string; role: string; joined_at: string | null }
 type Event = { id: string; event_type: string; created_at: string | null }
 type UserRow = { id: string; full_name: string; email: string }
+type InvoiceRow = {
+  id: string
+  period: string
+  amount: number
+  status: string
+  gateway_ref?: string | null
+  gateway_mode?: string | null
+  payment_url?: string | null
+  midtrans_order_id?: string | null
+  redirect_url?: string | null
+  payment_type?: string | null
+  created_at: string
+}
 
 export default async function TenantDetailPage({
   params,
@@ -55,7 +94,6 @@ export default async function TenantDetailPage({
   const { id } = await params
   const db = createAdminClient()
 
-  // Tenant dulu — 404 kalau tidak ada, biarkan Next.js handle
   const { data: tenant, error: tenantErr } = await db
     .from('tenants')
     .select(
@@ -69,12 +107,12 @@ export default async function TenantDetailPage({
   }
   if (!tenant) notFound()
 
-  // Query sisanya di dalam try-catch — error di sini tidak boleh crash halaman
   let owner: Owner = null
   let subscription: Sub = null
   let plan: Plan = null
   let members: Member[] = []
   let events: Event[] = []
+  let invoices: InvoiceRow[] = []
   let memberUsers: Record<string, { full_name: string; email: string }> = {}
   let plansForPlatform: PlanOption[] = []
   let fetchError: string | null = null
@@ -85,6 +123,7 @@ export default async function TenantDetailPage({
       { data: subData },
       { data: membersData },
       { data: eventsData },
+      invoicesRes,
     ] = await Promise.all([
       (tenant as Tenant).owner_user_id
         ? db
@@ -96,7 +135,7 @@ export default async function TenantDetailPage({
 
       db
         .from('tenant_subscriptions')
-        .select('status, current_period_start, plan_id')
+        .select('status, current_period_start, current_period_end, plan_id')
         .eq('tenant_id', id)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -114,12 +153,31 @@ export default async function TenantDetailPage({
         .eq('tenant_id', id)
         .order('created_at', { ascending: false })
         .limit(20),
+
+      db
+        .from('subscription_invoices')
+        .select('id, period, amount, status, gateway_ref, gateway_mode, payment_url, midtrans_order_id, redirect_url, payment_type, created_at')
+        .eq('tenant_id', id)
+        .order('created_at', { ascending: false })
+        .limit(10),
     ])
 
     owner = ownerData as Owner
     subscription = subData as Sub
     members = (membersData ?? []) as Member[]
     events = (eventsData ?? []) as Event[]
+
+    if (invoicesRes.error) {
+      const fallback = await db
+        .from('subscription_invoices')
+        .select('id, period, amount, status, midtrans_order_id, redirect_url, payment_type, created_at')
+        .eq('tenant_id', id)
+        .order('created_at', { ascending: false })
+        .limit(10)
+      invoices = (fallback.data ?? []) as unknown as InvoiceRow[]
+    } else {
+      invoices = (invoicesRes.data ?? []) as unknown as InvoiceRow[]
+    }
 
     if (subscription?.plan_id) {
       const { data: planData } = await db
@@ -130,7 +188,6 @@ export default async function TenantDetailPage({
       plan = planData
     }
 
-    // Paket aktif untuk platform tenant — opsi ganti-paket & link bayar.
     if ((tenant as Tenant).platform) {
       const { data: planRows } = await db
         .from('subscription_plans')
@@ -164,6 +221,7 @@ export default async function TenantDetailPage({
     : null
   const tenantStatus = getStatusMeta(TENANT_STATUS_META, t.status)
   const subStatus = subscription ? getStatusMeta(TENANT_STATUS_META, subscription.status) : null
+  const portalLabel = getPlatformLabel(t.platform)
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -175,21 +233,20 @@ export default async function TenantDetailPage({
         >
           <ArrowLeft size={14} /> Kembali ke daftar tenant
         </Link>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-foreground">{t.name}</h1>
             <p className="text-sm text-muted-foreground mt-0.5 font-mono">{t.slug}.webzoka.com</p>
           </div>
-          <StatusPill
-            label={tenantStatus.label}
-            tone={tenantStatus.tone}
-            dot
-            className="flex-shrink-0"
-          />
+          <div className="flex items-center gap-2 flex-wrap">
+            {isActivePlatform(t.platform) ? (
+              <SyncPortalButton tenantId={t.id} platformLabel={portalLabel} />
+            ) : null}
+            <StatusPill label={tenantStatus.label} tone={tenantStatus.tone} dot />
+          </div>
         </div>
       </div>
 
-      {/* Error state — secondary data gagal, header tetap tampil */}
       {fetchError && (
         <div className="flex items-start gap-3 bg-destructive/10 border border-destructive/30 rounded-xl p-4">
           <AlertTriangle size={15} className="text-destructive flex-shrink-0 mt-0.5" />
@@ -207,7 +264,7 @@ export default async function TenantDetailPage({
             <Building2 size={14} /> Informasi Tenant
           </div>
           <div className="space-y-3 text-sm">
-            <Row label="Portal" value={getPlatformLabel(t.platform)} />
+            <Row label="Portal" value={portalLabel} />
             <Row label="Plan" value={t.plan_tier ?? '-'} capitalize />
             <Row label="Dibuat" value={safeFormat(t.created_at, 'd MMM yyyy')} />
             {trialEndsAt && (
@@ -253,7 +310,7 @@ export default async function TenantDetailPage({
               <Row label="Plan" value={plan?.tier_display_name ?? '-'} />
               <Row
                 label="Harga"
-                value={plan ? `Rp ${plan.price_monthly.toLocaleString('id-ID')}/bln` : '-'}
+                value={plan ? `${formatRupiah(plan.price_monthly)}/bln` : '-'}
               />
               <div className="flex justify-between items-center gap-4">
                 <span className="text-muted-foreground flex-shrink-0">Status</span>
@@ -264,6 +321,12 @@ export default async function TenantDetailPage({
                 )}
               </div>
               <Row label="Mulai" value={safeFormat(subscription.current_period_start, 'd MMM yyyy')} />
+              {subscription.current_period_end ? (
+                <Row
+                  label="Berakhir"
+                  value={safeFormat(subscription.current_period_end, 'd MMM yyyy')}
+                />
+              ) : null}
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">Belum ada subscription.</p>
@@ -299,13 +362,83 @@ export default async function TenantDetailPage({
         </div>
       </div>
 
-      {/* Kelola Langganan (aksi manual superadmin) */}
+      {/* Kelola Langganan */}
       <TenantLifecycleActions
         tenantId={t.id}
         status={t.status}
         currentPlanId={subscription?.plan_id ?? null}
         plans={plansForPlatform}
       />
+
+      {/* Riwayat Invoice (Tenant 360°) */}
+      <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+          <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+            <ReceiptText size={14} /> Riwayat Invoice ({invoices.length})
+          </div>
+          <Link
+            href="/dashboard/subscriptions?tab=invoices"
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            Semua invoice
+          </Link>
+        </div>
+        {invoices.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-muted-foreground">
+            Belum ada invoice untuk tenant ini.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[620px]">
+              <thead>
+                <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
+                  <th className="px-4 py-2.5 text-left font-medium">Order Ref</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Periode</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Nominal</th>
+                  <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((inv) => {
+                  const statusMeta = getStatusMeta(INVOICE_STATUS_META, inv.status)
+                  return (
+                    <tr
+                      key={inv.id}
+                      className="border-b border-border/60 last:border-0 hover:bg-muted/40 transition-colors"
+                    >
+                      <td className="px-4 py-3">
+                        <p className="font-mono text-xs text-foreground">{resolveInvoiceRef(inv)}</p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {safeFormat(inv.created_at, 'd MMM yyyy HH:mm')}
+                          {inv.payment_type ? ` · ${inv.payment_type}` : ''}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {inv.period === 'yearly' ? 'Tahunan' : 'Bulanan'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-foreground tabular-nums">
+                        {formatRupiah(inv.amount)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <InvoiceActions
+                          invoiceId={inv.id}
+                          status={inv.status}
+                          paymentUrl={resolveInvoicePaymentUrl(inv)}
+                          compact
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* Event Log */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
