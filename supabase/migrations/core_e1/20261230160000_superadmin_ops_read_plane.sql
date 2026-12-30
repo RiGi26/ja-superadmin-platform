@@ -214,13 +214,12 @@ BEGIN
       WHERE s.status = 'active' AND (s.current_period_end IS NULL OR s.current_period_end > clock_timestamp())
     ),
     'trial_subscriptions', count(*) FILTER (
-      WHERE s.status = 'trial' AND (s.trial_ends_at IS NULL OR s.trial_ends_at > clock_timestamp())
+      WHERE s.status = 'trial' AND (s.current_period_end IS NULL OR s.current_period_end > clock_timestamp())
     ),
     'expiring_7d', count(*) FILTER (
-      WHERE (
-        (s.status = 'active' AND s.current_period_end IS NOT NULL AND s.current_period_end <= clock_timestamp() + interval '7 days')
-        OR (s.status = 'trial' AND s.trial_ends_at IS NOT NULL AND s.trial_ends_at <= clock_timestamp() + interval '7 days')
-      )
+      WHERE s.status IN ('active', 'trial')
+        AND s.current_period_end IS NOT NULL
+        AND s.current_period_end <= clock_timestamp() + interval '7 days'
     ),
     'scheduled_downgrade', count(*) FILTER (WHERE s.scheduled_plan_id IS NOT NULL),
     'delivery_pending', (
@@ -230,7 +229,7 @@ BEGIN
   INTO v_business
   FROM wz08_v2_billing.accounts a
   LEFT JOIN LATERAL (
-    SELECT ts.status, ts.current_period_end, ts.trial_ends_at, ts.scheduled_plan_id
+    SELECT ts.status, ts.current_period_end, ts.scheduled_plan_id
     FROM wz08_v2_finance.tenant_subscriptions ts
     WHERE ts.tenant_id = a.tenant_id
     ORDER BY ts.created_at DESC
@@ -269,24 +268,23 @@ BEGIN
       'company_name', c.display_name,
       'product', 'stock',
       'status', s.status,
-      'ends_at', COALESCE(CASE WHEN s.status = 'trial' THEN s.trial_ends_at ELSE s.current_period_end END, s.current_period_end, s.trial_ends_at),
+      'ends_at', s.current_period_end,
       'plan_name', p.tier_display_name
     ) AS row_obj
     FROM wz08_v2_billing.accounts a
     JOIN public.companies c ON c.id = a.company_id
     JOIN LATERAL (
-      SELECT ts.status, ts.plan_id, ts.current_period_end, ts.trial_ends_at
+      SELECT ts.status, ts.plan_id, ts.current_period_end
       FROM wz08_v2_finance.tenant_subscriptions ts
       WHERE ts.tenant_id = a.tenant_id
       ORDER BY ts.created_at DESC
       LIMIT 1
     ) s ON true
     LEFT JOIN wz08_v2_finance.subscription_plans p ON p.id = s.plan_id
-    WHERE (
-      (s.status = 'active' AND s.current_period_end IS NOT NULL AND s.current_period_end <= clock_timestamp() + interval '7 days')
-      OR (s.status = 'trial' AND s.trial_ends_at IS NOT NULL AND s.trial_ends_at <= clock_timestamp() + interval '7 days')
-    )
-    ORDER BY COALESCE(CASE WHEN s.status = 'trial' THEN s.trial_ends_at ELSE s.current_period_end END, clock_timestamp()) ASC
+    WHERE s.status IN ('active', 'trial')
+      AND s.current_period_end IS NOT NULL
+      AND s.current_period_end <= clock_timestamp() + interval '7 days'
+    ORDER BY s.current_period_end ASC
     LIMIT 6
   ) q;
 
@@ -584,7 +582,7 @@ BEGIN
         'max_users', plan.max_users,
         'current_period_start', sub.current_period_start,
         'current_period_end', sub.current_period_end,
-        'trial_ends_at', sub.trial_ends_at,
+        'trial_ends_at', NULL,
         'scheduled_plan_id', sub.scheduled_plan_id,
         'scheduled_plan_name', sched.tier_display_name,
         'scheduled_plan_set_at', sub.scheduled_plan_set_at
