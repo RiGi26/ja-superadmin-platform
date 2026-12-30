@@ -2,8 +2,10 @@ import Link from 'next/link'
 import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isCoreE1Mode, readCoreE1Overview } from '@/lib/superadmin-e1-read'
+import { readPortalPresenceSnapshot } from '@/lib/portal-presence'
 import { normalizeDuitkuStockOrderRef } from '@/lib/superadmin-hub-bridge'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
+import { PortalPresencePanel } from '@/components/dashboard/PortalPresencePanel'
 import { OpsActionDialog } from '@/components/dashboard/OpsActionDialog'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -76,7 +78,10 @@ export default async function DashboardPage() {
   const session = await requireSuperadminPage()
 
   if (isCoreE1Mode()) {
-    const res = await readCoreE1Overview(session.userId)
+    const [res, presenceSnapshot] = await Promise.all([
+      readCoreE1Overview(session.userId),
+      readPortalPresenceSnapshot(session.userId, 5),
+    ])
     if (!res.ok) {
       return (
         <div className="space-y-5">
@@ -207,6 +212,9 @@ export default async function DashboardPage() {
             </Card>
           ))}
         </div>
+
+        {/* Aktivitas Portal (Near Real-Time) */}
+        <PortalPresencePanel initialSnapshot={presenceSnapshot} compact />
 
         {/* Action Queue */}
         <Card className="bg-card border-border shadow-xs">

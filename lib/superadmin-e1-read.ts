@@ -12,6 +12,7 @@ import {
   CoreE1GlobalLookupSchema,
   CoreE1InvoiceListSchema,
   CoreE1InvoiceListV2Schema,
+  CoreE1LmsInstanceMapSchema,
   CoreE1OperatorListV2Schema,
   CoreE1OperatorMutationResultSchema,
   CoreE1OpsMonitorSchema,
@@ -28,6 +29,7 @@ import {
   type CoreE1GlobalLookup,
   type CoreE1InvoiceList,
   type CoreE1InvoiceListV2,
+  type CoreE1LmsInstanceMapItem,
   type CoreE1OperatorMutationResult,
   type CoreE1OperatorV2,
   type CoreE1OpsMonitor,
@@ -319,6 +321,12 @@ export async function setCoreE1OperatorActive(
     },
     CoreE1OperatorMutationResultSchema,
   )
+}
+
+export async function readCoreE1LmsInstanceMap(
+  actorId: string,
+): Promise<CoreE1ReadResult<CoreE1LmsInstanceMapItem[]>> {
+  return callCoreE1Rpc('sa_e1_lms_instance_map', { p_actor: actorId }, CoreE1LmsInstanceMapSchema)
 }
 
 export async function recordCoreE1Audit(input: {

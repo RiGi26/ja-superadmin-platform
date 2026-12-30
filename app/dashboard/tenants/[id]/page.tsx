@@ -5,8 +5,10 @@ import {
   readCoreE1CompanyAuthorityOutbox,
   readCoreE1CompanyDetail,
 } from '@/lib/superadmin-e1-read'
+import { readPortalPresenceSnapshot } from '@/lib/portal-presence'
 import { normalizeDuitkuStockOrderRef } from '@/lib/superadmin-hub-bridge'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
+import { CompanyPresenceCard } from '@/components/dashboard/CompanyPresenceCard'
 import { OpsActionDialog } from '@/components/dashboard/OpsActionDialog'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -105,9 +107,10 @@ export default async function TenantDetailPage({
   const { id } = await params
 
   if (isCoreE1Mode()) {
-    const [res, authorityRes] = await Promise.all([
+    const [res, authorityRes, presenceSnapshot] = await Promise.all([
       readCoreE1CompanyDetail(session.userId, id),
       readCoreE1CompanyAuthorityOutbox(session.userId, id, 20),
+      readPortalPresenceSnapshot(session.userId, 5),
     ])
     if (!res.ok) {
       return (
@@ -126,6 +129,7 @@ export default async function TenantDetailPage({
     if (!res.data) notFound()
 
     const { company, owner, portals, business, invoices, deliveries, learn_pilot, audit_logs } = res.data
+    const companyPresence = presenceSnapshot.items.find((i) => i.companyId === company.id) ?? null
     const authorityEvents = authorityRes.ok ? authorityRes.data : []
     const canWrite = session.role === 'superadmin'
     const companyStatus = getStatusMeta(TENANT_STATUS_META, company.status)
@@ -165,6 +169,14 @@ export default async function TenantDetailPage({
             </div>
           </div>
         </div>
+
+        <CompanyPresenceCard
+          companyId={company.id}
+          initialPresence={companyPresence}
+          initialCheckedAt={presenceSnapshot.checkedAt}
+          initialPortals={presenceSnapshot.portals}
+          windowMinutes={presenceSnapshot.windowMinutes}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
