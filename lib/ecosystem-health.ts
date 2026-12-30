@@ -46,8 +46,8 @@ export const ECOSYSTEM_PROBE_TARGETS: readonly EcosystemProbeTarget[] = [
     id: 'lms',
     name: 'Webzoka Learn',
     role: 'LMS & Kelas',
-    url: 'https://lms.webzoka.com',
-    healthUrl: 'https://lms.webzoka.com/api/health',
+    url: 'https://learn.webzoka.com',
+    healthUrl: 'https://learn.webzoka.com/api/health',
     expectJson: true,
   },
   {
