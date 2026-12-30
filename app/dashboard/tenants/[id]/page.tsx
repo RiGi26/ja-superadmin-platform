@@ -1,5 +1,7 @@
 import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isCoreE1Mode, readCoreE1CompanyDetail } from '@/lib/superadmin-e1-read'
+import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import Link from 'next/link'
@@ -13,6 +15,8 @@ import {
   Users,
   AlertTriangle,
   ReceiptText,
+  GraduationCap,
+  Truck,
 } from 'lucide-react'
 import { SyncPortalButton } from '@/components/dashboard/SyncPortalButton'
 import { InvoiceActions } from '@/components/dashboard/InvoiceActions'
@@ -27,7 +31,7 @@ import {
   resolveInvoicePaymentUrl,
   resolveInvoiceRef,
 } from '@/lib/dashboard-billing'
-import { getPlatformLabel, isActivePlatform } from '@/lib/dashboard-platforms'
+import { getPlatformLabel, getPlatformMeta, getPlatformShortLabel, isActivePlatform } from '@/lib/dashboard-platforms'
 
 const EVENT_LABEL: Record<string, string> = {
   trial_started: 'Trial dimulai',
@@ -91,8 +95,292 @@ export default async function TenantDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireSuperadminPage()
+  const session = await requireSuperadminPage()
   const { id } = await params
+
+  if (isCoreE1Mode()) {
+    const res = await readCoreE1CompanyDetail(session.userId, id)
+    if (!res.ok) {
+      return (
+        <div className="space-y-5 max-w-4xl">
+          <Link
+            href="/dashboard/tenants"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft size={14} /> Kembali ke daftar company
+          </Link>
+          <CoreE1ErrorBanner error={res.error} missingRpc={res.missingRpc} />
+        </div>
+      )
+    }
+
+    if (!res.data) notFound()
+
+    const { company, owner, portals, business, invoices, deliveries, learn_pilot, audit_logs } = res.data
+    const companyStatus = getStatusMeta(TENANT_STATUS_META, company.status)
+    const subStatus = business?.subscription
+      ? getStatusMeta(TENANT_STATUS_META, business.subscription.status)
+      : null
+
+    return (
+      <div className="space-y-6 max-w-4xl">
+        <div>
+          <Link
+            href="/dashboard/tenants"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
+          >
+            <ArrowLeft size={14} /> Kembali ke daftar company
+          </Link>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">{company.display_name}</h1>
+                <StatusPill label="Core E1" tone="info" className="text-[11px]" />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1 font-mono">{company.id}</p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {portals.map((pt) => {
+                const pm = getPlatformMeta(pt.portal_type)
+                return (
+                  <StatusPill
+                    key={pt.id}
+                    label={`${getPlatformShortLabel(pt.portal_type)} (${pt.lifecycle_status})`}
+                    tone={pm?.tone ?? 'neutral'}
+                  />
+                )
+              })}
+              <StatusPill label={companyStatus.label} tone={companyStatus.tone} dot />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <Building2 size={14} /> Informasi Company
+            </div>
+            <div className="space-y-3 text-sm">
+              <Row label="Nama" value={company.display_name} />
+              <Row label="Revison" value={String(company.revision)} mono />
+              <Row label="Dibuat" value={safeFormat(company.created_at, 'd MMM yyyy HH:mm')} />
+              {business?.slug ? <Row label="Slug Business" value={business.slug} mono /> : null}
+              {company.retired_at ? (
+                <Row label="Retired" value={safeFormat(company.retired_at, 'd MMM yyyy')} highlight />
+              ) : null}
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <User size={14} /> Owner Utama
+            </div>
+            {owner ? (
+              <div className="space-y-3 text-sm">
+                <Row label="Email" value={owner.email ?? '-'} mono />
+                <Row label="Subject ID" value={owner.core_subject} mono />
+                <Row
+                  label="Email Terverifikasi"
+                  value={owner.email_confirmed_at ? safeFormat(owner.email_confirmed_at, 'd MMM yyyy') : 'Belum'}
+                />
+                <Row label="Login Terakhir" value={safeFormat(owner.last_sign_in_at, 'd MMM yyyy HH:mm')} />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Owner aktif tidak ditemukan.</p>
+            )}
+          </div>
+
+          <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <CreditCard size={14} /> Langganan Webzoka Business
+            </div>
+            {business?.subscription ? (
+              <div className="space-y-3 text-sm">
+                <Row label="Paket" value={business.subscription.plan_name ?? business.plan_tier ?? '-'} />
+                <Row
+                  label="Harga"
+                  value={
+                    business.subscription.price_monthly != null
+                      ? `${formatRupiah(business.subscription.price_monthly)}/bln`
+                      : '-'
+                  }
+                />
+                <div className="flex justify-between items-center gap-4">
+                  <span className="text-muted-foreground flex-shrink-0">Status</span>
+                  {subStatus ? <StatusPill label={subStatus.label} tone={subStatus.tone} dot /> : <span>-</span>}
+                </div>
+                <Row
+                  label="Operator Aktif"
+                  value={`${business.active_seats_used}${business.subscription.max_users ? ` / ${business.subscription.max_users}` : ''}`}
+                />
+                <Row
+                  label="Berakhir"
+                  value={safeFormat(business.subscription.current_period_end ?? business.subscription.trial_ends_at, 'd MMM yyyy')}
+                />
+                {business.subscription.scheduled_plan_name ? (
+                  <Row
+                    label="Jadwal Turun"
+                    value={`${business.subscription.scheduled_plan_name} (${safeFormat(business.subscription.scheduled_plan_set_at, 'd MMM')})`}
+                    highlight
+                  />
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Belum memiliki langganan Business.</p>
+            )}
+          </div>
+
+          <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <GraduationCap size={14} /> Webzoka Learn Pilot (C4)
+            </div>
+            {learn_pilot ? (
+              <div className="space-y-3 text-sm">
+                <Row label="Paket Pilot" value={`Learn ${learn_pilot.plan_name}`} />
+                <Row label="Reservasi" value={learn_pilot.reserved ? 'Aktif (Reserved)' : 'Belum'} />
+                <Row label="Referensi" value={learn_pilot.reference ?? '-'} mono />
+                <Row label="Dibayar" value={safeFormat(learn_pilot.paid_at, 'd MMM yyyy HH:mm')} />
+                <Row label="Berlaku s.d." value={safeFormat(learn_pilot.expires_at, 'd MMM yyyy')} />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Belum terdaftar pada pilot Learn C4.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Deliveries */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <Truck size={14} /> Delivery Aktivasi Business ({deliveries.length})
+            </div>
+          </div>
+          {deliveries.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">Belum ada catatan delivery aktivasi.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[560px]">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left font-medium">Delivery ID</th>
+                    <th className="px-4 py-2.5 text-left font-medium">State</th>
+                    <th className="px-4 py-2.5 text-left font-medium">ACK</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Dibuat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deliveries.map((d) => (
+                    <tr key={d.delivery_id} className="border-b border-border/60 last:border-0">
+                      <td className="px-4 py-3 font-mono text-xs text-foreground">{d.delivery_id}</td>
+                      <td className="px-4 py-3">
+                        <StatusPill
+                          label={d.state}
+                          tone={d.state === 'active' ? 'success' : d.state === 'pending' ? 'danger' : 'neutral'}
+                          dot
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums">
+                        {safeFormat(d.acknowledged_at, 'd MMM yyyy HH:mm')}
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs text-muted-foreground tabular-nums">
+                        {safeFormat(d.created_at, 'd MMM yyyy HH:mm')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Invoices */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <ReceiptText size={14} /> Riwayat Invoice ({invoices.length})
+            </div>
+            <Link href="/dashboard/subscriptions?tab=invoices" className="text-xs font-medium text-primary hover:underline">
+              Semua invoice
+            </Link>
+          </div>
+          {invoices.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">Belum ada invoice untuk company ini.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[600px]">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left font-medium">Order Ref</th>
+                    <th className="px-4 py-2.5 text-left font-medium">Mode</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Nominal</th>
+                    <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.map((inv) => {
+                    const statusMeta = getStatusMeta(INVOICE_STATUS_META, inv.status)
+                    return (
+                      <tr key={inv.id} className="border-b border-border/60 last:border-0">
+                        <td className="px-4 py-3">
+                          <p className="font-mono text-xs text-foreground">{inv.order_ref ?? inv.id.slice(0, 8)}</p>
+                          <p className="text-[11px] text-muted-foreground tabular-nums">
+                            {safeFormat(inv.created_at, 'd MMM yyyy HH:mm')}
+                            {inv.payment_type ? ` · ${inv.payment_type}` : ''}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground font-mono">
+                          {inv.mode ?? '-'}
+                        </td>
+                        <td className="px-4 py-3 text-right font-medium text-foreground tabular-nums">
+                          {formatRupiah(inv.amount)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <InvoiceActions invoiceId={inv.id} status={inv.status} paymentUrl={inv.payment_url} compact />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Audit Logs */}
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
+          <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+            <Clock size={14} /> Riwayat Audit Operator ({audit_logs.length})
+          </div>
+          {audit_logs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Belum ada aksi operator tercatat untuk company ini.</p>
+          ) : (
+            <div>
+              {audit_logs.map((ev) => (
+                <div key={ev.id} className="flex items-start justify-between gap-3 py-3 border-b border-border/50 last:border-0">
+                  <div>
+                    <p className="text-sm text-foreground font-mono">{ev.action}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{ev.reason}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <StatusPill label={ev.outcome} tone={ev.outcome === 'ok' ? 'success' : 'warning'} className="text-[10px]" />
+                    <p className="text-xs text-muted-foreground mt-1 tabular-nums">
+                      {safeFormat(ev.created_at, 'd MMM yyyy, HH:mm')}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // Legacy DB read-only fallback
   const db = createAdminClient()
 
   const { data: tenant, error: tenantErr } = await db
@@ -215,7 +503,6 @@ export default async function TenantDetailPage({
 
   return (
     <div className="space-y-6 max-w-4xl">
-      {/* Back + Header */}
       <div>
         <Link
           href="/dashboard/tenants"
@@ -248,7 +535,6 @@ export default async function TenantDetailPage({
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Info Tenant */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
             <Building2 size={14} /> Informasi Tenant
@@ -274,7 +560,6 @@ export default async function TenantDetailPage({
           </div>
         </div>
 
-        {/* Info Owner */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
             <User size={14} /> Owner
@@ -290,7 +575,6 @@ export default async function TenantDetailPage({
           )}
         </div>
 
-        {/* Subscription */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
             <CreditCard size={14} /> Subscription
@@ -323,7 +607,6 @@ export default async function TenantDetailPage({
           )}
         </div>
 
-        {/* Members */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
             <Users size={14} /> Members ({members.length})
@@ -352,17 +635,14 @@ export default async function TenantDetailPage({
         </div>
       </div>
 
-      {/* Kebijakan Billing Terpusat */}
       <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
         <p className="text-sm font-medium text-foreground">Pengelolaan Langganan &amp; Pembayaran</p>
         <p className="text-xs text-muted-foreground mt-1">
           Pembelian, perubahan paket, dan pembayaran pelanggan dikelola melalui Customer Hub
-          (<code className="font-mono">hub.webzoka.com</code>). Gunakan tombol sinkronisasi di atas
-          bila perlu mengirim ulang status ke portal.
+          (<code className="font-mono">hub.webzoka.com</code>).
         </p>
       </div>
 
-      {/* Riwayat Invoice (Tenant 360°) */}
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
@@ -432,7 +712,6 @@ export default async function TenantDetailPage({
         )}
       </div>
 
-      {/* Event Log */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
         <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
           <Clock size={14} /> Riwayat Aktivitas

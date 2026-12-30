@@ -4,12 +4,19 @@ import {
   requireSuperadminPage,
 } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import {
+  CORE_E1_HOST,
+  extractSupabaseHost,
+  isCoreE1Mode,
+  readCoreE1SystemPosture,
+} from '@/lib/superadmin-e1-read'
+import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
 import { parseSuperadminEmails } from '@/lib/superadmin'
 import { ACTIVE_PLATFORM_KEYS, getPlatformLabel } from '@/lib/dashboard-platforms'
 import { formatRupiah } from '@/lib/dashboard-billing'
 import { StatusPill } from '@/components/dashboard/StatusPill'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Database, Lock, ShieldCheck } from 'lucide-react'
+import { Database, Lock, ShieldCheck, Users } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,38 +26,43 @@ type PlanRow = {
   tier: string
   tier_display_name: string
   price_monthly: number
-  price_yearly: number | null
   is_active: boolean
-}
-
-function getSupabaseHost(): string {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
-  if (!raw) return 'belum diset'
-  try {
-    return new URL(raw).host
-  } catch {
-    return 'URL tidak valid'
-  }
 }
 
 export default async function SettingsPage() {
   const session = await requireSuperadminPage()
-  const db = createAdminClient()
-
-  const { data: plansData } = await db
-    .from('subscription_plans')
-    .select('id, platform, tier, tier_display_name, price_monthly, price_yearly, is_active')
-    .in('platform', [...ACTIVE_PLATFORM_KEYS])
-    .order('platform', { ascending: false })
-    .order('price_monthly', { ascending: true })
-
-  const plans = (plansData ?? []) as PlanRow[]
-  const dbHost = getSupabaseHost()
-  const isCoreE1 = dbHost === 'mcvekinhgcqygfddyifs.supabase.co'
+  const dbHost = extractSupabaseHost() ?? 'belum diset'
+  const coreE1 = isCoreE1Mode()
+  const isCoreE1Host = dbHost === CORE_E1_HOST
   const allowlistCount = parseSuperadminEmails().length
   const mfaEnforced = isMfaEnforced()
   const operatorTableEnforced = isOperatorTableEnforced()
   const syncSecretConfigured = Boolean(process.env.BILLING_SYNC_SECRET?.trim())
+
+  let plans: PlanRow[] = []
+  let operators: Array<{ core_subject: string; role: string; label: string }> = []
+  let billingMode: string | null = null
+  let e1Error: { error: string; missingRpc: boolean } | null = null
+
+  if (coreE1) {
+    const postureRes = await readCoreE1SystemPosture(session.userId)
+    if (!postureRes.ok) {
+      e1Error = { error: postureRes.error, missingRpc: postureRes.missingRpc }
+    } else {
+      plans = postureRes.data.plans
+      operators = postureRes.data.operators
+      billingMode = postureRes.data.billing_settings.payment_mode ?? null
+    }
+  } else {
+    const db = createAdminClient()
+    const { data: plansData } = await db
+      .from('subscription_plans')
+      .select('id, platform, tier, tier_display_name, price_monthly, is_active')
+      .in('platform', [...ACTIVE_PLATFORM_KEYS])
+      .order('platform', { ascending: false })
+      .order('price_monthly', { ascending: true })
+    plans = (plansData ?? []) as PlanRow[]
+  }
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -63,7 +75,8 @@ export default async function SettingsPage() {
         </p>
       </div>
 
-      {/* Security & DB Posture */}
+      {e1Error ? <CoreE1ErrorBanner error={e1Error.error} missingRpc={e1Error.missingRpc} /> : null}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="bg-card border-border shadow-xs">
           <CardHeader className="pb-3">
@@ -80,13 +93,19 @@ export default async function SettingsPage() {
               <span className="font-mono text-xs text-foreground break-all">{dbHost}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">Status Target</span>
+              <span className="text-muted-foreground">Mode Sumber Data</span>
               <StatusPill
-                label={isCoreE1 ? 'Core E1 Production' : 'DB Legacy (Pra-Fase 2)'}
-                tone={isCoreE1 ? 'success' : 'warning'}
+                label={coreE1 || isCoreE1Host ? 'Core E1 RPC' : 'DB Legacy (Pra-Switch)'}
+                tone={coreE1 || isCoreE1Host ? 'success' : 'warning'}
                 dot
               />
             </div>
+            {billingMode ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Billing Core E1</span>
+                <span className="font-mono text-xs text-foreground">{billingMode}</span>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">HMAC Portal Sync</span>
               <StatusPill
@@ -114,7 +133,7 @@ export default async function SettingsPage() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Dual-Key Operator DB</span>
               <StatusPill
-                label={operatorTableEnforced ? 'Wajib (Core E1)' : 'Siap Fase 2'}
+                label={operatorTableEnforced ? 'Wajib (Core E1)' : 'Opsional (Siap Aktif)'}
                 tone={operatorTableEnforced ? 'success' : 'info'}
               />
             </div>
@@ -129,7 +148,27 @@ export default async function SettingsPage() {
         </Card>
       </div>
 
-      {/* Read-only Plan Snapshot */}
+      {operators.length > 0 ? (
+        <Card className="bg-card border-border shadow-xs">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Users size={14} /> Operator Terdaftar di Core E1 ({operators.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="divide-y divide-border/60">
+            {operators.map((op) => (
+              <div key={op.core_subject} className="py-2.5 flex items-center justify-between gap-3 text-sm first:pt-0 last:pb-0">
+                <div>
+                  <p className="font-medium text-foreground">{op.label}</p>
+                  <p className="text-xs text-muted-foreground font-mono">{op.core_subject}</p>
+                </div>
+                <StatusPill label={op.role} tone={op.role === 'superadmin' ? 'info' : 'neutral'} />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card className="bg-card border-border shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">

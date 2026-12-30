@@ -1,17 +1,8 @@
 import { NextResponse } from 'next/server'
 import { isMfaEnforced, isOperatorTableEnforced } from '@/lib/auth'
+import { extractSupabaseHost, resolveSuperadminDataSource } from '@/lib/superadmin-e1-schemas'
 
 export const dynamic = 'force-dynamic'
-
-function extractSupabaseHost(): string | null {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
-  if (!raw) return null
-  try {
-    return new URL(raw).host
-  } catch {
-    return null
-  }
-}
 
 export async function GET() {
   const supabaseHost = extractSupabaseHost()
@@ -25,6 +16,7 @@ export async function GET() {
     {
       ok: dbConfigured,
       service: 'superadmin',
+      dataSource: resolveSuperadminDataSource(),
       dbConfigured,
       dbTarget: supabaseHost,
       mfaEnforced: isMfaEnforced(),

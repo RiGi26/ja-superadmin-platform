@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isCoreE1Mode, readCoreE1Overview } from '@/lib/superadmin-e1-read'
+import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   INVOICE_STATUS_META,
@@ -28,6 +30,7 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  GraduationCap,
   ReceiptText,
   TrendingUp,
 } from 'lucide-react'
@@ -60,8 +63,375 @@ type PendingInvoiceRow = {
   tenant: { name?: string; platform?: string } | null
 }
 
+function safeFormat(date: string | null | undefined, fmt: string): string {
+  if (!date) return '-'
+  const d = new Date(date)
+  if (isNaN(d.getTime())) return '-'
+  return format(d, fmt, { locale: localeId })
+}
+
 export default async function DashboardPage() {
-  await requireSuperadminPage()
+  const session = await requireSuperadminPage()
+
+  if (isCoreE1Mode()) {
+    const res = await readCoreE1Overview(session.userId)
+    if (!res.ok) {
+      return (
+        <div className="space-y-5">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+              Overview Operasional (Core E1)
+            </h1>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Sumber data tunggal Webzoka Business &amp; Webzoka Learn
+            </p>
+          </div>
+          <CoreE1ErrorBanner error={res.error} missingRpc={res.missingRpc} />
+        </div>
+      )
+    }
+
+    const ov = res.data
+    const now = new Date()
+    const actionCount =
+      ov.business.expiring_7d + ov.invoices.pending_count + ov.business.delivery_pending
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                Overview Operasional
+              </h1>
+              <StatusPill label="Core E1" tone="success" dot className="text-[11px]" />
+            </div>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Ringkasan ekosistem Webzoka · Portal Business (Stock) &amp; Portal Learn (LMS)
+            </p>
+          </div>
+          <Link
+            href="/dashboard/ops"
+            className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors w-fit"
+          >
+            Buka Ops Monitor
+          </Link>
+        </div>
+
+        {/* KPI Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              label: 'Company Aktif',
+              value: ov.companies.active,
+              icon: Building2,
+              iconWrap: 'bg-[#edf7f0] text-[#275b45] dark:bg-emerald-950/70 dark:text-emerald-300',
+              trend:
+                ov.companies.new_this_month > 0
+                  ? `+${ov.companies.new_this_month} bulan ini`
+                  : `${ov.companies.total} total`,
+              tone: 'success' as const,
+            },
+            {
+              label: 'Business Aktif',
+              value: ov.business.active_subscriptions,
+              icon: TrendingUp,
+              iconWrap: 'bg-[#edf4fc] text-[#1557d6] dark:bg-blue-950/70 dark:text-blue-300',
+              trend:
+                ov.business.scheduled_downgrade > 0
+                  ? `${ov.business.scheduled_downgrade} jadwal turun`
+                  : `${ov.business.trial_subscriptions} trial`,
+              tone: 'info' as const,
+            },
+            {
+              label: 'Learn Pilot Aktif',
+              value: ov.learn_pilot.paid_pilots,
+              icon: GraduationCap,
+              iconWrap: 'bg-[#edf7f0] text-[#275b45] dark:bg-emerald-950/70 dark:text-emerald-300',
+              trend: `${ov.learn_pilot.active_reservations} reservasi`,
+              tone: 'success' as const,
+            },
+            {
+              label: 'Pending / Delivery',
+              value: ov.invoices.pending_count + ov.business.delivery_pending,
+              icon: ReceiptText,
+              iconWrap: 'bg-[#fff6e9] text-[#8a591c] dark:bg-amber-950/70 dark:text-amber-300',
+              trend:
+                ov.business.delivery_pending > 0
+                  ? `${ov.business.delivery_pending} outbox`
+                  : ov.invoices.pending_count > 0
+                    ? `${ov.invoices.pending_count} invoice`
+                    : 'Bersih',
+              tone:
+                ov.business.delivery_pending > 0
+                  ? ('danger' as const)
+                  : ov.invoices.pending_count > 0
+                    ? ('warning' as const)
+                    : ('success' as const),
+            },
+          ].map(({ label, value, icon: Icon, iconWrap, trend, tone }) => (
+            <Card key={label} className="bg-card border-border shadow-xs">
+              <CardContent className="pt-5">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">
+                    {label}
+                  </p>
+                  <span className={`inline-flex size-8 items-center justify-center rounded-lg ${iconWrap}`}>
+                    <Icon size={15} />
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                    {value}
+                  </p>
+                  <StatusPill label={trend} tone={tone} className="text-[11px]" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Action Queue */}
+        <Card className="bg-card border-border shadow-xs">
+          <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-sm font-semibold text-card-foreground flex items-center gap-2">
+                Perlu Tindakan Hari Ini
+                <StatusPill
+                  label={actionCount > 0 ? `${actionCount} item` : 'Aman'}
+                  tone={actionCount > 0 ? 'warning' : 'success'}
+                  className="text-[10px] px-1.5 py-0"
+                />
+              </CardTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Langganan segera berakhir, invoice menunggu pembayaran, dan antrean aktivasi Business
+              </p>
+            </div>
+            <Link
+              href="/dashboard/subscriptions?tab=invoices"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0"
+            >
+              Semua invoice <ArrowUpRight size={13} />
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {actionCount === 0 ? (
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-5">
+                <CheckCircle2 size={20} className="text-[#275b45] dark:text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Semua operasional terlihat aman</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Tidak ada langganan kritis, invoice pending, atau delivery aktivasi tertahan.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <Clock size={12} /> Segera Expire ({ov.business.expiring_7d})
+                    </p>
+                    <Link href="/dashboard/subscriptions" className="text-[11px] font-medium text-primary hover:underline">
+                      Lihat
+                    </Link>
+                  </div>
+                  {ov.expiring_soon.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-2">Tidak ada yang expire ≤ 7 hari.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {ov.expiring_soon.map((item) => {
+                        const daysLeft = item.ends_at
+                          ? differenceInDays(new Date(item.ends_at), now)
+                          : null
+                        return (
+                          <Link
+                            key={item.company_id}
+                            href={`/dashboard/tenants/${item.company_id}`}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 hover:border-primary/40 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-foreground truncate">
+                                {item.company_name ?? 'Company'}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {item.plan_name ?? 'Business'} · {item.status}
+                              </p>
+                            </div>
+                            <StatusPill
+                              label={daysLeft !== null && daysLeft <= 0 ? 'Habis' : `${daysLeft ?? '-'} hr`}
+                              tone={daysLeft !== null && daysLeft <= 2 ? 'danger' : 'warning'}
+                              className="text-[10px] px-1.5 py-0"
+                            />
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <ReceiptText size={12} /> Invoice Pending ({ov.invoices.pending_count})
+                    </p>
+                    <Link href="/dashboard/subscriptions?tab=invoices" className="text-[11px] font-medium text-primary hover:underline">
+                      Lihat
+                    </Link>
+                  </div>
+                  {ov.pending_invoices.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-2">Tidak ada invoice pending.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {ov.pending_invoices.map((inv) => {
+                        const statusMeta = getStatusMeta(INVOICE_STATUS_META, inv.status)
+                        return (
+                          <div key={inv.id} className="rounded-lg border border-border bg-card px-3 py-2 space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                {inv.company_id ? (
+                                  <Link
+                                    href={`/dashboard/tenants/${inv.company_id}`}
+                                    className="text-xs font-medium text-foreground hover:text-primary truncate block"
+                                  >
+                                    {inv.company_name ?? 'Company'}
+                                  </Link>
+                                ) : (
+                                  <p className="text-xs font-medium text-foreground truncate">
+                                    {inv.company_name ?? 'Company'}
+                                  </p>
+                                )}
+                                <p className="text-[11px] text-muted-foreground tabular-nums">
+                                  {inv.order_ref ?? inv.id.slice(0, 8)} · {formatRupiah(inv.amount)}
+                                </p>
+                              </div>
+                              <StatusPill label={statusMeta.label} tone={statusMeta.tone} className="text-[10px] px-1.5 py-0" />
+                            </div>
+                            <InvoiceActions invoiceId={inv.id} status={inv.status} paymentUrl={inv.payment_url} compact />
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <AlertTriangle size={12} /> Delivery Pending ({ov.business.delivery_pending})
+                    </p>
+                    <Link href="/dashboard/ops" className="text-[11px] font-medium text-primary hover:underline">
+                      Ops
+                    </Link>
+                  </div>
+                  {ov.pending_deliveries.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-2">Semua aktivasi sudah ACK.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {ov.pending_deliveries.map((d) => (
+                        <Link
+                          key={d.delivery_id}
+                          href={`/dashboard/tenants/${d.company_id}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 hover:border-primary/40 transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-foreground truncate">
+                              {d.company_name ?? 'Company'}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              Dibuat {safeFormat(d.created_at, 'd MMM HH:mm')}
+                            </p>
+                          </div>
+                          <StatusPill label="Pending ACK" tone="danger" className="text-[10px] px-1.5 py-0" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Ringkasan 30 Hari + Audit Terbaru */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card className="bg-card border-border shadow-xs">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-sm font-semibold text-card-foreground">
+                  Ringkasan Billing 30 Hari
+                </CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Transaksi terverifikasi Core E1 (Business &amp; Learn Pilot)
+                </p>
+              </div>
+              <Link href="/dashboard/subscriptions?tab=invoices" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                Detail <ArrowUpRight size={13} />
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center justify-between py-1.5 border-b border-border/60">
+                <span className="text-muted-foreground">Invoice Lunas (30 hari)</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  {ov.invoices.paid_30d_count} ({formatRupiah(ov.invoices.paid_30d_amount)})
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1.5 border-b border-border/60">
+                <span className="text-muted-foreground">Invoice Gagal / Kedaluwarsa (30 hari)</span>
+                <span className="font-medium text-foreground tabular-nums">{ov.invoices.failed_30d_count}</span>
+              </div>
+              <div className="flex items-center justify-between py-1.5">
+                <span className="text-muted-foreground">Total Akun Business Terdaftar</span>
+                <span className="font-medium text-foreground tabular-nums">{ov.business.total_accounts}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border shadow-xs">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-sm font-semibold text-card-foreground">
+                Audit Log Terbaru
+              </CardTitle>
+              <Link href="/dashboard/audit" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                Semua <ArrowUpRight size={13} />
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {ov.recent_audit.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <div className="w-11 h-11 rounded-full bg-muted flex items-center justify-center mb-3">
+                    <Activity size={20} className="text-muted-foreground/60" />
+                  </div>
+                  <p className="text-sm font-medium text-foreground">Belum ada aksi operasional</p>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-xs">
+                    Aksi ber-audit dari operator Superadmin akan tercatat immutable di sini.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {ov.recent_audit.map((ev) => (
+                    <div key={ev.id} className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground font-mono truncate">{ev.action}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {ev.target_type} · {ev.actor_role} · {ev.outcome}
+                        </p>
+                      </div>
+                      <p className="text-xs text-muted-foreground shrink-0 tabular-nums">
+                        {safeFormat(ev.created_at, 'd MMM HH:mm')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
+  // Legacy DB read-only fallback (pra-switch env ke Core E1)
   const db = createAdminClient()
   const now = new Date()
 
@@ -277,7 +647,6 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Segera Expire */}
               <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -320,7 +689,6 @@ export default async function DashboardPage() {
                 )}
               </div>
 
-              {/* Invoice Pending */}
               <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
