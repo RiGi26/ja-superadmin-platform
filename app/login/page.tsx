@@ -38,8 +38,8 @@ export default function LoginPage() {
         }
         if (!payload.ok) {
           if (payload.reason === 'mfa_required') {
-            toast.error('Verifikasi MFA (AAL2) diperlukan untuk akun superadmin.')
-            router.push('/unauthorized?reason=mfa')
+            toast.info('Silakan verifikasi atau aktifkan MFA TOTP (AAL2).')
+            router.push('/mfa')
             return
           }
           await supabase.auth.signOut()
@@ -54,6 +54,14 @@ export default function LoginPage() {
         return
       }
     }
+
+    // Best-effort audit record (never blocks login).
+    fetch('/api/auth/superadmin/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'login_ok' }),
+      keepalive: true,
+    }).catch(() => {})
 
     toast.success('Login berhasil')
     router.push('/dashboard')

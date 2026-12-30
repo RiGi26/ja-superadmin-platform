@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isCoreE1Mode, readCoreE1Overview } from '@/lib/superadmin-e1-read'
+import { normalizeDuitkuStockOrderRef } from '@/lib/superadmin-hub-bridge'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
+import { OpsActionDialog } from '@/components/dashboard/OpsActionDialog'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   INVOICE_STATUS_META,
@@ -93,11 +95,26 @@ export default async function DashboardPage() {
 
     const ov = res.data
     const now = new Date()
+    const canWrite = session.role === 'superadmin'
     const actionCount =
       ov.business.expiring_7d + ov.invoices.pending_count + ov.business.delivery_pending
 
     return (
       <div className="space-y-6">
+        {!session.mfaVerified ? (
+          <div className="rounded-xl border border-[#f3deb8] bg-[#fff6e9] dark:border-amber-800/70 dark:bg-amber-950/40 px-4 py-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[#8a591c] dark:text-amber-200 leading-relaxed">
+              Sesi Anda masih <span className="font-mono font-semibold">AAL1</span>. Aktifkan MFA TOTP agar bisa menjalankan aksi recovery (retry aktivasi, reconcile Duitku, kelola operator) dan siap mewajibkan AAL2 penuh.
+            </p>
+            <Link
+              href="/mfa?next=/dashboard"
+              className="inline-flex items-center justify-center rounded-lg bg-[#8a591c] text-white px-3.5 py-2 min-h-10 sm:min-h-8 text-xs font-semibold hover:opacity-90 shrink-0"
+            >
+              Atur / Verifikasi MFA
+            </Link>
+          </div>
+        ) : null}
+
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -307,7 +324,22 @@ export default async function DashboardPage() {
                               </div>
                               <StatusPill label={statusMeta.label} tone={statusMeta.tone} className="text-[10px] px-1.5 py-0" />
                             </div>
-                            <InvoiceActions invoiceId={inv.id} status={inv.status} paymentUrl={inv.payment_url} compact />
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <InvoiceActions invoiceId={inv.id} status={inv.status} paymentUrl={inv.payment_url} compact />
+                              {inv.order_ref && normalizeDuitkuStockOrderRef(inv.order_ref) ? (
+                                <OpsActionDialog
+                                  action={{
+                                    kind: 'reconcile_duitku_invoice',
+                                    orderRef: inv.order_ref,
+                                    invoiceId: inv.id,
+                                    targetLabel: `${inv.order_ref} · ${formatRupiah(inv.amount)}`,
+                                  }}
+                                  mfaVerified={session.mfaVerified}
+                                  canWrite={canWrite}
+                                  compact
+                                />
+                              ) : null}
+                            </div>
                           </div>
                         )
                       })}
@@ -329,21 +361,36 @@ export default async function DashboardPage() {
                   ) : (
                     <div className="space-y-2">
                       {ov.pending_deliveries.map((d) => (
-                        <Link
+                        <div
                           key={d.delivery_id}
-                          href={`/dashboard/tenants/${d.company_id}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 hover:border-primary/40 transition-colors"
+                          className="rounded-lg border border-border bg-card px-3 py-2 space-y-2"
                         >
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-foreground truncate">
-                              {d.company_name ?? 'Company'}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground tabular-nums">
-                              Dibuat {safeFormat(d.created_at, 'd MMM HH:mm')}
-                            </p>
+                          <div className="flex items-center justify-between gap-2">
+                            <Link
+                              href={`/dashboard/tenants/${d.company_id}`}
+                              className="min-w-0 hover:text-primary transition-colors"
+                            >
+                              <p className="text-xs font-medium text-foreground truncate">
+                                {d.company_name ?? 'Company'}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground tabular-nums">
+                                Dibuat {safeFormat(d.created_at, 'd MMM HH:mm')}
+                              </p>
+                            </Link>
+                            <StatusPill label="Pending ACK" tone="danger" className="text-[10px] px-1.5 py-0" />
                           </div>
-                          <StatusPill label="Pending ACK" tone="danger" className="text-[10px] px-1.5 py-0" />
-                        </Link>
+                          <OpsActionDialog
+                            action={{
+                              kind: 'retry_stock_activation',
+                              companyId: d.company_id,
+                              invoiceId: d.invoice_id,
+                              targetLabel: `${d.company_name ?? d.company_id} · invoice ${d.invoice_id.slice(0, 8)}`,
+                            }}
+                            mfaVerified={session.mfaVerified}
+                            canWrite={canWrite}
+                            compact
+                          />
+                        </div>
                       ))}
                     </div>
                   )}

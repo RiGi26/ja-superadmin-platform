@@ -145,6 +145,7 @@ export async function verifySuperadmin(options?: { requireMfa?: boolean }): Prom
 
 export async function requireSuperadminPage(options?: {
   requireMfa?: boolean
+  nextPath?: string
 }): Promise<SuperadminSession> {
   const result = await getSuperadminSession(options)
   if (!result.ok) {
@@ -152,7 +153,8 @@ export async function requireSuperadminPage(options?: {
       redirect('/login')
     }
     if (result.reason === 'mfa_required') {
-      redirect('/unauthorized?reason=mfa')
+      const qs = options?.nextPath ? `?next=${encodeURIComponent(options.nextPath)}` : ''
+      redirect(`/mfa${qs}`)
     }
     redirect('/unauthorized')
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isMfaEnforced, requireSuperadminApi } from '@/lib/auth'
+import { isCoreE1Mode } from '@/lib/superadmin-e1-read'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { syncTenantPortal } from '@/lib/lms-sync'
 
@@ -15,6 +16,16 @@ export async function POST(
   })
   if (!auth.ok) {
     return auth.response
+  }
+
+  if (isCoreE1Mode()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Endpoint sync legacy sudah dipensiunkan di mode Core E1. Gunakan POST /api/admin/ops/retry-stock-activation atau /api/admin/ops/retry-authority-event.',
+      },
+      { status: 410, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
 
   const { id } = await context.params

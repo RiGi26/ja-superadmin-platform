@@ -1,7 +1,13 @@
 import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isCoreE1Mode, readCoreE1CompanyDetail } from '@/lib/superadmin-e1-read'
+import {
+  isCoreE1Mode,
+  readCoreE1CompanyAuthorityOutbox,
+  readCoreE1CompanyDetail,
+} from '@/lib/superadmin-e1-read'
+import { normalizeDuitkuStockOrderRef } from '@/lib/superadmin-hub-bridge'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
+import { OpsActionDialog } from '@/components/dashboard/OpsActionDialog'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import Link from 'next/link'
@@ -99,7 +105,10 @@ export default async function TenantDetailPage({
   const { id } = await params
 
   if (isCoreE1Mode()) {
-    const res = await readCoreE1CompanyDetail(session.userId, id)
+    const [res, authorityRes] = await Promise.all([
+      readCoreE1CompanyDetail(session.userId, id),
+      readCoreE1CompanyAuthorityOutbox(session.userId, id, 20),
+    ])
     if (!res.ok) {
       return (
         <div className="space-y-5 max-w-4xl">
@@ -117,6 +126,8 @@ export default async function TenantDetailPage({
     if (!res.data) notFound()
 
     const { company, owner, portals, business, invoices, deliveries, learn_pilot, audit_logs } = res.data
+    const authorityEvents = authorityRes.ok ? authorityRes.data : []
+    const canWrite = session.role === 'superadmin'
     const companyStatus = getStatusMeta(TENANT_STATUS_META, company.status)
     const subStatus = business?.subscription
       ? getStatusMeta(TENANT_STATUS_META, business.subscription.status)
@@ -162,7 +173,7 @@ export default async function TenantDetailPage({
             </div>
             <div className="space-y-3 text-sm">
               <Row label="Nama" value={company.display_name} />
-              <Row label="Revison" value={String(company.revision)} mono />
+              <Row label="Revisi" value={String(company.revision)} mono />
               <Row label="Dibuat" value={safeFormat(company.created_at, 'd MMM yyyy HH:mm')} />
               {business?.slug ? <Row label="Slug Business" value={business.slug} mono /> : null}
               {company.retired_at ? (
@@ -259,13 +270,14 @@ export default async function TenantDetailPage({
             <p className="px-5 py-6 text-sm text-muted-foreground">Belum ada catatan delivery aktivasi.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[560px]">
+              <table className="w-full text-sm min-w-[600px]">
                 <thead>
                   <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
                     <th className="px-4 py-2.5 text-left font-medium">Delivery ID</th>
                     <th className="px-4 py-2.5 text-left font-medium">State</th>
                     <th className="px-4 py-2.5 text-left font-medium">ACK</th>
                     <th className="px-4 py-2.5 text-right font-medium">Dibuat</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -284,6 +296,24 @@ export default async function TenantDetailPage({
                       </td>
                       <td className="px-4 py-3 text-right text-xs text-muted-foreground tabular-nums">
                         {safeFormat(d.created_at, 'd MMM yyyy HH:mm')}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {d.state === 'pending' ? (
+                          <OpsActionDialog
+                            action={{
+                              kind: 'retry_stock_activation',
+                              companyId: company.id,
+                              ...(business?.core_tenant_id ? { tenantId: business.core_tenant_id } : {}),
+                              invoiceId: d.invoice_id,
+                              targetLabel: `${company.display_name} · invoice ${d.invoice_id.slice(0, 8)}`,
+                            }}
+                            mfaVerified={session.mfaVerified}
+                            canWrite={canWrite}
+                            compact
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -339,7 +369,24 @@ export default async function TenantDetailPage({
                           <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <InvoiceActions invoiceId={inv.id} status={inv.status} paymentUrl={inv.payment_url} compact />
+                          <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                            <InvoiceActions invoiceId={inv.id} status={inv.status} paymentUrl={inv.payment_url} compact />
+                            {(inv.status === 'awaiting_payment' || inv.status === 'unpaid') &&
+                            inv.order_ref &&
+                            normalizeDuitkuStockOrderRef(inv.order_ref) ? (
+                              <OpsActionDialog
+                                action={{
+                                  kind: 'reconcile_duitku_invoice',
+                                  orderRef: inv.order_ref,
+                                  invoiceId: inv.id,
+                                  targetLabel: `${inv.order_ref} · ${formatRupiah(inv.amount)}`,
+                                }}
+                                mfaVerified={session.mfaVerified}
+                                canWrite={canWrite}
+                                compact
+                              />
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     )
@@ -350,10 +397,83 @@ export default async function TenantDetailPage({
           )}
         </div>
 
+        {/* Authority Outbox per Company */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <AlertTriangle size={14} /> Authority Outbox ({authorityEvents.length})
+            </div>
+            <Link href="/dashboard/ops" className="text-xs font-medium text-primary hover:underline">
+              Ops Monitor
+            </Link>
+          </div>
+          {authorityEvents.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              {authorityRes.ok
+                ? 'Belum ada event pencabutan/perubahan peran untuk company ini.'
+                : 'RPC authority outbox company belum aktif di Core E1.'}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[560px]">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
+                    <th className="px-4 py-2.5 text-left font-medium">Event</th>
+                    <th className="px-4 py-2.5 text-left font-medium">ACK</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Waktu</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {authorityEvents.map((ev) => (
+                    <tr key={ev.id} className="border-b border-border/60 last:border-0">
+                      <td className="px-4 py-3 font-mono text-xs text-foreground">{ev.event_type}</td>
+                      <td className="px-4 py-3">
+                        <StatusPill
+                          label={ev.acknowledged_at ? 'ACK' : 'Pending'}
+                          tone={ev.acknowledged_at ? 'success' : 'warning'}
+                          dot
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs text-muted-foreground tabular-nums">
+                        {safeFormat(ev.created_at, 'd MMM yyyy HH:mm')}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {!ev.acknowledged_at ? (
+                          <OpsActionDialog
+                            action={{
+                              kind: 'retry_authority_event',
+                              eventId: ev.id,
+                              targetLabel: `${ev.event_type} · ${ev.id.slice(0, 12)}`,
+                            }}
+                            mfaVerified={session.mfaVerified}
+                            canWrite={canWrite}
+                            compact
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
         {/* Audit Logs */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
-            <Clock size={14} /> Riwayat Audit Operator ({audit_logs.length})
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
+              <Clock size={14} /> Riwayat Audit Operator ({audit_logs.length})
+            </div>
+            <Link
+              href={`/dashboard/audit?q=${encodeURIComponent(company.id)}`}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Semua audit
+            </Link>
           </div>
           {audit_logs.length === 0 ? (
             <p className="text-sm text-muted-foreground">Belum ada aksi operator tercatat untuk company ini.</p>
