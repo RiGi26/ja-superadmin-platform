@@ -97,14 +97,17 @@ export default async function DashboardPage() {
       .limit(12),
     db
       .from('subscription_invoices')
-      .select('id, tenant_id, amount, status, created_at, gateway_ref, midtrans_order_id, payment_url, redirect_url, tenant:tenants!inner(name, platform)')
+      .select(
+        'id, tenant_id, amount, status, created_at, gateway_ref, midtrans_order_id, payment_url, redirect_url, tenant:tenants!inner(name, platform)',
+        { count: 'exact' },
+      )
       .in('status', ['unpaid', 'awaiting_payment'])
       .in('tenant.platform', [...ACTIVE_PLATFORM_KEYS])
       .order('created_at', { ascending: false })
       .limit(8),
     db
       .from('customer_onboarding')
-      .select('id, business_name, owner_email, status, last_error_code, updated_at')
+      .select('id, business_name, owner_email, status, last_error_code, updated_at', { count: 'exact' })
       .in('status', ['portal_failed', 'needs_attention', 'pending_verification'])
       .order('updated_at', { ascending: false })
       .limit(6),
@@ -112,22 +115,29 @@ export default async function DashboardPage() {
 
   // Fallback jika migrasi Duitku belum dijalankan di Core DB (kolom baru belum ada).
   let pendingInvoices: PendingInvoiceRow[] = []
+  let pendingInvoicesTotal = 0
   let invoiceMigrationPending = false
   if (pendingInvoicesRes.error) {
     invoiceMigrationPending = true
     const fallback = await db
       .from('subscription_invoices')
-      .select('id, tenant_id, amount, status, created_at, midtrans_order_id, redirect_url, tenant:tenants!inner(name, platform)')
+      .select(
+        'id, tenant_id, amount, status, created_at, midtrans_order_id, redirect_url, tenant:tenants!inner(name, platform)',
+        { count: 'exact' },
+      )
       .in('status', ['unpaid', 'awaiting_payment'])
       .in('tenant.platform', [...ACTIVE_PLATFORM_KEYS])
       .order('created_at', { ascending: false })
       .limit(8)
     pendingInvoices = (fallback.data ?? []) as unknown as PendingInvoiceRow[]
+    pendingInvoicesTotal = fallback.count ?? pendingInvoices.length
   } else {
     pendingInvoices = (pendingInvoicesRes.data ?? []) as unknown as PendingInvoiceRow[]
+    pendingInvoicesTotal = pendingInvoicesRes.count ?? pendingInvoices.length
   }
 
   const onboardingQueue = (onboardingRes.error ? [] : (onboardingRes.data ?? [])) as OnboardingQueueRow[]
+  const onboardingTotal = onboardingRes.error ? 0 : (onboardingRes.count ?? onboardingQueue.length)
 
   const allTenants = tenants ?? []
   const active = allTenants.filter((t) => t.status === 'active').length
@@ -135,7 +145,7 @@ export default async function DashboardPage() {
   const monthStart = startOfMonth(now).toISOString()
   const newThisMonth = allTenants.filter((t) => t.created_at >= monthStart).length
 
-  const expiringItems = ((expiringSoon ?? []) as Array<{
+  const allExpiringItems = ((expiringSoon ?? []) as Array<{
     id: string
     tenant_id: string
     status: string
@@ -150,7 +160,9 @@ export default async function DashboardPage() {
     })
     .filter((item) => item.daysLeft !== null && item.daysLeft <= 7)
     .sort((a, b) => (a.daysLeft ?? 99) - (b.daysLeft ?? 99))
-    .slice(0, 6)
+
+  const expiringTotal = allExpiringItems.length
+  const expiringItems = allExpiringItems.slice(0, 6)
 
   const breakdown = DASHBOARD_PLATFORMS.map((p) => ({
     platform: p,
@@ -167,7 +179,7 @@ export default async function DashboardPage() {
     })
     .slice(0, 6)
 
-  const actionCount = expiringItems.length + pendingInvoices.length + onboardingQueue.length
+  const actionCount = expiringTotal + pendingInvoicesTotal + onboardingTotal
 
   return (
     <div className="space-y-6">
@@ -217,19 +229,19 @@ export default async function DashboardPage() {
           },
           {
             label: 'Segera Expire (7hr)',
-            value: expiringItems.length,
+            value: expiringTotal,
             icon: AlertTriangle,
             iconWrap: 'bg-[#fff6e9] text-[#8a591c] dark:bg-amber-950/70 dark:text-amber-300',
-            trend: expiringItems.length > 0 ? 'Perlu dicek' : 'Aman',
-            tone: expiringItems.length > 0 ? ('warning' as const) : ('success' as const),
+            trend: expiringTotal > 0 ? 'Perlu dicek' : 'Aman',
+            tone: expiringTotal > 0 ? ('warning' as const) : ('success' as const),
           },
           {
             label: 'Invoice Pending',
-            value: pendingInvoices.length,
+            value: pendingInvoicesTotal,
             icon: ReceiptText,
             iconWrap: 'bg-secondary text-accent-foreground',
-            trend: pendingInvoices.length > 0 ? 'Cek Duitku' : 'Bersih',
-            tone: pendingInvoices.length > 0 ? ('info' as const) : ('success' as const),
+            trend: pendingInvoicesTotal > 0 ? 'Cek Duitku' : 'Bersih',
+            tone: pendingInvoicesTotal > 0 ? ('info' as const) : ('success' as const),
           },
         ].map(({ label, value, icon: Icon, iconWrap, trend, tone }) => (
           <Card
@@ -305,7 +317,7 @@ export default async function DashboardPage() {
               <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Clock size={12} /> Segera Expire ({expiringItems.length})
+                    <Clock size={12} /> Segera Expire ({expiringTotal})
                   </p>
                   <Link href="/dashboard/subscriptions" className="text-[11px] font-medium text-primary hover:underline">
                     Lihat
@@ -348,7 +360,7 @@ export default async function DashboardPage() {
               <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <ReceiptText size={12} /> Invoice Pending ({pendingInvoices.length})
+                    <ReceiptText size={12} /> Invoice Pending ({pendingInvoicesTotal})
                   </p>
                   <Link
                     href="/dashboard/subscriptions?tab=invoices"
@@ -403,7 +415,7 @@ export default async function DashboardPage() {
               <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <AlertTriangle size={12} /> Onboarding Stock ({onboardingQueue.length})
+                    <AlertTriangle size={12} /> Onboarding Stock ({onboardingTotal})
                   </p>
                   <Link
                     href="/dashboard/customers/new"

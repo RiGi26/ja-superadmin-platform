@@ -14,6 +14,7 @@
 // ============================================================
 import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { PortalSyncResult } from '@/types/billing'
 
 // Core enum tier → rental plan_tier. Rental portal uses starter/growth/pro;
 // Core's enterprise → rental pro, Core's pro → rental growth.
@@ -36,11 +37,11 @@ function rentalBaseUrl(): string {
   return process.env.RENTAL_URL?.trim().replace(/\/+$/, '') || 'https://rent.webzoka.com'
 }
 
-export async function syncRentalTenant(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncRentalTenant(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[rental-sync] BILLING_SYNC_SECRET belum di-set')
-    return
+    return { ok: false, platform: 'rental', error: 'BILLING_SYNC_SECRET belum di-set.' }
   }
 
   try {
@@ -51,7 +52,9 @@ export async function syncRentalTenant(tenantId: string, event = 'core_sync'): P
       .select('id, slug, platform, status, plan_tier')
       .eq('id', tenantId)
       .maybeSingle()
-    if (!tenant || tenant.platform !== 'rental') return // only rental tenants
+    if (!tenant || tenant.platform !== 'rental') {
+      return { ok: false, platform: 'rental', error: 'Tenant Rental tidak ditemukan.' }
+    }
 
     const { data: sub } = await db
       .from('tenant_subscriptions')
@@ -106,9 +109,19 @@ export async function syncRentalTenant(tenantId: string, event = 'core_sync'): P
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
-      console.error('[rental-sync] sync failed:', res.status, await res.text().catch(() => ''))
+      const detail = await res.text().catch(() => '')
+      console.error('[rental-sync] sync failed:', res.status, detail)
+      return {
+        ok: false,
+        platform: 'rental',
+        status: res.status,
+        error: `Portal Rental menolak sinkronisasi (HTTP ${res.status}).`,
+      }
     }
+    return { ok: true, platform: 'rental', status: res.status }
   } catch (err) {
-    console.error('[rental-sync] error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[rental-sync] error:', message)
+    return { ok: false, platform: 'rental', error: `Gagal menghubungi portal Rental: ${message}` }
   }
 }

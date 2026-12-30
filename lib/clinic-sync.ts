@@ -11,6 +11,7 @@
 // ============================================================
 import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { PortalSyncResult } from '@/types/billing'
 
 // Core enum tier → Clinic plan_tier. Clinic portal uses starter/growth/pro (display
 // Starter/Growth/Pro); Core's enterprise → clinic pro, Core's pro → clinic growth.
@@ -33,11 +34,11 @@ function clinicBaseUrl(): string {
   return process.env.CLINIC_URL?.trim().replace(/\/+$/, '') || 'https://clinic.webzoka.com'
 }
 
-export async function syncClinicTenant(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncClinicTenant(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[clinic-sync] BILLING_SYNC_SECRET belum di-set')
-    return
+    return { ok: false, platform: 'clinic', error: 'BILLING_SYNC_SECRET belum di-set.' }
   }
 
   try {
@@ -48,7 +49,9 @@ export async function syncClinicTenant(tenantId: string, event = 'core_sync'): P
       .select('id, slug, platform, status, plan_tier')
       .eq('id', tenantId)
       .maybeSingle()
-    if (!tenant || tenant.platform !== 'clinic') return // only clinic tenants
+    if (!tenant || tenant.platform !== 'clinic') {
+      return { ok: false, platform: 'clinic', error: 'Tenant Clinic tidak ditemukan.' }
+    }
 
     const { data: sub } = await db
       .from('tenant_subscriptions')
@@ -102,9 +105,19 @@ export async function syncClinicTenant(tenantId: string, event = 'core_sync'): P
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
-      console.error('[clinic-sync] sync failed:', res.status, await res.text().catch(() => ''))
+      const detail = await res.text().catch(() => '')
+      console.error('[clinic-sync] sync failed:', res.status, detail)
+      return {
+        ok: false,
+        platform: 'clinic',
+        status: res.status,
+        error: `Portal Clinic menolak sinkronisasi (HTTP ${res.status}).`,
+      }
     }
+    return { ok: true, platform: 'clinic', status: res.status }
   } catch (err) {
-    console.error('[clinic-sync] error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[clinic-sync] error:', message)
+    return { ok: false, platform: 'clinic', error: `Gagal menghubungi portal Clinic: ${message}` }
   }
 }

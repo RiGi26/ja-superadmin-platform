@@ -10,6 +10,7 @@
 // ============================================================
 import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { PortalSyncResult } from '@/types/billing'
 
 // Core enum tier → pharmacy plan_tier. Pharmacy portal uses starter/growth/pro;
 // Core's enterprise → pharmacy pro, Core's pro → pharmacy growth.
@@ -32,11 +33,11 @@ function pharmacyBaseUrl(): string {
   return process.env.PHARMACY_URL?.trim().replace(/\/+$/, '') || 'https://ja-pharmacy-platform.vercel.app'
 }
 
-export async function syncPharmacyTenant(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncPharmacyTenant(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[pharmacy-sync] BILLING_SYNC_SECRET belum di-set')
-    return
+    return { ok: false, platform: 'pharmacy', error: 'BILLING_SYNC_SECRET belum di-set.' }
   }
 
   try {
@@ -47,7 +48,9 @@ export async function syncPharmacyTenant(tenantId: string, event = 'core_sync'):
       .select('id, slug, platform, status, plan_tier')
       .eq('id', tenantId)
       .maybeSingle()
-    if (!tenant || tenant.platform !== 'pharmacy') return // only pharmacy tenants
+    if (!tenant || tenant.platform !== 'pharmacy') {
+      return { ok: false, platform: 'pharmacy', error: 'Tenant Pharmacy tidak ditemukan.' }
+    }
 
     const { data: sub } = await db
       .from('tenant_subscriptions')
@@ -102,9 +105,19 @@ export async function syncPharmacyTenant(tenantId: string, event = 'core_sync'):
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
-      console.error('[pharmacy-sync] sync failed:', res.status, await res.text().catch(() => ''))
+      const detail = await res.text().catch(() => '')
+      console.error('[pharmacy-sync] sync failed:', res.status, detail)
+      return {
+        ok: false,
+        platform: 'pharmacy',
+        status: res.status,
+        error: `Portal Pharmacy menolak sinkronisasi (HTTP ${res.status}).`,
+      }
     }
+    return { ok: true, platform: 'pharmacy', status: res.status }
   } catch (err) {
-    console.error('[pharmacy-sync] error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[pharmacy-sync] error:', message)
+    return { ok: false, platform: 'pharmacy', error: `Gagal menghubungi portal Pharmacy: ${message}` }
   }
 }

@@ -33,7 +33,7 @@ export async function PATCH(request: Request) {
     const suffix = mode.toUpperCase()
     return NextResponse.json(
       {
-        error: `Kredensial Duitku ${mode} belum diset di environment (DUITKU_MERCHANT_CODE_${suffix} & DUITKU_API_KEY_${suffix}).`,
+        error: `Kredensial Duitku ${mode} belum diset di environment (DUITKU_MERCHANT_CODE_${suffix} & DUITKU_API_KEY_${suffix}, atau DUITKU_${suffix}_MERCHANT_CODE & DUITKU_${suffix}_API_KEY).`,
       },
       { status: 409 },
     )

@@ -62,3 +62,11 @@ export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
   failed: 'Gagal',
   expired: 'Kedaluwarsa',
 }
+
+export interface PortalSyncResult {
+  ok: boolean
+  platform: string
+  status?: number
+  skipped?: boolean
+  error?: string
+}
