@@ -13,8 +13,8 @@ export function DashboardBrand() {
       className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
     >
       <Image
-        src="/logo-rocket.png"
-        alt="Webzoka"
+        src="/icons/icon-192.png"
+        alt="Webzoka Superadmin"
         width={34}
         height={34}
         className="size-[34px] object-contain shrink-0"

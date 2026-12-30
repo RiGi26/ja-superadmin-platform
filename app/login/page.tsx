@@ -71,7 +71,7 @@ export default function LoginPage() {
     <div className="min-h-dvh bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-6 text-center">
-          <img src="/logo-rocket.png" alt="Logo Webzoka" className="h-14 w-14 object-contain mb-3" />
+          <img src="/icons/icon-192.png" alt="Logo Webzoka Superadmin" width={56} height={56} className="h-14 w-14 object-contain mb-3 drop-shadow-sm" />
           <h1 className="text-xl font-semibold text-foreground">Webzoka Superadmin</h1>
           <p className="text-sm text-muted-foreground mt-1">Internal Control Plane</p>
         </div>

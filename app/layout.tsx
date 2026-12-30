@@ -15,6 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: 'Webzoka Superadmin',
+  appleWebApp: { title: 'Admin', capable: true },
   title: 'Webzoka Superadmin',
   description: 'Internal superadmin dashboard — Webzoka',
 };
