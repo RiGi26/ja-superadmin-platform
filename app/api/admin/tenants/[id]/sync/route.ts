@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { verifySuperadmin } from '@/lib/auth'
+import { isMfaEnforced, requireSuperadminApi } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { syncTenantPortal } from '@/lib/lms-sync'
 
@@ -9,8 +9,12 @@ export async function POST(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  if (!(await verifySuperadmin())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const auth = await requireSuperadminApi({
+    requireMfa: isMfaEnforced(),
+    requireWriteRole: true,
+  })
+  if (!auth.ok) {
+    return auth.response
   }
 
   const { id } = await context.params

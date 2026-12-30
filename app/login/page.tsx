@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Loader2, ShieldCheck } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 
 export default function LoginPage() {
-  const [email,    setEmail]    = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [loading,  setLoading]  = useState(false)
+  const [loading, setLoading] = useState(false)
   const router = useRouter()
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -30,13 +30,18 @@ export default function LoginPage() {
     }
 
     if (data.session) {
-      // Verifikasi superadmin di SERVER (sumber kebenaran tunggal: user_role JWT
-      // atau email ∈ SUPERADMIN_EMAIL/SUPERADMIN_EMAILS). Cookie sesi sudah ter-set
-      // oleh @supabase/ssr, jadi route server membacanya.
       try {
         const res = await fetch('/api/auth/superadmin', { cache: 'no-store' })
-        const { ok } = (await res.json().catch(() => ({ ok: false }))) as { ok?: boolean }
-        if (!ok) {
+        const payload = (await res.json().catch(() => ({ ok: false }))) as {
+          ok?: boolean
+          reason?: string
+        }
+        if (!payload.ok) {
+          if (payload.reason === 'mfa_required') {
+            toast.error('Verifikasi MFA (AAL2) diperlukan untuk akun superadmin.')
+            router.push('/unauthorized?reason=mfa')
+            return
+          }
           await supabase.auth.signOut()
           toast.error('Akses ditolak. Akun ini bukan superadmin.')
           setLoading(false)
@@ -55,19 +60,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+    <div className="min-h-dvh bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8 text-center">
-          <img src="/logo-rocket.png" alt="Logo Webzoka" className="h-16 w-16 object-contain mb-4" />
+        <div className="flex flex-col items-center mb-6 text-center">
+          <img src="/logo-rocket.png" alt="Logo Webzoka" className="h-14 w-14 object-contain mb-3" />
           <h1 className="text-xl font-semibold text-foreground">Webzoka Superadmin</h1>
-          <p className="text-sm text-muted-foreground mt-1">Internal access only</p>
+          <p className="text-sm text-muted-foreground mt-1">Internal Control Plane</p>
         </div>
 
         <Card className="bg-card border-border">
           <CardHeader className="pb-4">
             <CardTitle className="text-foreground text-base">Login</CardTitle>
             <CardDescription className="text-muted-foreground">
-              Hanya untuk akun superadmin Webzoka
+              Hanya untuk operator superadmin Webzoka
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -80,11 +85,11 @@ export default function LoginPage() {
                   id="email"
                   type="email"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
                   placeholder="superadmin@webzoka.com"
-                  className="bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
+                  className="min-h-11 text-base sm:text-sm bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
                 />
               </div>
 
@@ -96,18 +101,18 @@ export default function LoginPage() {
                   id="password"
                   type="password"
                   value={password}
-                  onChange={e => setPassword(e.target.value)}
+                  onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="current-password"
                   placeholder="••••••••••••"
-                  className="bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
+                  className="min-h-11 text-base sm:text-sm bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
                 />
               </div>
 
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full font-semibold"
+                className="w-full min-h-11 font-semibold"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">

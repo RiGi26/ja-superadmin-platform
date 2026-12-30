@@ -13,10 +13,6 @@ import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { PortalSyncResult } from '@/types/billing'
 import { syncStockTenant } from '@/lib/stock-sync'
-import { syncPharmacyTenant } from '@/lib/pharmacy-sync'
-import { syncRentalTenant } from '@/lib/rental-sync'
-import { syncClinicTenant } from '@/lib/clinic-sync'
-import { syncLaundryTenant } from '@/lib/laundry-sync'
 
 // Core enum tier → LMS plan_tier. LMS portal uses starter/growth/pro (display
 // Starter/Growth/Pro); Core's enterprise → LMS pro, Core's pro → LMS growth.
@@ -144,10 +140,6 @@ export async function syncTenantPortal(tenantId: string, event = 'core_sync'): P
     if (!t) return { ok: false, platform: 'unknown', error: 'Tenant tidak ditemukan.' }
     if (t.platform === 'stock') return syncStockTenant(tenantId, event)
     if (t.platform === 'lms') return syncLmsTenant(tenantId, event)
-    if (t.platform === 'pharmacy') return syncPharmacyTenant(tenantId, event)
-    if (t.platform === 'rental') return syncRentalTenant(tenantId, event)
-    if (t.platform === 'clinic') return syncClinicTenant(tenantId, event)
-    if (t.platform === 'laundry') return syncLaundryTenant(tenantId, event)
     return {
       ok: true,
       platform: String(t.platform),
