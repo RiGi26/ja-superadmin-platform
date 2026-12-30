@@ -131,15 +131,67 @@ export default async function TenantsPage({
         </div>
 
         <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[760px]">
+          {/* Mobile stacked cards (390px) */}
+          <div className="divide-y divide-border/60 md:hidden">
+            {items.map((item) => {
+              const statusMeta = getStatusMeta(TENANT_STATUS_META, item.company_status)
+              return (
+                <div key={item.company_id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm text-foreground">{item.display_name}</p>
+                      <p className="text-xs text-muted-foreground font-mono break-all">
+                        {item.owner_email ?? '-'}
+                      </p>
+                    </div>
+                    <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {item.portals.map((pt) => {
+                      const pm = getPlatformMeta(pt)
+                      return (
+                        <StatusPill
+                          key={pt}
+                          label={getPlatformShortLabel(pt)}
+                          tone={pm?.tone ?? 'neutral'}
+                          className="text-[10px]"
+                        />
+                      )
+                    })}
+                    {item.stock_delivery_state === 'pending' ? (
+                      <StatusPill label="Delivery Pending" tone="danger" dot className="text-[10px]" />
+                    ) : null}
+                    {item.stock_scheduled_plan_id ? (
+                      <StatusPill label="Jadwal Turun" tone="warning" className="text-[10px]" />
+                    ) : null}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span>
+                      {item.stock_plan_name ?? 'Belum langganan'} · Login:{' '}
+                      {safeFormat(item.owner_last_sign_in_at, 'd MMM')}
+                    </span>
+                    <Link
+                      href={`/dashboard/tenants/${item.company_id}`}
+                      className="inline-flex items-center gap-1 min-h-10 px-2 font-semibold text-primary hover:underline"
+                    >
+                      360 <ExternalLink size={12} />
+                    </Link>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm min-w-[820px]">
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
                   <th className="px-4 py-3 text-left font-medium">Company &amp; Owner</th>
                   <th className="px-4 py-3 text-left font-medium">Portal</th>
                   <th className="px-4 py-3 text-left font-medium">Paket Business</th>
+                  <th className="px-4 py-3 text-left font-medium">Delivery</th>
                   <th className="px-4 py-3 text-left font-medium">Status</th>
-                  <th className="px-4 py-3 text-right font-medium">Dibuat</th>
+                  <th className="px-4 py-3 text-right font-medium">Login Terakhir</th>
                   <th className="px-4 py-3 text-right font-medium">Aksi</th>
                 </tr>
               </thead>
@@ -177,8 +229,13 @@ export default async function TenantsPage({
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {item.stock_plan_name ? (
-                          <div>
-                            <p className="font-medium text-foreground">{item.stock_plan_name}</p>
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-medium text-foreground">{item.stock_plan_name}</span>
+                              {item.stock_scheduled_plan_id ? (
+                                <StatusPill label="Jadwal turun" tone="warning" className="text-[10px] px-1.5 py-0" />
+                              ) : null}
+                            </div>
                             <p className="text-muted-foreground tabular-nums">
                               {item.stock_expires_at ? `s.d. ${safeFormat(item.stock_expires_at, 'd MMM yyyy')}` : item.stock_sub_status ?? '-'}
                             </p>
@@ -188,10 +245,27 @@ export default async function TenantsPage({
                         )}
                       </td>
                       <td className="px-4 py-3">
+                        {item.stock_delivery_state ? (
+                          <StatusPill
+                            label={item.stock_delivery_state}
+                            tone={
+                              item.stock_delivery_state === 'active'
+                                ? 'success'
+                                : item.stock_delivery_state === 'pending'
+                                  ? 'danger'
+                                  : 'neutral'
+                            }
+                            dot
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
                         <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
                       </td>
                       <td className="px-4 py-3 text-right text-xs text-muted-foreground tabular-nums">
-                        {safeFormat(item.created_at, 'd MMM yyyy')}
+                        {safeFormat(item.owner_last_sign_in_at, 'd MMM yyyy')}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Link

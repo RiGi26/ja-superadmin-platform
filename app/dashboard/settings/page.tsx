@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import {
   isMfaEnforced,
   isOperatorTableEnforced,
@@ -8,15 +9,19 @@ import {
   CORE_E1_HOST,
   extractSupabaseHost,
   isCoreE1Mode,
+  readCoreE1OperatorsV2,
   readCoreE1SystemPosture,
 } from '@/lib/superadmin-e1-read'
+import type { CoreE1OperatorV2 } from '@/lib/superadmin-e1-schemas'
+import { isHubOpsBridgeConfigured } from '@/lib/superadmin-hub-bridge'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
+import { OperatorManager } from '@/components/dashboard/OperatorManager'
 import { parseSuperadminEmails } from '@/lib/superadmin'
 import { ACTIVE_PLATFORM_KEYS, getPlatformLabel } from '@/lib/dashboard-platforms'
 import { formatRupiah } from '@/lib/dashboard-billing'
 import { StatusPill } from '@/components/dashboard/StatusPill'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Database, Lock, ShieldCheck, Users } from 'lucide-react'
+import { Database, KeyRound, Lock, ShieldCheck, Users } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,20 +43,44 @@ export default async function SettingsPage() {
   const mfaEnforced = isMfaEnforced()
   const operatorTableEnforced = isOperatorTableEnforced()
   const syncSecretConfigured = Boolean(process.env.BILLING_SYNC_SECRET?.trim())
+  const hubBridgeConfigured = isHubOpsBridgeConfigured()
 
   let plans: PlanRow[] = []
-  let operators: Array<{ core_subject: string; role: string; label: string }> = []
+  let operatorsV2: CoreE1OperatorV2[] = []
+  let operatorsMissingRpc = false
   let billingMode: string | null = null
   let e1Error: { error: string; missingRpc: boolean } | null = null
 
   if (coreE1) {
-    const postureRes = await readCoreE1SystemPosture(session.userId)
+    const [postureRes, opsV2Res] = await Promise.all([
+      readCoreE1SystemPosture(session.userId),
+      readCoreE1OperatorsV2(session.userId),
+    ])
     if (!postureRes.ok) {
       e1Error = { error: postureRes.error, missingRpc: postureRes.missingRpc }
     } else {
       plans = postureRes.data.plans
-      operators = postureRes.data.operators
       billingMode = postureRes.data.billing_settings.payment_mode ?? null
+    }
+    if (opsV2Res.ok) {
+      operatorsV2 = opsV2Res.data
+    } else {
+      operatorsMissingRpc = opsV2Res.missingRpc
+      if (postureRes.ok) {
+        operatorsV2 = postureRes.data.operators.map((op) => ({
+          core_subject: op.core_subject,
+          email: null,
+          role: op.role,
+          label: op.label,
+          is_active: op.is_active,
+          email_confirmed: true,
+          is_banned: false,
+          is_deleted: false,
+          last_sign_in_at: null,
+          created_at: op.created_at,
+          revoked_at: null,
+        }))
+      }
     }
   } else {
     const db = createAdminClient()
@@ -113,6 +142,13 @@ export default async function SettingsPage() {
                 tone={syncSecretConfigured ? 'success' : 'neutral'}
               />
             </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Hub Ops Bridge</span>
+              <StatusPill
+                label={hubBridgeConfigured ? 'Siap' : 'Belum diset'}
+                tone={hubBridgeConfigured ? 'success' : 'warning'}
+              />
+            </div>
           </CardContent>
         </Card>
 
@@ -144,27 +180,34 @@ export default async function SettingsPage() {
                 tone={mfaEnforced || session.mfaVerified ? 'success' : 'warning'}
               />
             </div>
+            <Link
+              href="/mfa?next=/dashboard/settings"
+              className="inline-flex items-center justify-center gap-1.5 w-full min-h-11 sm:min-h-9 rounded-lg border border-border bg-muted/40 px-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+            >
+              <KeyRound size={13} /> Kelola MFA TOTP Sesi Ini
+            </Link>
           </CardContent>
         </Card>
       </div>
 
-      {operators.length > 0 ? (
+      {coreE1 ? (
         <Card className="bg-card border-border shadow-xs">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Users size={14} /> Operator Terdaftar di Core E1 ({operators.length})
+              <Users size={14} /> Manajemen Operator Core E1 ({operatorsV2.length})
             </CardTitle>
+            <CardDescription className="text-xs">
+              Selaraskan juga daftar email operator pada env <span className="font-mono">SUPERADMIN_EMAILS</span> di Customer Hub agar akun operator ditolak sebagai customer billing.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="divide-y divide-border/60">
-            {operators.map((op) => (
-              <div key={op.core_subject} className="py-2.5 flex items-center justify-between gap-3 text-sm first:pt-0 last:pb-0">
-                <div>
-                  <p className="font-medium text-foreground">{op.label}</p>
-                  <p className="text-xs text-muted-foreground font-mono">{op.core_subject}</p>
-                </div>
-                <StatusPill label={op.role} tone={op.role === 'superadmin' ? 'info' : 'neutral'} />
-              </div>
-            ))}
+          <CardContent>
+            <OperatorManager
+              operators={operatorsV2}
+              currentUserId={session.userId}
+              canWrite={session.role === 'superadmin'}
+              mfaVerified={session.mfaVerified}
+              missingRpc={operatorsMissingRpc}
+            />
           </CardContent>
         </Card>
       ) : null}

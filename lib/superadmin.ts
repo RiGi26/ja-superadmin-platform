@@ -53,6 +53,17 @@ function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
 
+export function sanitizeNextPath(raw: string | null | undefined): string {
+  if (!raw) return '/dashboard'
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('/dashboard')) return '/dashboard'
+  if (trimmed.startsWith('//') || trimmed.includes('\\')) return '/dashboard'
+  if (trimmed !== '/dashboard' && !trimmed.startsWith('/dashboard/') && !trimmed.startsWith('/dashboard?')) {
+    return '/dashboard'
+  }
+  return trimmed
+}
+
 export function classifySuperadminPath(pathname: string): SuperadminRouteClass {
   for (const prefix of RETIRED_SUPERADMIN_PREFIXES) {
     if (matchesPrefix(pathname, prefix)) return 'retired'
@@ -63,7 +74,7 @@ export function classifySuperadminPath(pathname: string): SuperadminRouteClass {
     matchesPrefix(pathname, '/unauthorized') ||
     matchesPrefix(pathname, '/_next') ||
     pathname === '/api/health' ||
-    pathname === '/api/auth/superadmin'
+    matchesPrefix(pathname, '/api/auth/superadmin')
   ) {
     return 'public'
   }

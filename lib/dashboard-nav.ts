@@ -60,6 +60,9 @@ export function getDashboardPageTitle(pathname: string): { title: string; sectio
   if (pathname.startsWith('/dashboard/tenants/')) {
     return { title: 'Detail Tenant', section: 'Pelanggan & Produk' }
   }
+  if (pathname === '/mfa' || pathname.startsWith('/mfa/')) {
+    return { title: 'Keamanan & MFA', section: 'Akun Operator' }
+  }
 
   for (const group of DASHBOARD_NAV_GROUPS) {
     for (const item of group.items) {

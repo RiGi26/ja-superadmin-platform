@@ -348,3 +348,127 @@ export type CoreE1InvoiceList = z.infer<typeof CoreE1InvoiceListSchema>
 export type CoreE1OpsMonitor = z.infer<typeof CoreE1OpsMonitorSchema>
 export type CoreE1AuditLogList = z.infer<typeof CoreE1AuditLogListSchema>
 export type CoreE1SystemPosture = z.infer<typeof CoreE1SystemPostureSchema>
+
+// ── Paket A + B (Ops Suite) Schemas ─────────────────────────────────────────
+
+export const CoreE1SubscriptionListItemSchema = z.object({
+  company_id: z.string(),
+  display_name: z.string(),
+  owner_email: z.string().nullable(),
+  product: z.string(),
+  plan_name: z.string(),
+  sub_status: z.string(),
+  expires_at: z.string().nullable(),
+  scheduled_plan_id: z.string().nullable(),
+  delivery_state: z.string().nullable(),
+})
+
+export const CoreE1SubscriptionListSchema = z.object({
+  total: z.number().int().nonnegative(),
+  limit: z.number().int().positive(),
+  offset: z.number().int().nonnegative(),
+  items: z.array(CoreE1SubscriptionListItemSchema),
+})
+
+export const CoreE1InvoiceSummarySchema = z.object({
+  sandbox_paid_count: z.number().int().nonnegative(),
+  sandbox_paid_amount: z.number().nonnegative(),
+  prod_paid_count: z.number().int().nonnegative(),
+  prod_paid_amount: z.number().nonnegative(),
+  pending_count: z.number().int().nonnegative(),
+  failed_count: z.number().int().nonnegative(),
+})
+
+export const CoreE1InvoiceListV2Schema = CoreE1InvoiceListSchema.extend({
+  summary: CoreE1InvoiceSummarySchema,
+})
+
+export const CoreE1AuditLogListV2Schema = CoreE1AuditLogListSchema.extend({
+  actions: z.array(z.string()),
+  target_types: z.array(z.string()),
+})
+
+export const CoreE1AuthorityOutboxItemSchema = z.object({
+  id: z.string(),
+  event_type: z.string(),
+  company_id: z.string().nullable(),
+  acknowledged_at: z.string().nullable(),
+  created_at: z.string(),
+})
+
+export const CoreE1AuthorityOutboxListSchema = z.array(CoreE1AuthorityOutboxItemSchema)
+
+export const CoreE1GlobalLookupSchema = z.object({
+  companies: z.array(
+    z.object({
+      company_id: z.string(),
+      display_name: z.string(),
+      company_status: z.string(),
+      owner_email: z.string().nullable(),
+    }),
+  ),
+  invoices: z.array(
+    z.object({
+      id: z.string(),
+      company_id: z.string().nullable(),
+      company_name: z.string().nullable(),
+      product: z.string(),
+      order_ref: z.string().nullable(),
+      status: z.string(),
+      amount: z.number(),
+    }),
+  ),
+  deliveries: z.array(
+    z.object({
+      delivery_id: z.string(),
+      invoice_id: z.string(),
+      company_id: z.string(),
+      company_name: z.string().nullable(),
+      state: z.string(),
+    }),
+  ),
+})
+
+export const CoreE1OperatorV2Schema = z.object({
+  core_subject: z.string(),
+  email: z.string().nullable(),
+  role: z.string(),
+  label: z.string(),
+  is_active: z.boolean(),
+  email_confirmed: z.boolean(),
+  is_banned: z.boolean(),
+  is_deleted: z.boolean(),
+  last_sign_in_at: z.string().nullable(),
+  created_at: z.string(),
+  revoked_at: z.string().nullable(),
+})
+
+export const CoreE1OperatorListV2Schema = z.array(CoreE1OperatorV2Schema)
+
+export const CoreE1AuthUserLookupSchema = z.object({
+  core_subject: z.string(),
+  email: z.string(),
+  email_confirmed: z.boolean(),
+  is_anonymous: z.boolean(),
+  is_banned: z.boolean(),
+  last_sign_in_at: z.string().nullable(),
+  already_operator: z.boolean(),
+})
+
+export const CoreE1OperatorMutationResultSchema = z.object({
+  ok: z.boolean(),
+  core_subject: z.string(),
+  role: z.string().optional(),
+  is_active: z.boolean(),
+  label: z.string().optional(),
+  noop: z.boolean().optional(),
+})
+
+export type CoreE1SubscriptionList = z.infer<typeof CoreE1SubscriptionListSchema>
+export type CoreE1InvoiceListV2 = z.infer<typeof CoreE1InvoiceListV2Schema>
+export type CoreE1AuditLogListV2 = z.infer<typeof CoreE1AuditLogListV2Schema>
+export type CoreE1AuthorityOutboxItem = z.infer<typeof CoreE1AuthorityOutboxItemSchema>
+export type CoreE1GlobalLookup = z.infer<typeof CoreE1GlobalLookupSchema>
+export type CoreE1OperatorV2 = z.infer<typeof CoreE1OperatorV2Schema>
+export type CoreE1AuthUserLookup = z.infer<typeof CoreE1AuthUserLookupSchema>
+export type CoreE1OperatorMutationResult = z.infer<typeof CoreE1OperatorMutationResultSchema>

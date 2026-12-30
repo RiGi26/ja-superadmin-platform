@@ -24,13 +24,23 @@ export default async function UnauthorizedPage({
             ? 'Sesi superadmin mewajibkan verifikasi MFA (AAL2). Aktifkan atau verifikasi TOTP terlebih dahulu.'
             : 'Halaman ini hanya untuk operator superadmin Webzoka.'}
         </p>
-        <Button
-          variant="outline"
-          className="min-h-11 border-border text-foreground hover:bg-muted"
-          render={<Link href="/login" />}
-        >
-          Kembali ke Login
-        </Button>
+        <div className="flex flex-col gap-2">
+          {isMfa ? (
+            <Button
+              className="w-full min-h-11 font-semibold"
+              render={<Link href="/mfa" />}
+            >
+              Atur / Verifikasi MFA
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            className="w-full min-h-11 border-border text-foreground hover:bg-muted"
+            render={<Link href="/login" />}
+          >
+            Kembali ke Login
+          </Button>
+        </div>
       </div>
     </div>
   )
