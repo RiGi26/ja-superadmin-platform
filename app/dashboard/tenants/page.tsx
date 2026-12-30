@@ -1,7 +1,10 @@
 import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isCoreE1Mode, readCoreE1Companies } from '@/lib/superadmin-e1-read'
+import { readPortalPresenceSnapshot } from '@/lib/portal-presence'
+import { formatRelativeActivity } from '@/lib/portal-presence-shared'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
+import { RefreshButton } from '@/components/dashboard/RefreshButton'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import Link from 'next/link'
@@ -48,13 +51,23 @@ export default async function TenantsPage({
   }
 
   if (isCoreE1Mode()) {
-    const res = await readCoreE1Companies(session.userId, {
-      search: q,
-      product: platform,
-      status,
-      page,
-      pageSize,
-    })
+    const [res, presenceSnapshot] = await Promise.all([
+      readCoreE1Companies(session.userId, {
+        search: q,
+        product: platform,
+        status,
+        page,
+        pageSize,
+      }),
+      readPortalPresenceSnapshot(session.userId, 5),
+    ])
+
+    const presenceByCompany = new Map(
+      presenceSnapshot.items
+        .filter((i) => i.companyId)
+        .map((i) => [i.companyId!, i]),
+    )
+    const nowMs = Date.parse(presenceSnapshot.checkedAt)
 
     if (!res.ok) {
       return (
@@ -73,16 +86,23 @@ export default async function TenantsPage({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-semibold tracking-tight text-foreground">Companies &amp; Workspaces</h1>
               <StatusPill label="Core E1" tone="success" dot className="text-[11px]" />
+              <StatusPill
+                label={`${presenceSnapshot.summary.totalOnlineCompanies} online`}
+                tone={presenceSnapshot.summary.totalOnlineCompanies > 0 ? 'success' : 'neutral'}
+                dot={presenceSnapshot.summary.totalOnlineCompanies > 0}
+                className="text-[11px]"
+              />
             </div>
             <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
               {total} company ditemukan · Business (Stock) &amp; Learn (LMS)
             </p>
           </div>
+          <RefreshButton label="Refresh Aktivitas" />
         </div>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -147,6 +167,20 @@ export default async function TenantsPage({
                     <StatusPill label={statusMeta.label} tone={statusMeta.tone} dot />
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {(() => {
+                      const p = presenceByCompany.get(item.company_id)
+                      if (!p) return null
+                      return (
+                        <>
+                          {p.business?.onlineNow ? (
+                            <StatusPill label={`Online Business (${p.business.activeUsers})`} tone="info" dot className="text-[10px]" />
+                          ) : null}
+                          {p.learn?.onlineNow ? (
+                            <StatusPill label="Online Learn" tone="success" dot className="text-[10px]" />
+                          ) : null}
+                        </>
+                      )
+                    })()}
                     {item.portals.map((pt) => {
                       const pm = getPlatformMeta(pt)
                       return (
@@ -189,6 +223,7 @@ export default async function TenantsPage({
                   <th className="px-4 py-3 text-left font-medium">Company &amp; Owner</th>
                   <th className="px-4 py-3 text-left font-medium">Portal</th>
                   <th className="px-4 py-3 text-left font-medium">Paket Business</th>
+                  <th className="px-4 py-3 text-left font-medium">Aktivitas</th>
                   <th className="px-4 py-3 text-left font-medium">Delivery</th>
                   <th className="px-4 py-3 text-left font-medium">Status</th>
                   <th className="px-4 py-3 text-right font-medium">Login Terakhir</th>
@@ -243,6 +278,32 @@ export default async function TenantsPage({
                         ) : (
                           <span className="text-muted-foreground">Belum berlangganan</span>
                         )}
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        {(() => {
+                          const p = presenceByCompany.get(item.company_id)
+                          if (!p) {
+                            return <span className="text-muted-foreground">-</span>
+                          }
+                          return (
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {p.business?.onlineNow ? (
+                                  <StatusPill label="Business" tone="info" dot className="text-[10px] px-1.5 py-0" />
+                                ) : null}
+                                {p.learn?.onlineNow ? (
+                                  <StatusPill label="Learn" tone="success" dot className="text-[10px] px-1.5 py-0" />
+                                ) : null}
+                                {!p.onlineAny ? (
+                                  <span className="text-muted-foreground">Idle</span>
+                                ) : null}
+                              </div>
+                              <p className="text-[11px] text-muted-foreground tabular-nums">
+                                {formatRelativeActivity(p.lastSeenAt, nowMs)}
+                              </p>
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className="px-4 py-3">
                         {item.stock_delivery_state ? (

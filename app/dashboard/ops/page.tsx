@@ -8,9 +8,11 @@ import {
   readCoreE1OpsMonitor,
 } from '@/lib/superadmin-e1-read'
 import { probeEcosystemHealth } from '@/lib/ecosystem-health'
+import { readPortalPresenceSnapshot } from '@/lib/portal-presence'
 import { isHubOpsBridgeConfigured } from '@/lib/superadmin-hub-bridge'
 import { CoreE1ErrorBanner } from '@/components/dashboard/CoreE1ErrorBanner'
 import { EcosystemHealthPanel } from '@/components/dashboard/EcosystemHealthPanel'
+import { PortalPresencePanel } from '@/components/dashboard/PortalPresencePanel'
 import { OpsActionDialog } from '@/components/dashboard/OpsActionDialog'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -39,9 +41,10 @@ export default async function OpsMonitorPage() {
   const bridgeReady = isHubOpsBridgeConfigured()
 
   if (isCoreE1Mode()) {
-    const [opsRes, healthServices] = await Promise.all([
+    const [opsRes, healthServices, presenceSnapshot] = await Promise.all([
       readCoreE1OpsMonitor(session.userId, 50),
       probeEcosystemHealth(),
+      readPortalPresenceSnapshot(session.userId, 5),
     ])
 
     const pendingDeliveries = opsRes.ok
@@ -71,6 +74,10 @@ export default async function OpsMonitorPage() {
         <PostureCards dbHost={dbHost} isCoreE1={isCoreE1} session={session} />
 
         <EcosystemHealthPanel initialServices={healthServices} />
+
+        <div id="portal-presence" className="scroll-mt-20">
+          <PortalPresencePanel initialSnapshot={presenceSnapshot} />
+        </div>
 
         {!opsRes.ok ? (
           <CoreE1ErrorBanner error={opsRes.error} missingRpc={opsRes.missingRpc} />

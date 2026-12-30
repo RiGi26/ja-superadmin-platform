@@ -471,4 +471,14 @@ export type CoreE1AuthorityOutboxItem = z.infer<typeof CoreE1AuthorityOutboxItem
 export type CoreE1GlobalLookup = z.infer<typeof CoreE1GlobalLookupSchema>
 export type CoreE1OperatorV2 = z.infer<typeof CoreE1OperatorV2Schema>
 export type CoreE1AuthUserLookup = z.infer<typeof CoreE1AuthUserLookupSchema>
+export const CoreE1LmsInstanceMapSchema = z.array(
+  z.object({
+    reservation_id: z.string(),
+    company_id: z.string(),
+    company_name: z.string().nullable().optional(),
+    lifecycle_status: z.string(),
+  }),
+)
+
 export type CoreE1OperatorMutationResult = z.infer<typeof CoreE1OperatorMutationResultSchema>
+export type CoreE1LmsInstanceMapItem = z.infer<typeof CoreE1LmsInstanceMapSchema>[number]
