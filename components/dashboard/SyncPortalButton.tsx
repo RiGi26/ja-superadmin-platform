@@ -20,12 +20,20 @@ export function SyncPortalButton({
       const res = await fetch(`/api/admin/tenants/${tenantId}/sync`, {
         method: 'POST',
       })
-      const data = (await res.json().catch(() => ({}))) as { error?: string }
-      if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean
+        skipped?: boolean
+        error?: string
+      }
+      if (!res.ok || data.ok === false) {
         toast.error(data.error ?? 'Gagal menyinkronkan portal.')
         return
       }
-      toast.success(`Sinkronisasi ulang ke ${platformLabel} berhasil dikirim.`)
+      if (data.skipped) {
+        toast.info(`Platform ${platformLabel} belum memiliki endpoint sinkronisasi portal.`)
+        return
+      }
+      toast.success(`Sinkronisasi ulang ke ${platformLabel} berhasil diterima portal.`)
     } catch {
       toast.error('Koneksi gagal saat sinkronisasi portal.')
     } finally {

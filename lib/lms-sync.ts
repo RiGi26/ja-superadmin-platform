@@ -11,6 +11,7 @@
 // ============================================================
 import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { PortalSyncResult } from '@/types/billing'
 import { syncStockTenant } from '@/lib/stock-sync'
 import { syncPharmacyTenant } from '@/lib/pharmacy-sync'
 import { syncRentalTenant } from '@/lib/rental-sync'
@@ -38,11 +39,11 @@ function lmsBaseUrl(): string {
   return process.env.LMS_URL?.trim().replace(/\/+$/, '') || 'https://ja-lms-platform.vercel.app'
 }
 
-export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[lms-sync] BILLING_SYNC_SECRET belum di-set')
-    return
+    return { ok: false, platform: 'lms', error: 'BILLING_SYNC_SECRET belum di-set.' }
   }
 
   try {
@@ -53,7 +54,9 @@ export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Prom
       .select('id, slug, platform, status, plan_tier')
       .eq('id', tenantId)
       .maybeSingle()
-    if (!tenant || tenant.platform !== 'lms') return // only LMS tenants
+    if (!tenant || tenant.platform !== 'lms') {
+      return { ok: false, platform: 'lms', error: 'Tenant LMS tidak ditemukan.' }
+    }
 
     const { data: sub } = await db
       .from('tenant_subscriptions')
@@ -108,10 +111,20 @@ export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Prom
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
-      console.error('[lms-sync] sync failed:', res.status, await res.text().catch(() => ''))
+      const detail = await res.text().catch(() => '')
+      console.error('[lms-sync] sync failed:', res.status, detail)
+      return {
+        ok: false,
+        platform: 'lms',
+        status: res.status,
+        error: `Portal LMS menolak sinkronisasi (HTTP ${res.status}).`,
+      }
     }
+    return { ok: true, platform: 'lms', status: res.status }
   } catch (err) {
-    console.error('[lms-sync] error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[lms-sync] error:', message)
+    return { ok: false, platform: 'lms', error: `Gagal menghubungi portal LMS: ${message}` }
   }
 }
 
@@ -120,7 +133,7 @@ export async function syncLmsTenant(tenantId: string, event = 'core_sync'): Prom
  * platforms without a portal sync yet (jastip — added later). Each sync also
  * self-filters by platform, so this is defence-in-depth, not the only gate.
  */
-export async function syncTenantPortal(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncTenantPortal(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   try {
     const db = createAdminClient()
     const { data: t } = await db
@@ -128,13 +141,21 @@ export async function syncTenantPortal(tenantId: string, event = 'core_sync'): P
       .select('platform')
       .eq('id', tenantId)
       .maybeSingle()
-    if (t?.platform === 'stock') return syncStockTenant(tenantId, event)
-    if (t?.platform === 'lms') return syncLmsTenant(tenantId, event)
-    if (t?.platform === 'pharmacy') return syncPharmacyTenant(tenantId, event)
-    if (t?.platform === 'rental') return syncRentalTenant(tenantId, event)
-    if (t?.platform === 'clinic') return syncClinicTenant(tenantId, event)
-    if (t?.platform === 'laundry') return syncLaundryTenant(tenantId, event)
+    if (!t) return { ok: false, platform: 'unknown', error: 'Tenant tidak ditemukan.' }
+    if (t.platform === 'stock') return syncStockTenant(tenantId, event)
+    if (t.platform === 'lms') return syncLmsTenant(tenantId, event)
+    if (t.platform === 'pharmacy') return syncPharmacyTenant(tenantId, event)
+    if (t.platform === 'rental') return syncRentalTenant(tenantId, event)
+    if (t.platform === 'clinic') return syncClinicTenant(tenantId, event)
+    if (t.platform === 'laundry') return syncLaundryTenant(tenantId, event)
+    return {
+      ok: true,
+      platform: String(t.platform),
+      skipped: true,
+    }
   } catch (err) {
-    console.error('[portal-sync] dispatch error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[portal-sync] dispatch error:', message)
+    return { ok: false, platform: 'unknown', error: `Gagal mendispatch sinkronisasi: ${message}` }
   }
 }

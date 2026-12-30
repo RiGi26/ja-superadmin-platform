@@ -29,11 +29,26 @@ export async function POST(
     return NextResponse.json({ error: 'Tenant tidak ditemukan.' }, { status: 404 })
   }
 
-  await syncTenantPortal(id, 'manual_superadmin_sync')
+  const result = await syncTenantPortal(id, 'manual_superadmin_sync')
+
+  if (!result.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        tenant_id: id,
+        platform: tenant.platform,
+        upstream_status: result.status ?? null,
+        error: result.error ?? 'Sinkronisasi ke portal gagal.',
+      },
+      { status: result.status ? 502 : 500 },
+    )
+  }
 
   return NextResponse.json({
     ok: true,
     tenant_id: id,
     platform: tenant.platform,
+    skipped: Boolean(result.skipped),
+    upstream_status: result.status ?? null,
   })
 }

@@ -86,6 +86,8 @@ create index if not exists webhook_logs_external_ref_idx
   on public.webhook_logs (provider, external_ref);
 
 alter table public.webhook_logs enable row level security;
+alter table public.webhook_logs force row level security;
+revoke all on public.webhook_logs from anon, authenticated;
 
 drop policy if exists "service_role_bypass" on public.webhook_logs;
 create policy "service_role_bypass" on public.webhook_logs

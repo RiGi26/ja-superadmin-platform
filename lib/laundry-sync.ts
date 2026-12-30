@@ -11,6 +11,7 @@
 // ============================================================
 import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { PortalSyncResult } from '@/types/billing'
 
 // Core enum tier → Laundry plan_tier. Laundry portal accepts only
 // starter/growth/pro (display Starter/Growth/Pro), so Core's enterprise → pro and
@@ -25,11 +26,11 @@ function laundryBaseUrl(): string {
   return process.env.LAUNDRY_URL?.trim().replace(/\/+$/, '') || 'https://laundry.webzoka.com'
 }
 
-export async function syncLaundryTenant(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncLaundryTenant(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[laundry-sync] BILLING_SYNC_SECRET belum di-set')
-    return
+    return { ok: false, platform: 'laundry', error: 'BILLING_SYNC_SECRET belum di-set.' }
   }
 
   try {
@@ -40,7 +41,9 @@ export async function syncLaundryTenant(tenantId: string, event = 'core_sync'): 
       .select('id, slug, platform, status, plan_tier')
       .eq('id', tenantId)
       .maybeSingle()
-    if (!tenant || tenant.platform !== 'laundry') return // only laundry tenants
+    if (!tenant || tenant.platform !== 'laundry') {
+      return { ok: false, platform: 'laundry', error: 'Tenant Laundry tidak ditemukan.' }
+    }
 
     const { data: sub } = await db
       .from('tenant_subscriptions')
@@ -103,9 +106,19 @@ export async function syncLaundryTenant(tenantId: string, event = 'core_sync'): 
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
-      console.error('[laundry-sync] sync failed:', res.status, await res.text().catch(() => ''))
+      const detail = await res.text().catch(() => '')
+      console.error('[laundry-sync] sync failed:', res.status, detail)
+      return {
+        ok: false,
+        platform: 'laundry',
+        status: res.status,
+        error: `Portal Laundry menolak sinkronisasi (HTTP ${res.status}).`,
+      }
     }
+    return { ok: true, platform: 'laundry', status: res.status }
   } catch (err) {
-    console.error('[laundry-sync] error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[laundry-sync] error:', message)
+    return { ok: false, platform: 'laundry', error: `Gagal menghubungi portal Laundry: ${message}` }
   }
 }

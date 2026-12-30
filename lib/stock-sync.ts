@@ -10,6 +10,7 @@
 // ============================================================
 import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { PortalSyncResult } from '@/types/billing'
 
 // Core enum tier → Stock plan_tier. Stock REJECTS 'enterprise' (only
 // starter/growth/pro), so enterprise → pro and pro → growth.
@@ -23,11 +24,11 @@ function stockBaseUrl(): string {
   return process.env.STOCK_URL?.trim().replace(/\/+$/, '') || 'https://stock.webzoka.com'
 }
 
-export async function syncStockTenant(tenantId: string, event = 'core_sync'): Promise<void> {
+export async function syncStockTenant(tenantId: string, event = 'core_sync'): Promise<PortalSyncResult> {
   const secret = process.env.BILLING_SYNC_SECRET
   if (!secret) {
     console.error('[stock-sync] BILLING_SYNC_SECRET belum di-set')
-    return
+    return { ok: false, platform: 'stock', error: 'BILLING_SYNC_SECRET belum di-set.' }
   }
 
   try {
@@ -38,7 +39,9 @@ export async function syncStockTenant(tenantId: string, event = 'core_sync'): Pr
       .select('id, slug, platform, status, plan_tier')
       .eq('id', tenantId)
       .maybeSingle()
-    if (!tenant || tenant.platform !== 'stock') return // only stock tenants
+    if (!tenant || tenant.platform !== 'stock') {
+      return { ok: false, platform: 'stock', error: 'Tenant Stock tidak ditemukan.' }
+    }
 
     const { data: sub } = await db
       .from('tenant_subscriptions')
@@ -99,9 +102,19 @@ export async function syncStockTenant(tenantId: string, event = 'core_sync'): Pr
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) {
-      console.error('[stock-sync] sync failed:', res.status, await res.text().catch(() => ''))
+      const detail = await res.text().catch(() => '')
+      console.error('[stock-sync] sync failed:', res.status, detail)
+      return {
+        ok: false,
+        platform: 'stock',
+        status: res.status,
+        error: `Portal Stock menolak sinkronisasi (HTTP ${res.status}).`,
+      }
     }
+    return { ok: true, platform: 'stock', status: res.status }
   } catch (err) {
-    console.error('[stock-sync] error:', err instanceof Error ? err.message : err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[stock-sync] error:', message)
+    return { ok: false, platform: 'stock', error: `Gagal menghubungi portal Stock: ${message}` }
   }
 }

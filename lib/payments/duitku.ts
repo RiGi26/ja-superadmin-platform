@@ -54,12 +54,20 @@ function defaultEnvMode(): GatewayMode {
 function resolveCredentials(mode: GatewayMode): { merchantCode: string | null; apiKey: string | null } {
   const merchantCode =
     mode === 'production'
-      ? process.env.DUITKU_MERCHANT_CODE_PRODUCTION?.trim() || null
-      : process.env.DUITKU_MERCHANT_CODE_SANDBOX?.trim() || null
+      ? process.env.DUITKU_MERCHANT_CODE_PRODUCTION?.trim() ||
+        process.env.DUITKU_PRODUCTION_MERCHANT_CODE?.trim() ||
+        null
+      : process.env.DUITKU_MERCHANT_CODE_SANDBOX?.trim() ||
+        process.env.DUITKU_SANDBOX_MERCHANT_CODE?.trim() ||
+        null
   const apiKey =
     mode === 'production'
-      ? process.env.DUITKU_API_KEY_PRODUCTION?.trim() || null
-      : process.env.DUITKU_API_KEY_SANDBOX?.trim() || null
+      ? process.env.DUITKU_API_KEY_PRODUCTION?.trim() ||
+        process.env.DUITKU_PRODUCTION_API_KEY?.trim() ||
+        null
+      : process.env.DUITKU_API_KEY_SANDBOX?.trim() ||
+        process.env.DUITKU_SANDBOX_API_KEY?.trim() ||
+        null
 
   if (merchantCode && apiKey) {
     return { merchantCode, apiKey }
@@ -141,7 +149,7 @@ export function duitkuConfigForMode(mode: GatewayMode): DuitkuConfig {
     const suffix = mode.toUpperCase()
     throw new Error(
       `Duitku mode '${mode}' dipakai tapi kredensial belum lengkap. ` +
-        `Set DUITKU_MERCHANT_CODE_${suffix} dan DUITKU_API_KEY_${suffix} di environment.`,
+        `Set DUITKU_MERCHANT_CODE_${suffix} & DUITKU_API_KEY_${suffix} (atau DUITKU_${suffix}_MERCHANT_CODE & DUITKU_${suffix}_API_KEY) di environment.`,
     )
   }
 

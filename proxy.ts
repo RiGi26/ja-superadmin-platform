@@ -70,7 +70,8 @@ export async function proxy(request: NextRequest) {
   // Permukaan billing PUBLIK (tenant-facing / token-auth / webhook) — TIDAK boleh
   // di-gate ke login superadmin. Masing-masing punya otorisasinya sendiri:
   //   - /billing/*                  halaman tenant (selesai, langganan)
-  //   - /api/billing/webhook        signature Midtrans
+  //   - /api/billing/webhook        signature Midtrans (legacy)
+  //   - /api/billing/callback/duitku signature MD5 Duitku POP
   //   - /api/billing/confirm        dipanggil halaman publik (rate-limited)
   //   - /api/billing/checkout-self  token HMAC bertanda tangan (Slice C)
   //   - /api/tenants/provision      HMAC BILLING_SYNC_SECRET (signup tenant Stock)
@@ -79,6 +80,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname.startsWith('/billing') ||
     pathname === '/api/billing/webhook' ||
+    pathname === '/api/billing/callback/duitku' ||
     pathname === '/api/billing/confirm' ||
     pathname === '/api/billing/checkout-self' ||
     pathname === '/api/billing/cancel-schedule' || // token HMAC (batal downgrade terjadwal)
