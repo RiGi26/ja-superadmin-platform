@@ -1,3 +1,4 @@
+import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -13,7 +14,6 @@ import {
   AlertTriangle,
   ReceiptText,
 } from 'lucide-react'
-import { TenantLifecycleActions, type PlanOption } from '@/components/dashboard/TenantLifecycleActions'
 import { SyncPortalButton } from '@/components/dashboard/SyncPortalButton'
 import { InvoiceActions } from '@/components/dashboard/InvoiceActions'
 import {
@@ -91,6 +91,7 @@ export default async function TenantDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireSuperadminPage()
   const { id } = await params
   const db = createAdminClient()
 
@@ -114,7 +115,6 @@ export default async function TenantDetailPage({
   let events: Event[] = []
   let invoices: InvoiceRow[] = []
   let memberUsers: Record<string, { full_name: string; email: string }> = {}
-  let plansForPlatform: PlanOption[] = []
   let fetchError: string | null = null
 
   try {
@@ -186,16 +186,6 @@ export default async function TenantDetailPage({
         .eq('id', subscription.plan_id)
         .maybeSingle()
       plan = planData
-    }
-
-    if ((tenant as Tenant).platform) {
-      const { data: planRows } = await db
-        .from('subscription_plans')
-        .select('id, tier_display_name, price_monthly, price_yearly')
-        .eq('platform', (tenant as Tenant).platform!)
-        .eq('is_active', true)
-        .order('price_monthly', { ascending: true })
-      plansForPlatform = (planRows ?? []) as PlanOption[]
     }
 
     const memberUserIds = members.map((m) => m.user_id).filter(Boolean)
@@ -362,13 +352,15 @@ export default async function TenantDetailPage({
         </div>
       </div>
 
-      {/* Kelola Langganan */}
-      <TenantLifecycleActions
-        tenantId={t.id}
-        status={t.status}
-        currentPlanId={subscription?.plan_id ?? null}
-        plans={plansForPlatform}
-      />
+      {/* Kebijakan Billing Terpusat */}
+      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
+        <p className="text-sm font-medium text-foreground">Pengelolaan Langganan &amp; Pembayaran</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Pembelian, perubahan paket, dan pembayaran pelanggan dikelola melalui Customer Hub
+          (<code className="font-mono">hub.webzoka.com</code>). Gunakan tombol sinkronisasi di atas
+          bila perlu mengirim ulang status ke portal.
+        </p>
+      </div>
 
       {/* Riwayat Invoice (Tenant 360°) */}
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">

@@ -1,9 +1,9 @@
 import Link from 'next/link'
+import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   INVOICE_STATUS_META,
-  ONBOARDING_STATUS_META,
   StatusPill,
   getStatusMeta,
 } from '@/components/dashboard/StatusPill'
@@ -60,16 +60,8 @@ type PendingInvoiceRow = {
   tenant: { name?: string; platform?: string } | null
 }
 
-type OnboardingQueueRow = {
-  id: string
-  business_name: string
-  owner_email: string
-  status: string
-  last_error_code: string | null
-  updated_at: string
-}
-
 export default async function DashboardPage() {
+  await requireSuperadminPage()
   const db = createAdminClient()
   const now = new Date()
 
@@ -78,7 +70,6 @@ export default async function DashboardPage() {
     { data: expiringSoon },
     { data: recentEvents },
     pendingInvoicesRes,
-    onboardingRes,
   ] = await Promise.all([
     db
       .from('tenants')
@@ -105,20 +96,11 @@ export default async function DashboardPage() {
       .in('tenant.platform', [...ACTIVE_PLATFORM_KEYS])
       .order('created_at', { ascending: false })
       .limit(8),
-    db
-      .from('customer_onboarding')
-      .select('id, business_name, owner_email, status, last_error_code, updated_at', { count: 'exact' })
-      .in('status', ['portal_failed', 'needs_attention', 'pending_verification'])
-      .order('updated_at', { ascending: false })
-      .limit(6),
   ])
 
-  // Fallback jika migrasi Duitku belum dijalankan di Core DB (kolom baru belum ada).
   let pendingInvoices: PendingInvoiceRow[] = []
   let pendingInvoicesTotal = 0
-  let invoiceMigrationPending = false
   if (pendingInvoicesRes.error) {
-    invoiceMigrationPending = true
     const fallback = await db
       .from('subscription_invoices')
       .select(
@@ -135,9 +117,6 @@ export default async function DashboardPage() {
     pendingInvoices = (pendingInvoicesRes.data ?? []) as unknown as PendingInvoiceRow[]
     pendingInvoicesTotal = pendingInvoicesRes.count ?? pendingInvoices.length
   }
-
-  const onboardingQueue = (onboardingRes.error ? [] : (onboardingRes.data ?? [])) as OnboardingQueueRow[]
-  const onboardingTotal = onboardingRes.error ? 0 : (onboardingRes.count ?? onboardingQueue.length)
 
   const allTenants = tenants ?? []
   const active = allTenants.filter((t) => t.status === 'active').length
@@ -179,7 +158,7 @@ export default async function DashboardPage() {
     })
     .slice(0, 6)
 
-  const actionCount = expiringTotal + pendingInvoicesTotal + onboardingTotal
+  const actionCount = expiringTotal + pendingInvoicesTotal
 
   return (
     <div className="space-y-6">
@@ -192,20 +171,12 @@ export default async function DashboardPage() {
             Ringkasan ekosistem Webzoka · Portal Business (Stock) &amp; Portal Learn (LMS)
           </p>
         </div>
-        <div className="flex items-center gap-2 pt-2 sm:pt-0">
-          <Link
-            href="/dashboard/customers/new"
-            className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
-          >
-            + Register Stock
-          </Link>
-          <Link
-            href="/dashboard/tenants/new"
-            className="inline-flex items-center justify-center rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-          >
-            + Buat Tenant LMS
-          </Link>
-        </div>
+        <Link
+          href="/dashboard/ops"
+          className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors w-fit"
+        >
+          Buka Ops Monitor
+        </Link>
       </div>
 
       {/* Stats Cards */}
@@ -240,7 +211,7 @@ export default async function DashboardPage() {
             value: pendingInvoicesTotal,
             icon: ReceiptText,
             iconWrap: 'bg-secondary text-accent-foreground',
-            trend: pendingInvoicesTotal > 0 ? 'Cek Duitku' : 'Bersih',
+            trend: pendingInvoicesTotal > 0 ? 'Menunggu' : 'Bersih',
             tone: pendingInvoicesTotal > 0 ? ('info' as const) : ('success' as const),
           },
         ].map(({ label, value, icon: Icon, iconWrap, trend, tone }) => (
@@ -283,7 +254,7 @@ export default async function DashboardPage() {
               />
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Langganan segera berakhir, invoice menunggu bayar, dan onboarding Stock yang butuh perhatian
+              Langganan segera berakhir dan invoice menunggu pembayaran
             </p>
           </div>
           <Link
@@ -294,25 +265,18 @@ export default async function DashboardPage() {
           </Link>
         </CardHeader>
         <CardContent className="space-y-4">
-          {invoiceMigrationPending ? (
-            <div className="rounded-lg border border-amber-500/25 bg-[#fff6e9] dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-[#8a591c] dark:text-amber-300">
-              Kolom migrasi Duitku belum aktif di Core DB. Jalankan migrasi{' '}
-              <code className="font-mono">20261229230000_billing_duitku_gateway.sql</code> di Supabase SQL Editor.
-            </div>
-          ) : null}
-
           {actionCount === 0 ? (
             <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-5">
               <CheckCircle2 size={20} className="text-[#275b45] dark:text-emerald-400 shrink-0" />
               <div>
                 <p className="text-sm font-medium text-foreground">Semua operasional terlihat aman</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Tidak ada langganan kritis, invoice pending, atau onboarding Stock yang gagal saat ini.
+                  Tidak ada langganan kritis atau invoice pending saat ini.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Segera Expire */}
               <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -405,51 +369,6 @@ export default async function DashboardPage() {
                             compact
                           />
                         </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Onboarding Stock */}
-              <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <AlertTriangle size={12} /> Onboarding Stock ({onboardingTotal})
-                  </p>
-                  <Link
-                    href="/dashboard/customers/new"
-                    className="text-[11px] font-medium text-primary hover:underline"
-                  >
-                    Tambah
-                  </Link>
-                </div>
-                {onboardingQueue.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-2">Tidak ada onboarding tertahan.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {onboardingQueue.map((item) => {
-                      const statusMeta = getStatusMeta(ONBOARDING_STATUS_META, item.status)
-                      return (
-                        <Link
-                          key={item.id}
-                          href={`/dashboard/customers/onboarding/${item.id}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 hover:border-primary/40 transition-colors"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-foreground truncate">
-                              {item.business_name}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                              {item.owner_email}
-                            </p>
-                          </div>
-                          <StatusPill
-                            label={statusMeta.label}
-                            tone={statusMeta.tone}
-                            className="text-[10px] px-1.5 py-0"
-                          />
-                        </Link>
                       )
                     })}
                   </div>

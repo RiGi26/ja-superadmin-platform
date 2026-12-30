@@ -1,12 +1,26 @@
 import { NextResponse } from 'next/server'
-import { verifySuperadmin } from '@/lib/auth'
+import { getSuperadminSession } from '@/lib/auth'
 
 /**
- * GET /api/auth/superadmin — apakah sesi saat ini superadmin?
- * Sumber kebenaran tunggal (server): verifySuperadmin (JWT user_role ATAU
- * email ∈ SUPERADMIN_EMAIL/SUPERADMIN_EMAILS). Dipakai halaman login untuk
- * verifikasi pasca sign-in tanpa menduplikasi logika/env di sisi client.
+ * GET /api/auth/superadmin — server-side check used after login.
+ * Never returns internal details or secrets; always no-store.
  */
 export async function GET() {
-  return NextResponse.json({ ok: await verifySuperadmin() })
+  const result = await getSuperadminSession()
+  if (!result.ok) {
+    return NextResponse.json(
+      { ok: false, reason: result.reason, mfaVerified: false },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      role: result.session.role,
+      aal: result.session.aal,
+      mfaVerified: result.session.mfaVerified,
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
 }

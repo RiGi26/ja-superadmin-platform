@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { format, differenceInDays } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -51,6 +52,7 @@ export default async function SubscriptionsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  await requireSuperadminPage()
   const params = await searchParams
   const activeTab = params.tab === 'invoices' ? 'invoices' : 'subscriptions'
   const statusFilter = params.status ?? ''
@@ -60,7 +62,6 @@ export default async function SubscriptionsPage({
 
   let subscriptions: Array<Record<string, unknown>> = []
   let invoices: InvoiceListRow[] = []
-  let migrationNotice = false
 
   if (activeTab === 'invoices') {
     let invQuery = db
@@ -80,7 +81,6 @@ export default async function SubscriptionsPage({
 
     const { data, error } = await invQuery
     if (error) {
-      migrationNotice = true
       let fallback = db
         .from('subscription_invoices')
         .select(`
@@ -154,15 +154,6 @@ export default async function SubscriptionsPage({
           </Link>
         </div>
       </div>
-
-      {migrationNotice ? (
-        <div className="rounded-xl border border-amber-500/25 bg-[#fff6e9] dark:bg-amber-950/30 px-4 py-3 text-xs text-[#8a591c] dark:text-amber-300">
-          Kolom migrasi Duitku belum terpasang di Supabase Core DB. Jalankan{' '}
-          <code className="font-mono">supabase/migrations/core_db/20261229230000_billing_duitku_gateway.sql</code>{' '}
-          agar kolom <code className="font-mono">provider</code>, <code className="font-mono">gateway_ref</code>, dan{' '}
-          <code className="font-mono">gateway_mode</code> aktif.
-        </div>
-      ) : null}
 
       {activeTab === 'subscriptions' ? (
         <>

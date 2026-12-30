@@ -18,7 +18,13 @@ import { LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { getDashboardPageTitle } from '@/lib/dashboard-nav'
 import { DashboardBrand, DashboardNavLinks } from '@/components/dashboard/Sidebar'
 
-export function Header({ email }: { email: string }) {
+export function Header({
+  email,
+  mfaVerified = false,
+}: {
+  email: string
+  mfaVerified?: boolean
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
@@ -107,7 +113,9 @@ export function Header({ email }: { email: string }) {
           <DropdownMenuContent align="end" className="bg-popover border-border text-popover-foreground min-w-48">
             <div className="px-2.5 py-2">
               <p className="text-xs font-semibold text-foreground truncate">{email}</p>
-              <p className="text-[11px] text-muted-foreground">Webzoka Superadmin</p>
+              <p className="text-[11px] text-muted-foreground">
+                Webzoka Superadmin · {mfaVerified ? 'MFA AAL2' : 'AAL1'}
+              </p>
             </div>
             <DropdownMenuSeparator className="bg-border" />
             <DropdownMenuItem

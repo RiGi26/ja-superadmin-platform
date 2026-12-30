@@ -1,9 +1,9 @@
+import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { ExternalLink, FolderX, Plus, UserPlus } from 'lucide-react'
+import { ExternalLink, FolderX } from 'lucide-react'
 import { TenantSearchInput } from '@/components/dashboard/TenantSearchInput'
 import { StatusPill, TENANT_STATUS_META, getStatusMeta } from '@/components/dashboard/StatusPill'
 import {
@@ -21,6 +21,7 @@ export default async function TenantsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  await requireSuperadminPage()
   const params = await searchParams
   const platform = isActivePlatform(params.platform) ? params.platform : ''
   const status = params.status ?? ''
@@ -59,16 +60,8 @@ export default async function TenantsPage({
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Semua Tenant</h1>
           <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
-            {count ?? 0} tenant ditemukan · Stock &amp; LMS
+            {count ?? 0} tenant ditemukan · Business (Stock) &amp; Learn (LMS)
           </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" variant="outline" render={<Link href="/dashboard/customers/new" />}>
-            <UserPlus size={14} /> Register Stock
-          </Button>
-          <Button size="sm" render={<Link href="/dashboard/tenants/new" />}>
-            <Plus size={14} /> Buat Tenant LMS
-          </Button>
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+import { requireSuperadminPage } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -10,6 +11,7 @@ import {
 } from '@/lib/dashboard-platforms'
 
 export default async function AuditPage() {
+  await requireSuperadminPage()
   const db = createAdminClient()
   const { data: events } = await db
     .from('subscription_events')
