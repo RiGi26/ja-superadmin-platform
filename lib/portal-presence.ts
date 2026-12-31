@@ -5,6 +5,7 @@ import {
   BusinessPresenceResponseSchema,
   LearnPresenceResponseSchema,
   mergePortalPresence,
+  resolvePortalPresenceSecret,
   resolvePresenceEndpoint,
   signPresenceRequest,
   type BusinessPresenceItem,
@@ -27,7 +28,7 @@ async function fetchPortalPresence<T extends { items: unknown[] }>(
 ): Promise<{ status: PortalPresenceStatus; items: T['items'] }> {
   const started = Date.now()
   const checkedAt = new Date().toISOString()
-  const secret = process.env.BILLING_SYNC_SECRET?.trim() ?? ''
+  const secret = resolvePortalPresenceSecret(portal)
   const endpoint = resolvePresenceEndpoint(portal)
 
   if (secret.length < 32 || !endpoint) {
@@ -37,7 +38,10 @@ async function fetchPortalPresence<T extends { items: unknown[] }>(
         checkedAt,
         latencyMs: 0,
         code: 'unconfigured',
-        error: 'BILLING_SYNC_SECRET atau URL portal belum dikonfigurasi.',
+        error:
+          portal === 'business'
+            ? 'STOCK_BILLING_SYNC_SECRET / BILLING_SYNC_SECRET atau URL portal belum dikonfigurasi.'
+            : 'LMS_BILLING_SYNC_SECRET / BILLING_SYNC_SECRET atau URL portal belum dikonfigurasi.',
       },
       items: [],
     }
@@ -92,7 +96,7 @@ async function fetchPortalPresence<T extends { items: unknown[] }>(
             errCode === 'presence_rpc_missing'
               ? 'Migrasi RPC presence belum diterapkan di DB portal.'
               : res.status === 401
-                ? 'Signature HMAC ditolak portal (cek kecocokan BILLING_SYNC_SECRET).'
+                ? 'Signature HMAC ditolak portal (cek kecocokan secret HMAC portal).'
                 : `Portal mengembalikan HTTP ${res.status}.`,
         },
         items: [],

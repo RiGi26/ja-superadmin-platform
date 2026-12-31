@@ -117,6 +117,24 @@ export function signPresenceRequest(
     .digest('hex')
 }
 
+export function resolvePortalPresenceSecret(
+  portal: 'business' | 'learn',
+  env: Record<string, string | undefined> = process.env,
+): string {
+  if (portal === 'business') {
+    return env.STOCK_BILLING_SYNC_SECRET?.trim() || env.BILLING_SYNC_SECRET?.trim() || ''
+  }
+  return env.LMS_BILLING_SYNC_SECRET?.trim() || env.BILLING_SYNC_SECRET?.trim() || ''
+}
+
+export function isEphemeralDemoLearnTenant(
+  companyId: string | null,
+  tenantName: string | null | undefined,
+): boolean {
+  if (companyId) return false
+  return /^demo(\s|$)/i.test((tenantName ?? '').trim())
+}
+
 export function resolvePresenceEndpoint(
   portal: 'business' | 'learn',
   env: Record<string, string | undefined> = process.env,
@@ -202,9 +220,13 @@ export function mergePortalPresence(params: {
     })
   }
 
+  const realLearnItems: LearnPresenceItem[] = []
+
   for (const l of learnItems) {
     const mapped = l.reservation_id ? reservationToCompany.get(l.reservation_id) : undefined
     const companyId = mapped?.companyId ?? null
+    if (isEphemeralDemoLearnTenant(companyId, l.tenant_name)) continue
+    realLearnItems.push(l)
     const key = companyId ? `c:${companyId}` : `lms:${l.tenant_id}`
     const existing = byKey.get(key)
     const learnData = {
@@ -249,8 +271,8 @@ export function mergePortalPresence(params: {
     summary: {
       businessOnlineCompanies: businessItems.filter((i) => i.online_now).length,
       businessOnlineUsers: businessItems.reduce((sum, i) => sum + i.active_users, 0),
-      learnOnlineTenants: learnItems.filter((i) => i.online_now).length,
-      learnOnlineUsers: learnItems.reduce(
+      learnOnlineTenants: realLearnItems.filter((i) => i.online_now).length,
+      learnOnlineUsers: realLearnItems.reduce(
         (sum, i) => sum + (i.online_now ? Math.max(i.active_users, i.active_links > 0 ? 1 : 0) : 0),
         0,
       ),
